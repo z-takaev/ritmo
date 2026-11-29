@@ -1,0 +1,71 @@
+import { View } from "react-native";
+import { StartupScreen } from "./src/components/AppBoundary";
+import { hideStartupSplash } from "./src/components/startup";
+import { useTasks } from "./src/tasks/TasksProvider";
+import { useHabits } from "./src/habits/HabitsProvider";
+import { useGoals } from "./src/goals/GoalsProvider";
+import { useCoins } from "./src/coins/CoinsProvider";
+import { CompletionAudioProvider } from "./src/tasks/CompletionAudioProvider";
+import { DataSession } from "./src/database/DataSession";
+import { SettingsProvider } from "./src/settings/SettingsProvider";
+import { RemindersProvider } from "./src/reminders/RemindersProvider";
+import { StatusBar } from "expo-status-bar";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { AppBoundary } from "./src/components/AppBoundary";
+import { DatabaseProvider } from "./src/database/DatabaseProvider";
+import { AppNavigator } from "./src/navigation/AppNavigator";
+import { GoalsProvider } from "./src/goals/GoalsProvider";
+import { CoinsProvider } from "./src/coins/CoinsProvider";
+import { TasksProvider } from "./src/tasks/TasksProvider";
+import { HabitsProvider } from "./src/habits/HabitsProvider";
+import { ThemeProvider, useTheme } from "./src/theme/ThemeProvider";
+
+function Application() {
+  const { isDark } = useTheme();
+  const tasks = useTasks();
+  const habits = useHabits();
+  const goals = useGoals();
+  const coins = useCoins();
+  if (tasks.loading || habits.loading || goals.loading || coins.loading)
+    return <StartupScreen />;
+  return (
+    <View style={{ flex: 1 }} onLayout={hideStartupSplash}>
+      <StatusBar style={isDark ? "light" : "dark"} />
+      <AppNavigator />
+    </View>
+  );
+}
+
+export default function App() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <AppBoundary>
+            <DatabaseProvider>
+              <DataSession>
+                <SettingsProvider>
+                  <CoinsProvider>
+                    <CompletionAudioProvider>
+                      <TasksProvider>
+                        <HabitsProvider>
+                          <GoalsProvider>
+                            <RemindersProvider>
+                              <Application />
+                            </RemindersProvider>
+                          </GoalsProvider>
+                        </HabitsProvider>
+                      </TasksProvider>
+                    </CompletionAudioProvider>
+                  </CoinsProvider>
+                </SettingsProvider>
+              </DataSession>
+            </DatabaseProvider>
+          </AppBoundary>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}

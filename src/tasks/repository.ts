@@ -1,0 +1,154 @@
+import { type Task, type TaskInput, validateTask } from "./model";
+import { inTransaction } from "../database/transaction";
+import { award, reverse } from "../coins/ledger";
+
+type SqlValue = string | number | null;
+export interface TaskConnection {
+  runAsync(sql: string, ...params: SqlValue[]): Promise<{ changes: number }>;
+  getAllAsync<T>(sql: string, ...params: SqlValue[]): Promise<T[]>;
+}
+
+export interface TaskDatabase extends TaskConnection {
+  withExclusiveTransactionAsync(
+    task: (transaction: TaskConnection) => Promise<void>,
+  ): Promise<void>;
+}
+
+export class TaskRepository {
+  constructor(private readonly database: TaskDatabase) {}
+
+  private async supportsReminders(): Promise<boolean> {
+    const columns = await this.database.getAllAsync<{ name: string }>(
+      "PRAGMA table_info(tasks)",
+    );
+    return columns.some((column) => column.name === "reminder_time");
+  }
+
+  async list(): Promise<Task[]> {
+    const reminderColumn = (await this.supportsReminders())
+      ? "reminder_time"
+      : "NULL";
+    const rows = await this.database
+      .getAllAsync<Task>(`SELECT id, title, description,
+      scheduled_date AS scheduledDate, completed_at AS completedAt,
+      created_at AS createdAt, updated_at AS updatedAt, sort_order AS sortOrder, difficulty, reward_override AS rewardOverride, ${reminderColumn} AS reminderTime
+      FROM tasks ORDER BY sort_order, id`);
+    return rows.map((task) => ({ ...task }));
+  }
+
+  async create(input: TaskInput): Promise<void> {
+    const task = validateTask(input);
+    const hasReminders = await this.supportsReminders();
+    if (!hasReminders && task.reminderTime != null)
+      throw new Error("Обновите базу для использования напоминаний.");
+    const now = new Date().toISOString();
+    await inTransaction(this.database, (transaction) =>
+      transaction.runAsync(
+        `INSERT INTO tasks
+      (title, description, scheduled_date, created_at, updated_at, difficulty, reward_override${hasReminders ? ", reminder_time" : ""}, sort_order)
+      SELECT ?, ?, ?, ?, ?, ?, ?${hasReminders ? ", ?" : ""}, COALESCE(MAX(sort_order), -1) + 1 FROM tasks`,
+        task.title,
+        task.description,
+        task.scheduledDate,
+        now,
+        now,
+        task.difficulty,
+        task.rewardOverride ?? null,
+        ...(hasReminders ? [task.reminderTime ?? null] : []),
+      ),
+    );
+  }
+
+  async update(id: number, input: TaskInput): Promise<void> {
+    const task = validateTask(input);
+    const hasReminders = await this.supportsReminders();
+    if (!hasReminders && task.reminderTime != null)
+      throw new Error("Обновите базу для использования напоминаний.");
+    const result = await inTransaction(this.database, (transaction) =>
+      transaction.runAsync(
+        `UPDATE tasks SET title = ?, description = ?,
+      scheduled_date = ?, difficulty = ?, reward_override = CASE WHEN ? THEN ? ELSE reward_override END${hasReminders ? ", reminder_time = CASE WHEN ? IS NULL THEN NULL WHEN ? THEN ? ELSE reminder_time END" : ""}, updated_at = ? WHERE id = ?`,
+        task.title,
+        task.description,
+        task.scheduledDate,
+        task.difficulty,
+        input.rewardOverride !== undefined ? 1 : 0,
+        task.rewardOverride ?? null,
+        ...(hasReminders
+          ? [
+              task.scheduledDate,
+              input.reminderTime !== undefined ? 1 : 0,
+              task.reminderTime ?? null,
+            ]
+          : []),
+        new Date().toISOString(),
+        id,
+      ),
+    );
+    if (!result.changes) throw new Error("Задача не найдена.");
+  }
+
+  async setCompleted(id: number, completed: boolean): Promise<boolean> {
+    return inTransaction(this.database, async (transaction) => {
+      const tasks = await transaction.getAllAsync<{
+        title: string;
+        difficulty: Task["difficulty"];
+        rewardOverride: number | null;
+      }>(
+        "SELECT title, difficulty, reward_override AS rewardOverride FROM tasks WHERE id = ?",
+        id,
+      );
+      if (!tasks.length) throw new Error("Задача не найдена.");
+      const task = tasks[0];
+      const now = new Date().toISOString();
+      const result = await transaction.runAsync(
+        `UPDATE tasks SET completed_at = ?, updated_at = ?
+        WHERE id = ? AND completed_at IS ${completed ? "NULL" : "NOT NULL"}`,
+        completed ? now : null,
+        now,
+        id,
+      );
+      if (!result.changes) return false;
+      const source = { type: "task" as const, id, label: task.title };
+      if (completed)
+        await award(transaction, source, task.difficulty, task.rewardOverride);
+      else await reverse(transaction, source);
+      return true;
+    });
+  }
+
+  async reorder(ids: readonly number[]): Promise<void> {
+    if (
+      new Set(ids).size !== ids.length ||
+      ids.some((id) => !Number.isSafeInteger(id) || id < 1)
+    ) {
+      throw new Error("Некорректный порядок задач.");
+    }
+    await inTransaction(this.database, async (transaction) => {
+      const tasks = await transaction.getAllAsync<{
+        id: number;
+        sortOrder: number;
+      }>(
+        "SELECT id, sort_order AS sortOrder FROM tasks ORDER BY sort_order, id",
+      );
+      const selected = new Set(ids);
+      const slots = tasks.filter((task) => selected.has(task.id));
+      if (slots.length !== ids.length)
+        throw new Error("Список задач изменился. Повторите попытку.");
+      // Видимые задачи занимают прежние позиции подмножества. Скрытые фильтром не двигаются.
+      for (let index = 0; index < ids.length; index++) {
+        await transaction.runAsync(
+          "UPDATE tasks SET sort_order = ? WHERE id = ?",
+          slots[index].sortOrder,
+          ids[index],
+        );
+      }
+    });
+  }
+
+  async delete(id: number): Promise<void> {
+    await inTransaction(this.database, (transaction) =>
+      transaction.runAsync("DELETE FROM tasks WHERE id = ?", id),
+    );
+  }
+}

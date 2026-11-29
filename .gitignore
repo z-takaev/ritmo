@@ -1,0 +1,91 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# Project-local tooling and generated bundles
+.npm-cache/
+.tooling/
+*.tgz
+.expo-home/
+.migration-test-*/
+.tmp/
+
+# Personal Android build artifacts
+releases/
+.backup-test-*/
+.goals-test-*/
+
+# Local browser preview (native API stubs and machine-specific tooling)
+/preview/
+
+# Environment and signing secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.keystore
+
+# App data and SQLite sidecar files
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Build packages and diagnostics
+*.apk
+*.aab
+*.apks
+*.hprof
+*.log
+/coverage/
+.nyc_output/
+.cache/
+.gradle/
+
+# Editor and temporary files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+Thumbs.db

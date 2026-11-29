@@ -1,0 +1,58 @@
+export const goalTypeLabels = {
+  goal: "Цель",
+  reward: "Цель с наградой",
+  wish: "Награды за монеты",
+};
+export const creatableGoalTypes = ["reward", "wish"] as const;
+export type GoalType = keyof typeof goalTypeLabels;
+export type GoalInput = {
+  type: GoalType;
+  title: string;
+  condition: string;
+  reward: string;
+  target: number;
+  progress: number;
+  price: number;
+  repeatable?: boolean;
+};
+export type Goal = GoalInput & {
+  id: number;
+  purchaseCount: number;
+  purchasedAt: string | null;
+};
+export function isAchieved(goal: GoalInput): boolean {
+  return goal.type !== "wish" && goal.progress === goal.target;
+}
+export function validateGoal(input: GoalInput): GoalInput {
+  if (!Object.hasOwn(goalTypeLabels, input.type))
+    throw new Error("Выберите тип цели.");
+  if (!input.title.trim()) throw new Error("Введите название цели.");
+  if (!Number.isSafeInteger(input.target) || input.target < 1)
+    throw new Error("Целевое значение должно быть целым числом больше нуля.");
+  if (
+    !Number.isSafeInteger(input.progress) ||
+    input.progress < 0 ||
+    input.progress > input.target
+  )
+    throw new Error(
+      "Прогресс должен быть целым числом от нуля до целевого значения.",
+    );
+  if (
+    !Number.isSafeInteger(input.price) ||
+    input.price < 0 ||
+    (input.type === "wish" && input.price === 0)
+  )
+    throw new Error("Цена награды должна быть целым числом больше нуля.");
+  if (input.type === "reward" && !input.reward.trim())
+    throw new Error("Укажите награду за достижение.");
+  return {
+    ...input,
+    repeatable: input.type === "wish" && input.repeatable === true,
+    title: input.title.trim(),
+    condition: input.condition.trim(),
+    reward: input.type === "reward" ? input.reward.trim() : "",
+    price: input.type === "wish" ? input.price : 0,
+    target: input.type === "wish" ? 1 : input.target,
+    progress: input.type === "wish" ? 0 : input.progress,
+  };
+}

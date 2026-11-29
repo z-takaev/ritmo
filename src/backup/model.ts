@@ -1,0 +1,326 @@
+import { SCHEMA_VERSION } from "../database/migrations";
+import { parseDate } from "../tasks/dates";
+export const BACKUP_VERSION = 1;
+export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
+export const tableColumns = {
+  app_metadata: ["key", "value"],
+  app_settings: ["id", "theme"],
+  tasks: [
+    "id",
+    "title",
+    "description",
+    "scheduled_date",
+    "priority",
+    "completed_at",
+    "created_at",
+    "updated_at",
+    "sort_order",
+    "difficulty",
+    "reward_override",
+    "reminder_time",
+  ],
+  habits: [
+    "id",
+    "title",
+    "difficulty",
+    "reward_override",
+    "created_date",
+    "archived_date",
+    "created_at",
+    "updated_at",
+    "sort_order",
+    "deleted_at",
+  ],
+  habit_schedules: ["habit_id", "effective_from", "weekdays"],
+  habit_marks: ["habit_id", "date", "completed", "updated_at"],
+  coin_rates: ["difficulty", "amount"],
+  coin_operations: [
+    "id",
+    "operation_key",
+    "source_key",
+    "source_type",
+    "source_id",
+    "source_date",
+    "cycle",
+    "kind",
+    "amount",
+    "label",
+    "created_at",
+    "reverses_id",
+  ],
+  goals: [
+    "id",
+    "type",
+    "title",
+    "condition",
+    "reward",
+    "target",
+    "progress",
+    "price",
+    "purchased_at",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "repeatable",
+  ],
+  goal_purchases: ["goal_id", "operation_id"],
+  sqlite_sequence: ["name", "seq"],
+} as const;
+export type BackupTable = keyof typeof tableColumns;
+export type Cell = string | number | null;
+export type BackupData = Record<BackupTable, Record<string, Cell>[]>;
+export type BackupPayload = {
+  app: "ritmo";
+  version: number;
+  schemaVersion: number;
+  createdAt: string;
+  data: BackupData;
+};
+export type Hash = (value: string) => Promise<string>;
+function invalid(): never {
+  throw new Error("Резервная копия повреждена или имеет неверную структуру.");
+}
+function record(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+const numeric = new Set([
+  "id",
+  "habit_id",
+  "goal_id",
+  "operation_id",
+  "source_id",
+  "cycle",
+  "amount",
+  "reverses_id",
+  "sort_order",
+  "reward_override",
+  "completed",
+  "target",
+  "progress",
+  "price",
+  "seq",
+  "repeatable",
+]);
+const dates = new Set([
+  "scheduled_date",
+  "created_date",
+  "archived_date",
+  "date",
+  "effective_from",
+  "source_date",
+]);
+export function validateBackupData(
+  value: unknown,
+): asserts value is BackupData {
+  if (
+    !record(value) ||
+    Object.keys(value).length !== Object.keys(tableColumns).length
+  )
+    invalid();
+  for (const table of Object.keys(tableColumns) as BackupTable[]) {
+    const rows = value[table];
+    if (!Array.isArray(rows)) invalid();
+    const columns: readonly string[] = tableColumns[table];
+    for (const row of rows) {
+      if (
+        !record(row) ||
+        Object.keys(row).length !== columns.length ||
+        Object.keys(row).some((key) => !columns.includes(key))
+      )
+        invalid();
+      for (const column of columns) {
+        const cell = row[column];
+        if (cell === null) continue; // Обязательность проверяется схемой SQLite на временной базе.
+        if (numeric.has(column)) {
+          if (!Number.isSafeInteger(cell)) invalid();
+        } else if (typeof cell !== "string") invalid();
+        if (dates.has(column) && typeof cell === "string") {
+          try {
+            parseDate(cell);
+          } catch {
+            invalid();
+          }
+        }
+        if (
+          column.endsWith("_at") &&
+          (typeof cell !== "string" || !Number.isFinite(Date.parse(cell)))
+        )
+          invalid();
+        if (
+          column === "reminder_time" &&
+          (typeof cell !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(cell))
+        )
+          invalid();
+        if (column === "weekdays") {
+          let days: unknown;
+          try {
+            days = JSON.parse(String(cell));
+          } catch {
+            invalid();
+          }
+          if (
+            !Array.isArray(days) ||
+            !days.length ||
+            new Set(days).size !== days.length ||
+            days.some((day) => !Number.isInteger(day) || day < 0 || day > 6)
+          )
+            invalid();
+        }
+      }
+    }
+  }
+  const data = value as BackupData;
+  if (data.app_settings.length !== 1 || data.app_settings[0].id !== 1)
+    invalid();
+  if (
+    data.coin_rates.length !== 3 ||
+    !["low", "medium", "high"].every((difficulty) =>
+      data.coin_rates.some((row) => row.difficulty === difficulty),
+    )
+  )
+    invalid();
+  if (
+    data.sqlite_sequence.some(
+      (row) =>
+        !["tasks", "habits", "goals", "coin_operations"].includes(
+          String(row.name),
+        ) ||
+        typeof row.seq !== "number" ||
+        row.seq < 0,
+    ) ||
+    new Set(data.sqlite_sequence.map((row) => row.name)).size !==
+      data.sqlite_sequence.length
+  )
+    invalid();
+  for (const table of [
+    "tasks",
+    "habits",
+    "goals",
+    "coin_operations",
+  ] as const) {
+    if (data[table].some((row) => typeof row.id !== "number" || row.id <= 0))
+      invalid();
+    const sequence = data.sqlite_sequence.find((row) => row.name === table);
+    const maximum = data[table].reduce(
+      (max, row) => Math.max(max, Number(row.id)),
+      0,
+    );
+    if (maximum > Number(sequence?.seq ?? 0)) invalid();
+  }
+  for (const operation of data.coin_operations) {
+    if (typeof operation.cycle !== "number" || operation.cycle < 1) invalid();
+    if (
+      operation.source_id !== null &&
+      (typeof operation.source_id !== "number" || operation.source_id < 1)
+    )
+      invalid();
+    if (operation.kind === "adjustment") {
+      if (
+        operation.source_type !== "adjustment" ||
+        operation.source_id !== null ||
+        operation.source_date !== null ||
+        operation.reverses_id !== null ||
+        typeof operation.operation_key !== "string" ||
+        !operation.operation_key.startsWith("adjustment:") ||
+        operation.source_key !== operation.operation_key
+      )
+        invalid();
+    } else if (operation.kind === "spend") {
+      if (
+        operation.source_type !== "spend" ||
+        typeof operation.operation_key !== "string" ||
+        !operation.operation_key.startsWith("spend:") ||
+        operation.source_key !== operation.operation_key
+      )
+        invalid();
+    } else {
+      if (
+        !["task", "habit"].includes(String(operation.source_type)) ||
+        operation.source_id === null
+      )
+        invalid();
+      if (operation.source_type === "habit" && operation.source_date === null)
+        invalid();
+      const expected = `${operation.source_type}:${operation.source_id}${operation.source_type === "habit" ? `:${operation.source_date}` : ""}`;
+      if (operation.source_key !== expected) invalid();
+    }
+  }
+  for (const goal of data.goals)
+    if (goal.type === "goal" && goal.deleted_at === null) invalid();
+  for (const task of data.tasks)
+    if (task.reminder_time !== null && task.scheduled_date === null) invalid();
+}
+function checkSize(text: string): void {
+  let bytes = 0;
+  for (const character of text) {
+    const point = character.codePointAt(0)!;
+    bytes += point < 0x80 ? 1 : point < 0x800 ? 2 : point < 0x10000 ? 3 : 4;
+    if (bytes > MAX_BACKUP_BYTES)
+      throw new Error("Размер копии превышает 20 МБ.");
+  }
+}
+export async function encodeBackup(
+  data: BackupData,
+  hash: Hash,
+): Promise<string> {
+  validateBackupData(data);
+  const payload: BackupPayload = {
+    app: "ritmo",
+    version: BACKUP_VERSION,
+    schemaVersion: SCHEMA_VERSION,
+    createdAt: new Date().toISOString(),
+    data,
+  };
+  const text = JSON.stringify(payload);
+  const encoded = JSON.stringify({ payload, checksum: await hash(text) });
+  checkSize(encoded);
+  return encoded;
+}
+export async function decodeBackup(
+  text: string,
+  hash: Hash,
+): Promise<BackupPayload> {
+  checkSize(text);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    invalid();
+  }
+  if (
+    !record(parsed) ||
+    !record(parsed.payload) ||
+    typeof parsed.checksum !== "string"
+  )
+    invalid();
+  const payload = parsed.payload;
+  if (payload.app !== "ritmo") invalid();
+  if (
+    payload.version !== BACKUP_VERSION ||
+    ![9, SCHEMA_VERSION].includes(Number(payload.schemaVersion))
+  )
+    throw new Error(
+      "Версия резервной копии не поддерживается. Используйте ту же версию Ritmo.",
+    );
+  if (
+    typeof payload.createdAt !== "string" ||
+    !Number.isFinite(Date.parse(payload.createdAt))
+  )
+    invalid();
+  if ((await hash(JSON.stringify(payload))) !== parsed.checksum)
+    throw new Error("Контрольная сумма не совпадает. Файл повреждён.");
+  if (
+    payload.schemaVersion === 9 &&
+    record(payload.data) &&
+    Array.isArray(payload.data.goals)
+  ) {
+    // Контрольная сумма проверена до добавления нового поля.
+    payload.data.goals = payload.data.goals.map((goal: unknown) => {
+      if (!record(goal) || Object.hasOwn(goal, "repeatable")) invalid();
+      return { ...goal, repeatable: 0 };
+    });
+    payload.schemaVersion = SCHEMA_VERSION;
+  }
+  validateBackupData(payload.data);
+  return payload as BackupPayload;
+}

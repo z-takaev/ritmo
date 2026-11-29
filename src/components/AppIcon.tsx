@@ -1,0 +1,100 @@
+// Settings glyph: Lucide (ISC), see licenses/lucide.txt.
+import Svg, { Circle, Path, Rect } from "react-native-svg";
+
+export type AppIconName =
+  | "today"
+  | "habits"
+  | "goals"
+  | "statistics"
+  | "tasks"
+  | "grip"
+  | "add"
+  | "expand"
+  | "collapse"
+  | "close"
+  | "coins"
+  | "settings"
+  | "bell"
+  | "streak";
+
+export function AppIcon({
+  name,
+  color,
+  size = 24,
+}: {
+  name: AppIconName;
+  color: string;
+  size?: number;
+}) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      accessible={false}
+    >
+      {name === "today" && (
+        <>
+          <Rect x={3.5} y={5} width={17} height={16} rx={4} />
+          <Path d="M7.5 3v4M16.5 3v4M4 10h16" />
+          <Path d="m8 15 2.5 2.5 5-5" />
+        </>
+      )}
+      {name === "habits" && (
+        <>
+          <Path d="M19.5 9A8 8 0 0 0 5 6.5L3 9m0 0V4m0 5h5M4.5 15A8 8 0 0 0 19 17.5l2-2.5m0 0v5m0-5h-5" />
+          <Circle cx={12} cy={12} r={2} fill={color} stroke="none" />
+        </>
+      )}
+      {name === "goals" && (
+        <>
+          <Path d="M20.5 11A8.5 8.5 0 1 1 13 3.5M16.5 11.5a4.5 4.5 0 1 1-4-4" />
+          <Path d="m12 12 8-8m-4 0h4v4" />
+          <Circle cx={12} cy={12} r={1} fill={color} stroke="none" />
+        </>
+      )}
+      {name === "statistics" && (
+        <>
+          <Path d="M4 20h16M6 16v-3M12 16V9M18 16V5M5 8l6-4 4 1 4-3" />
+        </>
+      )}
+      {name === "tasks" && (
+        <>
+          <Path d="M7 3h11a3 3 0 0 1 3 3v11" />
+          <Rect x={3} y={6} width={15} height={15} rx={3} />
+          <Path d="m6 11 1 1 2-2m2 1h4m-9 6 1 1 2-2m2 1h4" />
+        </>
+      )}
+      {name === "grip" && <Path d="M8 17V4m-4 4 4-4 4 4m4-1v13m-4-4 4 4 4-4" />}
+      {name === "add" && <Path d="M12 5v14M5 12h14" />}
+      {name === "expand" && <Path d="m6 9 6 6 6-6" />}
+      {name === "collapse" && <Path d="m6 15 6-6 6 6" />}
+      {name === "close" && <Path d="m7 7 10 10M17 7 7 17" />}
+      {name === "coins" && (
+        <>
+          <Circle cx={10} cy={10} r={7} />
+          <Path d="M16 7a7 7 0 1 1-9 9M10 7v6m-2-5h3a1 1 0 0 1 0 2H9a1 1 0 0 0 0 2h3" />
+        </>
+      )}
+      {name === "bell" && (
+        <>
+          <Path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5l-2 3ZM10 21h4" />
+        </>
+      )}
+      {name === "streak" && (
+        <Path d="M13 3c1 4-3 5-2 8 1-1 2-2 2-3 3 2 5 5 5 8a6 6 0 0 1-12 0c0-4 4-6 7-13Z" />
+      )}
+      {name === "settings" && (
+        <>
+          <Path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+          <Circle cx={12} cy={12} r={3} />
+        </>
+      )}
+    </Svg>
+  );
+}

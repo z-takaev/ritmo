@@ -1,0 +1,120 @@
+import { hideStartupSplash } from "./startup";
+import {
+  Component,
+  type ErrorInfo,
+  type PropsWithChildren,
+  useEffect,
+} from "react";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { useTheme } from "../theme/ThemeProvider";
+import { radius, spacing } from "../theme/tokens";
+
+export function StartupScreen({
+  failed = false,
+  onRetry,
+}: {
+  failed?: boolean;
+  onRetry?: () => void;
+}) {
+  const { colors } = useTheme();
+  useEffect(() => {
+    if (failed) hideStartupSplash();
+  }, [failed]);
+  if (!failed)
+    return (
+      <View style={styles.logoScreen}>
+        <Image
+          source={require("../../assets/ritmo-icon.png")}
+          accessibilityLabel="Ritmo"
+          style={styles.logo}
+          resizeMode="contain"
+        />
+      </View>
+    );
+  return (
+    <SafeAreaView
+      style={[styles.screen, { backgroundColor: colors.background }]}
+    >
+      <View style={styles.content}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { color: colors.text }]}
+        >
+          Не удалось открыть Ritmo
+        </Text>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[styles.description, { color: colors.secondary }]}
+        >
+          Повторите попытку. Если ошибка сохранится, проверьте свободное место и
+          версию приложения. Данные не сбрасываются.
+        </Text>
+        {failed && onRetry && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onRetry}
+            style={({ pressed }) => [
+              styles.button,
+              {
+                backgroundColor: colors.accentSurface,
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}
+          >
+            <Text style={[styles.buttonText, { color: colors.accentText }]}>
+              Повторить
+            </Text>
+          </Pressable>
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+export class AppBoundary extends Component<
+  PropsWithChildren,
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("Ошибка запуска Ritmo", error, info.componentStack);
+  }
+  render() {
+    return this.state.failed ? (
+      <StartupScreen failed onRetry={() => this.setState({ failed: false })} />
+    ) : (
+      this.props.children
+    );
+  }
+}
+
+const styles = StyleSheet.create({
+  logoScreen: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#101A2B",
+  },
+  logo: { width: 200, height: 200 },
+  screen: { flex: 1, justifyContent: "center", padding: spacing.xl },
+  content: { alignItems: "center", gap: spacing.lg },
+  title: { fontSize: 26, fontWeight: "700" },
+  description: {
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: "center",
+    maxWidth: 400,
+  },
+  button: {
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: spacing.xl,
+    borderRadius: radius.sm,
+  },
+  buttonText: { fontSize: 16, fontWeight: "600" },
+});

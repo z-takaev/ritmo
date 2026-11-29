@@ -1,0 +1,105 @@
+import { inTransaction } from "../database/transaction";
+import type { TaskConnection, TaskDatabase } from "../tasks/repository";
+import {
+  tableColumns,
+  validateBackupData,
+  type BackupData,
+  type BackupTable,
+} from "./model";
+const tables = Object.keys(tableColumns) as BackupTable[];
+const deletionOrder: BackupTable[] = [
+  "goal_purchases",
+  "coin_operations",
+  "habit_marks",
+  "habit_schedules",
+  "goals",
+  "habits",
+  "tasks",
+  "coin_rates",
+  "app_settings",
+  "app_metadata",
+  "sqlite_sequence",
+];
+async function checkConsistency(connection: TaskConnection): Promise<void> {
+  if ((await connection.getAllAsync("PRAGMA foreign_key_check")).length)
+    throw new Error("Нарушены связи данных резервной копии.");
+  const integrity = await connection.getAllAsync<{ integrity_check: string }>(
+    "PRAGMA integrity_check",
+  );
+  if (integrity.some((row) => row.integrity_check !== "ok"))
+    throw new Error("Нарушена целостность базы.");
+  const broken =
+    await connection.getAllAsync(`SELECT id FROM habits WHERE NOT EXISTS (SELECT 1 FROM habit_schedules WHERE habit_id = habits.id)
+    UNION ALL SELECT id FROM goals WHERE (purchased_at IS NOT NULL) != EXISTS (SELECT 1 FROM goal_purchases WHERE goal_id = goals.id)
+    UNION ALL SELECT p.goal_id FROM goal_purchases p JOIN goals g ON g.id = p.goal_id JOIN coin_operations c ON c.id = p.operation_id
+      WHERE g.type != 'wish' OR c.kind != 'spend' OR c.source_id IS NOT g.id OR (c.operation_key != 'spend:goal:' || g.id AND substr(c.operation_key, 1, length('spend:goal:' || g.id || ':')) != 'spend:goal:' || g.id || ':') OR (c.operation_key = 'spend:goal:' || g.id AND (c.amount != -g.price OR c.label != g.title))
+    UNION ALL SELECT c.id FROM coin_operations c JOIN coin_operations original ON original.id = c.reverses_id
+      WHERE original.kind != 'earn' OR c.amount != -original.amount OR c.source_key != original.source_key OR c.source_type != original.source_type OR c.source_id IS NOT original.source_id OR c.source_date IS NOT original.source_date OR c.label != original.label OR c.cycle != original.cycle
+    UNION ALL SELECT MIN(c.id) FROM coin_operations c WHERE c.kind = 'earn' AND NOT EXISTS (SELECT 1 FROM coin_operations r WHERE r.reverses_id = c.id)
+      GROUP BY c.source_key HAVING COUNT(*) > 1`);
+  if (broken.length)
+    throw new Error("Противоречивые данные привычек, покупок или журнала.");
+  const amounts = await connection.getAllAsync<{ amount: number }>(
+    "SELECT amount FROM coin_operations ORDER BY id",
+  );
+  let balance = 0;
+  for (const row of amounts) {
+    balance += row.amount;
+    if (!Number.isSafeInteger(balance))
+      throw new Error("Баланс превышает допустимый диапазон.");
+  }
+}
+export class BackupRepository {
+  constructor(private readonly database: TaskDatabase) {}
+  exportData(): Promise<BackupData> {
+    return inTransaction(this.database, async (connection) => {
+      const data = {} as BackupData;
+      for (const table of tables)
+        data[table] = await connection.getAllAsync(
+          `SELECT ${tableColumns[table].join(", ")} FROM ${table} ORDER BY ${table === "sqlite_sequence" ? "name" : tableColumns[table][0]}`,
+        );
+      validateBackupData(data);
+      await checkConsistency(connection);
+      return data;
+    });
+  }
+  async clear(): Promise<void> {
+    await inTransaction(this.database, async (connection) => {
+      await connection.runAsync("PRAGMA defer_foreign_keys = ON");
+      for (const table of deletionOrder)
+        await connection.runAsync(`DELETE FROM ${table}`);
+      await connection.runAsync(
+        "INSERT INTO app_metadata (key, value) VALUES (?, ?)",
+        "created_at",
+        new Date().toISOString(),
+      );
+      await connection.runAsync(
+        "INSERT INTO app_settings VALUES (1, 'system')",
+      );
+      await connection.runAsync(
+        "INSERT INTO coin_rates VALUES ('low', 5), ('medium', 10), ('high', 20)",
+      );
+      await checkConsistency(connection);
+    });
+  }
+  async restore(data: BackupData): Promise<void> {
+    validateBackupData(data);
+    await inTransaction(this.database, async (connection) => {
+      await connection.runAsync("PRAGMA defer_foreign_keys = ON");
+      for (const table of deletionOrder)
+        await connection.runAsync(`DELETE FROM ${table}`);
+      for (const table of tables) {
+        if (table === "sqlite_sequence")
+          await connection.runAsync("DELETE FROM sqlite_sequence");
+        const columns = tableColumns[table];
+        // Идентификаторы SQL берутся только из собственного списка; значения параметризованы.
+        for (const row of data[table])
+          await connection.runAsync(
+            `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
+            ...columns.map((column) => row[column]),
+          );
+      }
+      await checkConsistency(connection);
+    });
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "Ritmo",
+    "slug": "ritmo",
+    "version": "1.0.4",
+    "orientation": "portrait",
+    "icon": "./assets/ritmo-icon.png",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/ritmo-icon.png",
+        "backgroundColor": "#101A2B"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.ritmo.app",
+      "versionCode": 5,
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "platforms": [
+      "android"
+    ],
+    "plugins": [
+      "expo-sqlite",
+      "expo-font",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
+      "expo-asset",
+      "expo-notifications",
+      "expo-document-picker",
+      "./plugins/withPersonalSigning.cjs",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/ritmo-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#101A2B",
+          "dark": {
+            "backgroundColor": "#101A2B",
+            "image": "./assets/ritmo-icon.png"
+          }
+        }
+      ]
+    ]
+  }
+}

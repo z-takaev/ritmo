@@ -1,0 +1,115 @@
+import { localDate, parseDate } from "./dates";
+
+export type Difficulty = "low" | "medium" | "high";
+export const difficultyLabels: Record<Difficulty, string> = {
+  low: "Низкий",
+  medium: "Средний",
+  high: "Высокий",
+};
+export type TaskInput = {
+  title: string;
+  description: string;
+  scheduledDate: string | null;
+  difficulty?: Difficulty;
+  rewardOverride?: number | null;
+  reminderTime?: string | null;
+};
+
+export type Task = TaskInput & {
+  id: number;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  sortOrder: number;
+  difficulty: Difficulty;
+};
+
+export type TaskFilter =
+  "all" | "upcoming" | "overdue" | "completed" | "undated";
+export const taskFilters: { value: TaskFilter; label: string }[] = [
+  { value: "all", label: "Все" },
+  { value: "upcoming", label: "Предстоящие" },
+  { value: "overdue", label: "Просроченные" },
+  { value: "completed", label: "Завершённые" },
+  { value: "undated", label: "Без даты" },
+];
+
+export function createTaskDraft(
+  task?: Task,
+  today = localDate(),
+): TaskInput & { difficulty: Difficulty } {
+  return {
+    title: task?.title ?? "",
+    description: task?.description ?? "",
+    scheduledDate: task ? task.scheduledDate : today,
+    difficulty: task?.difficulty ?? "medium",
+  };
+}
+
+export function validateTask(
+  input: TaskInput,
+): TaskInput & { difficulty: Difficulty } {
+  const title = input.title.trim();
+  if (!title) throw new Error("Введите название задачи.");
+  if (input.scheduledDate !== null) parseDate(input.scheduledDate);
+  const difficulty = input.difficulty ?? "medium";
+  if (
+    input.rewardOverride !== undefined &&
+    input.rewardOverride !== null &&
+    (!Number.isSafeInteger(input.rewardOverride) || input.rewardOverride < 0)
+  )
+    throw new Error("Награда должна быть целым неотрицательным числом.");
+  if (!Object.hasOwn(difficultyLabels, difficulty))
+    throw new Error("Некорректная сложность.");
+  if (
+    input.reminderTime != null &&
+    (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.reminderTime) ||
+      input.scheduledDate === null)
+  )
+    throw new Error("Для напоминания укажите дату и время в формате ЧЧ:ММ.");
+  return { ...input, title, description: input.description.trim(), difficulty };
+}
+
+export function filterTasks(
+  tasks: readonly Task[],
+  filter: TaskFilter,
+  today: string,
+): Task[] {
+  return tasks.filter((task) => {
+    switch (filter) {
+      case "upcoming":
+        return (
+          !task.completedAt &&
+          task.scheduledDate !== null &&
+          task.scheduledDate >= today
+        );
+      case "overdue":
+        return (
+          !task.completedAt &&
+          task.scheduledDate !== null &&
+          task.scheduledDate < today
+        );
+      case "completed":
+        return task.completedAt !== null;
+      case "undated":
+        return !task.completedAt && task.scheduledDate === null;
+      case "all":
+        return true;
+    }
+  });
+}
+
+export function dayProgress(
+  tasks: readonly Task[],
+  date: string,
+): { completed: number; total: number; percent: number } {
+  const planned = tasks.filter((task) => task.scheduledDate === date);
+  const completed = planned.filter((task) => task.completedAt !== null).length;
+  return {
+    completed,
+    total: planned.length,
+    percent: planned.length
+      ? Math.round((completed / planned.length) * 100)
+      : 0,
+  };
+}
