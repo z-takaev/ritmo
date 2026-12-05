@@ -19,10 +19,12 @@ export function SwipeToDelete({
   label,
   disabled,
   onDelete,
+  backgroundColor,
 }: PropsWithChildren<{
   label: string;
   disabled: boolean;
   onDelete: () => void;
+  backgroundColor?: string;
 }>) {
   const { colors } = useTheme();
   const dragging = useDragInteraction();
@@ -102,7 +104,10 @@ export function SwipeToDelete({
           </Pressable>
         </Animated.View>
         <Animated.View
-          style={[{ backgroundColor: colors.surface }, contentStyle]}
+          style={[
+            { backgroundColor: backgroundColor ?? colors.surface },
+            contentStyle,
+          ]}
         >
           {children}
           {open && (

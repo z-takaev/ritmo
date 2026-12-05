@@ -1,4 +1,5 @@
 import { useDragActivation } from "../components/DragActivation";
+import { useMemo } from "react";
 import { SwipeToDelete } from "../components/SwipeToDelete";
 import { AppIcon } from "../components/AppIcon";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -37,6 +38,13 @@ export function TaskRow({
   const completed = task.completedAt !== null;
   const overdue =
     !completed && task.scheduledDate !== null && task.scheduledDate < today;
+  const scheduledDateLabel = useMemo(
+    () =>
+      task.scheduledDate
+        ? formatDate(task.scheduledDate, { day: "numeric", month: "short" })
+        : null,
+    [task.scheduledDate],
+  );
   return (
     <SwipeToDelete
       label={task.title}
@@ -112,7 +120,7 @@ export function TaskRow({
               ]}
             >
               {task.scheduledDate
-                ? `${overdue ? "Просрочена · " : ""}${formatDate(task.scheduledDate, { day: "numeric", month: "short" })}`
+                ? `${overdue ? "Просрочена · " : ""}${scheduledDateLabel}`
                 : "Без даты"}
             </Text>
             {task.reminderTime && (

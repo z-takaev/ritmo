@@ -79,14 +79,18 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     void reload();
   }, [reload]);
   const mutate = useCallback(
-    async (operation: () => Promise<void>, refresh = true) => {
+    async (
+      operation: () => Promise<void>,
+      refresh: "items" | "all" | "none" = "items",
+    ) => {
       if (lock.current)
         throw new Error("Дождитесь сохранения предыдущего изменения.");
       lock.current = true;
       setBusy(true);
       try {
         await operation();
-        if (refresh) await Promise.all([reload(), reloadCoins()]);
+        if (refresh === "all") await Promise.all([reload(), reloadCoins()]);
+        else if (refresh === "items") await reload();
       } finally {
         lock.current = false;
         setBusy(false);
@@ -94,66 +98,77 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     },
     [reload, reloadCoins],
   );
-  return (
-    <Context.Provider
-      value={{
-        habits,
-        loading,
-        busy,
-        error,
-        reload,
-        create: (input) => mutate(() => repository.create(input)),
-        update: (id, input, effectiveFrom) =>
-          mutate(() => repository.update(id, input, effectiveFrom)),
-        remove: async (id) => {
-          const removed = collectionState.current.items.find(
-            (item) => item.id === id,
+  const value = useMemo<HabitsContextValue>(
+    () => ({
+      habits,
+      loading,
+      busy,
+      error,
+      reload,
+      create: (input) => mutate(() => repository.create(input)),
+      update: (id, input, effectiveFrom) =>
+        mutate(() => repository.update(id, input, effectiveFrom)),
+      remove: async (id) => {
+        const removed = collectionState.current.items.find(
+          (item) => item.id === id,
+        );
+        if (!removed) throw new Error("Элемент недоступен.");
+        await mutate(() => {
+          generation.current++;
+          return change(
+            (items) => items.filter((item) => item.id !== id),
+            () => repository.remove(id),
           );
-          if (!removed) throw new Error("Элемент недоступен.");
-          await mutate(() => {
-            generation.current++;
-            return change(
-              (items) => items.filter((item) => item.id !== id),
-              () => repository.remove(id),
-            );
-          }, false);
-          feedback.dismiss(`habits:complete:${id}`);
-          feedback.show({
-            key: `habits:delete:${id}`,
-            message: "Привычка удалена",
-            actionLabel: "Восстановить",
-            action: () =>
-              mutate(() => {
-                generation.current++;
-                return change(
-                  (items) => restoreInOrder(items, removed),
-                  () => repository.restore(id),
-                );
-              }, false),
-          });
-        },
-        reorder: (ids) => mutate(() => repository.reorder(ids)),
-        setCount: (id, date, count, expectedCount, requestKey) =>
-          mutate(async () => {
-            const changed = await repository.setCount(
-              id,
-              date,
-              count,
-              expectedCount,
-              requestKey,
-            );
-            if (changed && count > expectedCount) playCompletionSound();
-          }),
-        setCompleted: (id, date, completed) =>
-          mutate(async () => {
-            const changed = await repository.setCompleted(id, date, completed);
-            if (completed && changed) playCompletionSound();
-          }),
-      }}
-    >
-      {children}
-    </Context.Provider>
+        }, "none");
+        feedback.dismiss(`habits:complete:${id}`);
+        feedback.show({
+          key: `habits:delete:${id}`,
+          message: "Привычка удалена",
+          actionLabel: "Восстановить",
+          action: () =>
+            mutate(() => {
+              generation.current++;
+              return change(
+                (items) => restoreInOrder(items, removed),
+                () => repository.restore(id),
+              );
+            }, "none"),
+        });
+      },
+      reorder: (ids) => mutate(() => repository.reorder(ids)),
+      setCount: (id, date, count, expectedCount, requestKey) =>
+        mutate(async () => {
+          const changed = await repository.setCount(
+            id,
+            date,
+            count,
+            expectedCount,
+            requestKey,
+          );
+          if (changed && count > expectedCount) playCompletionSound();
+        }, "all"),
+      setCompleted: (id, date, completed) =>
+        mutate(async () => {
+          const changed = await repository.setCompleted(id, date, completed);
+          if (completed && changed) playCompletionSound();
+        }, "all"),
+    }),
+    [
+      habits,
+      loading,
+      busy,
+      error,
+      reload,
+      mutate,
+      repository,
+      playCompletionSound,
+      feedback,
+      collectionState,
+      change,
+    ],
   );
+
+  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useHabits(): HabitsContextValue {
   const value = useContext(Context);

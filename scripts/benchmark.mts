@@ -14,7 +14,7 @@ const schedule = native.prepare(
   "INSERT INTO habit_schedules VALUES (?,'0001-01-01','[0,1,2,3,4,5,6]')",
 );
 const mark = native.prepare(
-  "INSERT INTO habit_marks VALUES (?,?,1,'2026-11-29')",
+  "INSERT INTO habit_marks (habit_id, date, completed, updated_at, count) VALUES (?,?,1,'2026-11-29',1)",
 );
 for (let id = 1; id <= 300; id++) {
   insert.run(`Привычка ${id}`);

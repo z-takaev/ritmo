@@ -127,36 +127,95 @@ export function trackingStart(habit: Habit): string {
   );
 }
 
-export function habitStats(habit: Habit, today = localDate()) {
-  const end = today;
-  const start = trackingStart(habit);
-  const completed = habit.marks
-    .filter((mark) => mark.completed && mark.date <= end)
-    .map((mark) => mark.date)
-    .sort();
-  const total = countPlanned(habit, start, end);
-  const scheduleOnly = { ...habit, marks: [] };
-  const overrides = habit.marks.filter(
-    (mark) =>
-      !scheduleFor(habit, mark.date).includes(parseDate(mark.date).getDay()),
+function upperBound(values: readonly number[], value: number): number {
+  let low = 0;
+  let high = values.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (values[middle] <= value) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+function countOrdinalWeekdays(
+  from: number,
+  to: number,
+  days: number[],
+): number {
+  if (from > to) return 0;
+  const length = to - from + 1;
+  let result = Math.floor(length / 7) * days.length;
+  // 1970-01-01 — четверг; нормализация нужна для дат до Unix epoch.
+  const weekday = (((from + 4) % 7) + 7) % 7;
+  for (let offset = 0; offset < length % 7; offset++)
+    if (days.includes((weekday + offset) % 7)) result++;
+  return result;
+}
+
+// Префиксные суммы позволяют проверять разрывы серии без повторного
+// обхода всей истории расписаний и отметок для каждого выполненного дня.
+function plannedCounter(habit: Habit): (day: number) => number {
+  const starts = habit.schedules.map((schedule) =>
+    ordinal(schedule.effectiveFrom),
   );
-  const intervalCount = (from: string, to: string) =>
-    countPlanned(scheduleOnly, from, to) +
-    overrides.filter((mark) => mark.date >= from && mark.date <= to).length;
+  const totals = [0];
+  for (let index = 1; index < starts.length; index++) {
+    totals[index] =
+      totals[index - 1] +
+      countOrdinalWeekdays(
+        starts[index - 1],
+        starts[index] - 1,
+        habit.schedules[index - 1].weekdays,
+      );
+  }
+  const overrides = habit.marks
+    .filter(
+      (mark) =>
+        !scheduleFor(habit, mark.date).includes(parseDate(mark.date).getDay()),
+    )
+    .map((mark) => ordinal(mark.date))
+    .sort((a, b) => a - b);
+  return (day) => {
+    const index = upperBound(starts, day) - 1;
+    const scheduled =
+      index < 0
+        ? 0
+        : totals[index] +
+          countOrdinalWeekdays(
+            starts[index],
+            day,
+            habit.schedules[index].weekdays,
+          );
+    return scheduled + upperBound(overrides, day);
+  };
+}
+
+export function habitStats(habit: Habit, today = localDate()) {
+  const end = ordinal(today);
+  const countThrough = plannedCounter(habit);
+  const completed = habit.marks
+    .filter((mark) => mark.completed && mark.date <= today)
+    .map((mark) => ordinal(mark.date))
+    .sort((a, b) => a - b);
+  const start = ordinal(trackingStart(habit));
+  const total = start > end ? 0 : countThrough(end) - countThrough(start - 1);
   let best = 0;
   let chain = 0;
-  let previous: string | null = null;
+  let previous: number | null = null;
   for (const date of completed) {
-    chain = previous && intervalCount(previous, date) === 2 ? chain + 1 : 1;
+    chain =
+      previous !== null && countThrough(date) - countThrough(previous - 1) === 2
+        ? chain + 1
+        : 1;
     best = Math.max(best, chain);
     previous = date;
   }
-  const gap = previous ? intervalCount(addDays(previous, 1), end) : 0;
+  const gap =
+    previous !== null ? countThrough(end) - countThrough(previous) : 0;
   const pendingToday =
-    end === today && isScheduled(habit, today) && !isCompleted(habit, today)
-      ? 1
-      : 0;
-  const current = previous && gap <= pendingToday ? chain : 0;
+    isScheduled(habit, today) && !isCompleted(habit, today) ? 1 : 0;
+  const current = previous !== null && gap <= pendingToday ? chain : 0;
   return {
     completed: completed.length,
     total,

@@ -36,6 +36,7 @@ export function GoalCard({
   return (
     <SwipeToDelete
       label={goal.title}
+      backgroundColor="transparent"
       disabled={disabled}
       onDelete={() =>
         void remove(goal.id).catch(() =>

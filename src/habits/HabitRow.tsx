@@ -1,4 +1,5 @@
 import { useDragActivation } from "../components/DragActivation";
+import { useMemo } from "react";
 import { randomUUID } from "expo-crypto";
 import { SwipeToDelete } from "../components/SwipeToDelete";
 import { difficultyLabels } from "../tasks/model";
@@ -57,7 +58,10 @@ export function HabitRow({
         ),
     );
   };
-  const stats = showStats ? habitStats(habit, today) : null;
+  const stats = useMemo(
+    () => (showStats ? habitStats(habit, today) : null),
+    [habit, today, showStats],
+  );
   return (
     <SwipeToDelete
       label={habit.title}

@@ -1,7 +1,7 @@
 import { ReminderStatus } from "../reminders/ReminderStatus";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { FloatingAddButton } from "../components/FloatingAddButton";
@@ -24,8 +24,14 @@ export function TasksScreen() {
   const today = useToday();
   const [selectedDate, setSelectedDate] = useState(localDate);
   const { tasks, loading, error, busy, reload } = useTasks();
-  const planned = tasks.filter((task) => task.scheduledDate === selectedDate);
-  const progress = dayProgress(tasks, selectedDate);
+  const planned = useMemo(
+    () => tasks.filter((task) => task.scheduledDate === selectedDate),
+    [tasks, selectedDate],
+  );
+  const progress = useMemo(
+    () => dayProgress(planned, selectedDate),
+    [planned, selectedDate],
+  );
   const progressReady = !loading && !error;
   const disabled = busy || loading || !!error;
 

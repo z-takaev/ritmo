@@ -6,9 +6,7 @@ export type AppIconName =
   | "habits"
   | "goals"
   | "profile"
-  | "statistics"
   | "tasks"
-  | "grip"
   | "add"
   | "expand"
   | "collapse"
@@ -65,11 +63,6 @@ export function AppIcon({
           <Path d="M4 21v-2a8 8 0 0 1 16 0v2" />
         </>
       )}
-      {name === "statistics" && (
-        <>
-          <Path d="M4 20h16M6 16v-3M12 16V9M18 16V5M5 8l6-4 4 1 4-3" />
-        </>
-      )}
       {name === "tasks" && (
         <>
           <Path d="M7 3h11a3 3 0 0 1 3 3v11" />
@@ -77,7 +70,6 @@ export function AppIcon({
           <Path d="m6 11 1 1 2-2m2 1h4m-9 6 1 1 2-2m2 1h4" />
         </>
       )}
-      {name === "grip" && <Path d="M8 17V4m-4 4 4-4 4 4m4-1v13m-4-4 4 4 4-4" />}
       {name === "add" && <Path d="M12 5v14M5 12h14" />}
       {name === "expand" && <Path d="m6 9 6 6 6-6" />}
       {name === "collapse" && <Path d="m6 15 6-6 6 6" />}

@@ -1,10 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from "react-native";
+import { memo } from "react";
 
-import { addDays, formatDate, weekDates } from '../tasks/dates';
-import { useTheme } from '../theme/ThemeProvider';
-import { isCompleted, isScheduled, trackingStart, type Habit } from './model';
+import { addDays, formatDate, weekDates } from "../tasks/dates";
+import { useTheme } from "../theme/ThemeProvider";
+import { isCompleted, isScheduled, trackingStart, type Habit } from "./model";
 
-export function ActivityGrid({
+export const ActivityGrid = memo(function ActivityGrid({
   habit,
   today,
 }: {
@@ -31,7 +32,7 @@ export function ActivityGrid({
                 <View
                   key={date}
                   accessible
-                  accessibilityLabel={`${formatDate(date, { day: 'numeric', month: 'long', year: 'numeric' })}: ${future ? 'будущая дата' : done ? 'выполнено' : planned ? 'не выполнено' : 'не запланировано'}`}
+                  accessibilityLabel={`${formatDate(date, { day: "numeric", month: "long", year: "numeric" })}: ${future ? "будущая дата" : done ? "выполнено" : planned ? "не выполнено" : "не запланировано"}`}
                   style={[
                     styles.cell,
                     {
@@ -55,10 +56,10 @@ export function ActivityGrid({
       </Text>
     </View>
   );
-}
+});
 const styles = StyleSheet.create({
   wrapper: { gap: 12 },
-  grid: { flexDirection: 'row', gap: 4 },
+  grid: { flexDirection: "row", gap: 4 },
   week: { gap: 4 },
   cell: { width: 16, height: 16, borderRadius: 4, borderWidth: 1 },
   caption: { fontSize: 13 },

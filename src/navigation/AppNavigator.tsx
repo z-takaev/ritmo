@@ -1,4 +1,5 @@
 import { MainHeader } from "./MainHeader";
+import { memo } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SettingsScreen } from "../screens/SettingsScreen";
@@ -108,7 +109,7 @@ function MainTabs() {
   );
 }
 
-export function AppNavigator() {
+export const AppNavigator = memo(function AppNavigator() {
   const reducedMotion = useReducedNavigationMotion();
   const { colors, isDark } = useTheme();
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
@@ -202,4 +203,4 @@ export function AppNavigator() {
       </Stack.Navigator>
     </NavigationContainer>
   );
-}
+});

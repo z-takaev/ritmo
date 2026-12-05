@@ -1,6 +1,6 @@
 import { FloatingAddButton } from "../components/FloatingAddButton";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import { Button, EmptyState, LoadState, Screen, ui } from "../components/ui";
@@ -16,7 +16,10 @@ export function AllTasksScreen({
   const [filter, setFilter] = useState<TaskFilter>("all");
   const { tasks, loading, error, busy, reload } = useTasks();
   const today = useToday();
-  const filtered = filterTasks(tasks, filter, today);
+  const filtered = useMemo(
+    () => filterTasks(tasks, filter, today),
+    [tasks, filter, today],
+  );
   return (
     <Screen bottom>
       <TaskList

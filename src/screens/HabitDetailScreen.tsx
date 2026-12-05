@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Alert, Text, View } from "react-native";
 
 import { Button, Content, EmptyState, Screen, ui } from "../components/ui";
@@ -22,7 +22,11 @@ export function HabitDetailScreen({
   const habit = habits.find((item) => item.id === route.params.habitId);
   const today = useToday();
   const [date, setDate] = useState(localDate);
-  if (!habit)
+  const stats = useMemo(
+    () => (habit ? habitStats(habit, today) : null),
+    [habit, today],
+  );
+  if (!habit || !stats)
     return (
       <Screen bottom>
         <Content>
@@ -33,7 +37,6 @@ export function HabitDetailScreen({
         </Content>
       </Screen>
     );
-  const stats = habitStats(habit, today);
   const days = scheduleFor(habit, today);
   const deleteHabit = () => {
     if (!busy)

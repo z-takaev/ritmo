@@ -72,14 +72,18 @@ export function TasksProvider({ children }: PropsWithChildren) {
   }, [reload]);
 
   const mutate = useCallback(
-    async (operation: () => Promise<void>, refresh = true) => {
+    async (
+      operation: () => Promise<void>,
+      refresh: "items" | "all" | "none" = "items",
+    ) => {
       if (locked.current)
         throw new Error("Дождитесь сохранения предыдущего изменения.");
       locked.current = true;
       setBusy(true);
       try {
         await operation();
-        if (refresh) await Promise.all([reload(), reloadCoins()]);
+        if (refresh === "all") await Promise.all([reload(), reloadCoins()]);
+        else if (refresh === "items") await reload();
       } finally {
         locked.current = false;
         setBusy(false);
@@ -88,71 +92,84 @@ export function TasksProvider({ children }: PropsWithChildren) {
     [reload, reloadCoins],
   );
 
-  return (
-    <TasksContext.Provider
-      value={{
-        tasks,
-        loading,
-        busy,
-        error,
-        reload,
-        create: (input) => mutate(() => repository.create(input)),
-        update: (id, input) => mutate(() => repository.update(id, input)),
-        setCompleted: async (id, completed) => {
-          let completedAt: string | null = null;
-          await mutate(async () => {
-            const changed = await repository.setCompleted(id, completed);
-            if (completed && changed) {
-              playCompletionSound();
-              completedAt = await repository.completionTimestamp(id);
-            }
-          });
-          feedback.dismiss(`tasks:complete:${id}`);
-          if (completedAt) {
-            const expected = completedAt;
-            feedback.show({
-              key: `tasks:complete:${id}`,
-              message: "Задача выполнена",
-              actionLabel: "Отменить",
-              action: () =>
-                mutate(async () => {
-                  await repository.setCompleted(id, false, expected);
-                }),
-            });
+  const value = useMemo<TasksContextValue>(
+    () => ({
+      tasks,
+      loading,
+      busy,
+      error,
+      reload,
+      create: (input) => mutate(() => repository.create(input)),
+      update: (id, input) => mutate(() => repository.update(id, input)),
+      setCompleted: async (id, completed) => {
+        let completedAt: string | null = null;
+        await mutate(async () => {
+          const changed = await repository.setCompleted(id, completed);
+          if (completed && changed) {
+            playCompletionSound();
+            completedAt = await repository.completionTimestamp(id);
           }
-        },
-        remove: async (id) => {
-          const removed = collectionState.current.items.find(
-            (item) => item.id === id,
-          );
-          if (!removed) throw new Error("Элемент недоступен.");
-          await mutate(() => {
-            generation.current++;
-            return change(
-              (items) => items.filter((item) => item.id !== id),
-              () => repository.delete(id),
-            );
-          }, false);
-          feedback.dismiss(`tasks:complete:${id}`);
+        }, "all");
+        feedback.dismiss(`tasks:complete:${id}`);
+        if (completedAt) {
+          const expected = completedAt;
           feedback.show({
-            key: `tasks:delete:${id}`,
-            message: "Задача удалена",
-            actionLabel: "Восстановить",
+            key: `tasks:complete:${id}`,
+            message: "Задача выполнена",
+            actionLabel: "Отменить",
             action: () =>
-              mutate(() => {
-                generation.current++;
-                return change(
-                  (items) => restoreInOrder(items, removed),
-                  () => repository.restore(id),
-                );
-              }, false),
+              mutate(async () => {
+                await repository.setCompleted(id, false, expected);
+              }, "all"),
           });
-        },
-        reorder: (ids) => mutate(() => repository.reorder(ids)),
-      }}
-    >
-      {children}
-    </TasksContext.Provider>
+        }
+      },
+      remove: async (id) => {
+        const removed = collectionState.current.items.find(
+          (item) => item.id === id,
+        );
+        if (!removed) throw new Error("Элемент недоступен.");
+        await mutate(() => {
+          generation.current++;
+          return change(
+            (items) => items.filter((item) => item.id !== id),
+            () => repository.delete(id),
+          );
+        }, "none");
+        feedback.dismiss(`tasks:complete:${id}`);
+        feedback.show({
+          key: `tasks:delete:${id}`,
+          message: "Задача удалена",
+          actionLabel: "Восстановить",
+          action: () =>
+            mutate(() => {
+              generation.current++;
+              return change(
+                (items) => restoreInOrder(items, removed),
+                () => repository.restore(id),
+              );
+            }, "none"),
+        });
+      },
+      reorder: (ids) => mutate(() => repository.reorder(ids)),
+    }),
+    [
+      tasks,
+      loading,
+      busy,
+      error,
+      reload,
+      mutate,
+      repository,
+      playCompletionSound,
+      feedback,
+      collectionState,
+      change,
+    ],
+  );
+
+  return (
+    <TasksContext.Provider value={value}>{children}</TasksContext.Provider>
   );
 }
 

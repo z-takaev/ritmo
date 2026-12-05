@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type PropsWithChildren,
@@ -54,8 +55,9 @@ export function FeedbackProvider({ children }: PropsWithChildren) {
       setQueue((previous) => previous.filter((item) => item.id !== id)),
     [],
   );
+  const value = useMemo(() => ({ show, dismiss }), [show, dismiss]);
   return (
-    <Context.Provider value={{ show, dismiss }}>
+    <Context.Provider value={value}>
       {children}
       {current && (
         <FeedbackNotice

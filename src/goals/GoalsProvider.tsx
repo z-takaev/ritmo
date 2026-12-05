@@ -81,14 +81,18 @@ export function GoalsProvider({ children }: PropsWithChildren) {
   }, [reload]);
 
   const mutate = useCallback(
-    async (operation: () => Promise<void>, refresh = true) => {
+    async (
+      operation: () => Promise<void>,
+      refresh: "items" | "all" | "none" = "items",
+    ) => {
       if (locked.current)
         throw new Error("Дождитесь сохранения предыдущего изменения.");
       locked.current = true;
       setBusy(true);
       try {
         await operation();
-        if (refresh) await Promise.all([reload(), reloadCoins()]);
+        if (refresh === "all") await Promise.all([reload(), reloadCoins()]);
+        else if (refresh === "items") await reload();
       } finally {
         locked.current = false;
         setBusy(false);
@@ -97,54 +101,66 @@ export function GoalsProvider({ children }: PropsWithChildren) {
     [reload, reloadCoins],
   );
 
-  return (
-    <GoalsContext.Provider
-      value={{
-        goals,
-        loading,
-        busy,
-        error,
-        reload,
-        create: (input) => mutate(() => repository.create(input)),
-        update: (id, input) => mutate(() => repository.update(id, input)),
-        setProgress: (id, progress) =>
-          mutate(() => repository.setProgress(id, progress)),
-        purchase: (id, price, requestKey) =>
-          mutate(async () => {
-            await repository.purchase(id, price, requestKey);
-          }),
-        reorder: (ids) => mutate(() => repository.reorder(ids)),
-        remove: async (id) => {
-          const removed = collectionState.current.items.find(
-            (item) => item.id === id,
+  const value = useMemo<GoalsContextValue>(
+    () => ({
+      goals,
+      loading,
+      busy,
+      error,
+      reload,
+      create: (input) => mutate(() => repository.create(input)),
+      update: (id, input) => mutate(() => repository.update(id, input)),
+      setProgress: (id, progress) =>
+        mutate(() => repository.setProgress(id, progress)),
+      purchase: (id, price, requestKey) =>
+        mutate(async () => {
+          await repository.purchase(id, price, requestKey);
+        }, "all"),
+      reorder: (ids) => mutate(() => repository.reorder(ids)),
+      remove: async (id) => {
+        const removed = collectionState.current.items.find(
+          (item) => item.id === id,
+        );
+        if (!removed) throw new Error("Элемент недоступен.");
+        await mutate(() => {
+          generation.current++;
+          return change(
+            (items) => items.filter((item) => item.id !== id),
+            () => repository.remove(id),
           );
-          if (!removed) throw new Error("Элемент недоступен.");
-          await mutate(() => {
-            generation.current++;
-            return change(
-              (items) => items.filter((item) => item.id !== id),
-              () => repository.remove(id),
-            );
-          }, false);
-          feedback.dismiss(`goals:complete:${id}`);
-          feedback.show({
-            key: `goals:delete:${id}`,
-            message: "Цель удалена",
-            actionLabel: "Восстановить",
-            action: () =>
-              mutate(() => {
-                generation.current++;
-                return change(
-                  (items) => restoreInOrder(items, removed),
-                  () => repository.restore(id),
-                );
-              }, false),
-          });
-        },
-      }}
-    >
-      {children}
-    </GoalsContext.Provider>
+        }, "none");
+        feedback.dismiss(`goals:complete:${id}`);
+        feedback.show({
+          key: `goals:delete:${id}`,
+          message: "Цель удалена",
+          actionLabel: "Восстановить",
+          action: () =>
+            mutate(() => {
+              generation.current++;
+              return change(
+                (items) => restoreInOrder(items, removed),
+                () => repository.restore(id),
+              );
+            }, "none"),
+        });
+      },
+    }),
+    [
+      goals,
+      loading,
+      busy,
+      error,
+      reload,
+      mutate,
+      repository,
+      feedback,
+      collectionState,
+      change,
+    ],
+  );
+
+  return (
+    <GoalsContext.Provider value={value}>{children}</GoalsContext.Provider>
   );
 }
 
