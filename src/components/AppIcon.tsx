@@ -5,6 +5,7 @@ export type AppIconName =
   | "today"
   | "habits"
   | "goals"
+  | "profile"
   | "statistics"
   | "tasks"
   | "grip"
@@ -56,6 +57,12 @@ export function AppIcon({
           <Path d="M20.5 11A8.5 8.5 0 1 1 13 3.5M16.5 11.5a4.5 4.5 0 1 1-4-4" />
           <Path d="m12 12 8-8m-4 0h4v4" />
           <Circle cx={12} cy={12} r={1} fill={color} stroke="none" />
+        </>
+      )}
+      {name === "profile" && (
+        <>
+          <Circle cx={12} cy={8} r={4} />
+          <Path d="M4 21v-2a8 8 0 0 1 16 0v2" />
         </>
       )}
       {name === "statistics" && (

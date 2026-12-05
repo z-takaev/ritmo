@@ -194,6 +194,39 @@ export const migrations: readonly Migration[] = [
     DROP TABLE saved_goal_purchases;
     CREATE INDEX goal_purchase_goal ON goal_purchases(goal_id);`,
   },
+  {
+    version: 11,
+    sql: `ALTER TABLE goals ADD COLUMN deadline TEXT CHECK (deadline IS NULL OR (length(deadline) = 10 AND deadline GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'));
+      ALTER TABLE goals ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;
+      WITH ordered AS (SELECT id, ROW_NUMBER() OVER (ORDER BY id) - 1 AS position FROM goals)
+      UPDATE goals SET sort_order = (SELECT position FROM ordered WHERE ordered.id = goals.id);
+      CREATE INDEX goals_sort_order ON goals(sort_order, id);`,
+  },
+  {
+    version: 12,
+    sql: `ALTER TABLE tasks ADD COLUMN deleted_at TEXT;
+      ALTER TABLE habits ADD COLUMN repeatable INTEGER NOT NULL DEFAULT 0 CHECK (repeatable IN (0, 1));
+      CREATE TABLE habit_marks_new (
+        habit_id INTEGER NOT NULL REFERENCES habits(id),
+        date TEXT NOT NULL,
+        completed INTEGER NOT NULL CHECK (completed IN (0, 1)),
+        updated_at TEXT NOT NULL,
+        count INTEGER NOT NULL CHECK (typeof(count) = 'integer' AND count >= 0 AND (completed = 1) = (count > 0)),
+        PRIMARY KEY (habit_id, date)
+      );
+      INSERT INTO habit_marks_new SELECT habit_id, date, completed, updated_at, completed FROM habit_marks;
+      DROP TABLE habit_marks;
+      ALTER TABLE habit_marks_new RENAME TO habit_marks;
+      CREATE INDEX habit_marks_date ON habit_marks(date);
+      CREATE TABLE habit_mark_requests (
+        request_key TEXT PRIMARY KEY NOT NULL,
+        habit_id INTEGER NOT NULL REFERENCES habits(id),
+        date TEXT NOT NULL,
+        expected_count INTEGER NOT NULL CHECK (expected_count >= 0),
+        count INTEGER NOT NULL CHECK (count >= 0),
+        created_at TEXT NOT NULL
+      );`,
+  },
 ];
 
 export const SCHEMA_VERSION = migrations.at(-1)?.version ?? 0;

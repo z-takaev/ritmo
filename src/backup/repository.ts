@@ -10,6 +10,7 @@ const tables = Object.keys(tableColumns) as BackupTable[];
 const deletionOrder: BackupTable[] = [
   "goal_purchases",
   "coin_operations",
+  "habit_mark_requests",
   "habit_marks",
   "habit_schedules",
   "goals",
@@ -36,7 +37,7 @@ async function checkConsistency(connection: TaskConnection): Promise<void> {
     UNION ALL SELECT c.id FROM coin_operations c JOIN coin_operations original ON original.id = c.reverses_id
       WHERE original.kind != 'earn' OR c.amount != -original.amount OR c.source_key != original.source_key OR c.source_type != original.source_type OR c.source_id IS NOT original.source_id OR c.source_date IS NOT original.source_date OR c.label != original.label OR c.cycle != original.cycle
     UNION ALL SELECT MIN(c.id) FROM coin_operations c WHERE c.kind = 'earn' AND NOT EXISTS (SELECT 1 FROM coin_operations r WHERE r.reverses_id = c.id)
-      GROUP BY c.source_key HAVING COUNT(*) > 1`);
+      GROUP BY c.source_key HAVING COUNT(*) > MAX(1, COALESCE((SELECT m.count FROM habit_marks m WHERE c.source_type = 'habit' AND m.habit_id = c.source_id AND m.date = c.source_date), 0))`);
   if (broken.length)
     throw new Error("Противоречивые данные привычек, покупок или журнала.");
   const amounts = await connection.getAllAsync<{ amount: number }>(

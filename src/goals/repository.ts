@@ -1,3 +1,4 @@
+import { localDate } from "../tasks/dates";
 import { spend } from "../coins/ledger";
 import { inTransaction } from "../database/transaction";
 import type { TaskConnection, TaskDatabase } from "../tasks/repository";
@@ -16,19 +17,38 @@ async function repeatableColumn(connection: TaskConnection): Promise<string> {
 }
 async function find(connection: TaskConnection, id: number): Promise<Goal> {
   const [goal] = await connection.getAllAsync<Goal>(
-    `SELECT ${columns}, ${await repeatableColumn(connection)} AS repeatable FROM goals WHERE id = ? AND deleted_at IS NULL`,
+    `SELECT ${columns}, ${await repeatableColumn(connection)} AS repeatable, ${(await supportsOrdering(connection)) ? "deadline" : "NULL"} AS deadline FROM goals WHERE id = ? AND deleted_at IS NULL`,
     id,
   );
-  if (!goal) throw new Error("Цель недоступна.");
+  if (!goal || (goal.deadline != null && goal.deadline < localDate()))
+    throw new Error("Цель недоступна.");
   return { ...goal, repeatable: !!goal.repeatable };
+}
+async function supportsOrdering(connection: TaskConnection): Promise<boolean> {
+  const columns = await connection.getAllAsync<{ name: string }>(
+    "PRAGMA table_info(goals)",
+  );
+  return columns.some((column) => column.name === "sort_order");
 }
 export class GoalRepository {
   constructor(private readonly database: TaskDatabase) {}
   async list(): Promise<Goal[]> {
-    const goals = await this.database.getAllAsync<Goal>(
-      `SELECT ${columns}, ${await repeatableColumn(this.database)} AS repeatable FROM goals WHERE deleted_at IS NULL AND type != 'goal' ORDER BY id`,
-    );
-    return goals.map((goal) => ({ ...goal, repeatable: !!goal.repeatable }));
+    return inTransaction(this.database, async (connection) => {
+      const ordered = await supportsOrdering(connection);
+      if (ordered) {
+        const now = new Date().toISOString();
+        await connection.runAsync(
+          "UPDATE goals SET deleted_at = ?, updated_at = ? WHERE deleted_at IS NULL AND deadline < ?",
+          now,
+          now,
+          localDate(),
+        );
+      }
+      const goals = await connection.getAllAsync<Goal>(
+        `SELECT ${columns}, ${await repeatableColumn(connection)} AS repeatable, ${ordered ? "deadline" : "NULL"} AS deadline, ${ordered ? "sort_order" : "id"} AS sortOrder FROM goals WHERE deleted_at IS NULL AND type != 'goal' ORDER BY ${ordered ? "sort_order, id" : "id"}`,
+      );
+      return goals.map((goal) => ({ ...goal, repeatable: !!goal.repeatable }));
+    });
   }
   async create(input: GoalInput): Promise<void> {
     if (input.type === "goal")
@@ -37,18 +57,22 @@ export class GoalRepository {
     const now = new Date().toISOString();
     const hasRepeatable =
       (await repeatableColumn(this.database)) === "repeatable";
-    await this.database.runAsync(
-      `INSERT INTO goals (type, title, condition, reward, target, progress, price, created_at, updated_at${hasRepeatable ? ", repeatable" : ""}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?${hasRepeatable ? ", ?" : ""})`,
-      goal.type,
-      goal.title,
-      goal.condition,
-      goal.reward,
-      goal.target,
-      goal.progress,
-      goal.price,
-      now,
-      now,
-      ...(hasRepeatable ? [goal.repeatable ? 1 : 0] : []),
+    const ordered = await supportsOrdering(this.database);
+    await inTransaction(this.database, (connection) =>
+      connection.runAsync(
+        `INSERT INTO goals (type, title, condition, reward, target, progress, price, created_at, updated_at${hasRepeatable ? ", repeatable" : ""}${ordered ? ", deadline, sort_order" : ""}) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?${hasRepeatable ? ", ?" : ""}${ordered ? ", ?, COALESCE(MAX(sort_order), -1) + 1 FROM goals" : ""}`,
+        goal.type,
+        goal.title,
+        goal.condition,
+        goal.reward,
+        goal.target,
+        goal.progress,
+        goal.price,
+        now,
+        now,
+        ...(hasRepeatable ? [goal.repeatable ? 1 : 0] : []),
+        ...(ordered ? [goal.deadline ?? null] : []),
+      ),
     );
   }
   async update(id: number, input: GoalInput): Promise<void> {
@@ -61,8 +85,9 @@ export class GoalRepository {
         throw new Error("Тип существующей цели нельзя изменить.");
       const hasRepeatable =
         (await repeatableColumn(connection)) === "repeatable";
+      const ordered = await supportsOrdering(connection);
       await connection.runAsync(
-        `UPDATE goals SET title = ?, condition = ?, reward = ?, target = ?, progress = ?, price = ?, updated_at = ?${hasRepeatable ? ", repeatable = ?" : ""} WHERE id = ?`,
+        `UPDATE goals SET title = ?, condition = ?, reward = ?, target = ?, progress = ?, price = ?, updated_at = ?${hasRepeatable ? ", repeatable = ?" : ""}${ordered ? ", deadline = ?" : ""} WHERE id = ?`,
         goal.title,
         goal.condition,
         goal.reward,
@@ -71,6 +96,7 @@ export class GoalRepository {
         goal.price,
         new Date().toISOString(),
         ...(hasRepeatable ? [goal.repeatable ? 1 : 0] : []),
+        ...(ordered ? [goal.deadline ?? null] : []),
         id,
       );
     });
@@ -123,6 +149,48 @@ export class GoalRepository {
       return true;
     });
   }
+  async reorder(ids: readonly number[]): Promise<void> {
+    if (
+      new Set(ids).size !== ids.length ||
+      ids.some((id) => !Number.isSafeInteger(id) || id < 1)
+    )
+      throw new Error("Некорректный порядок целей.");
+    await inTransaction(this.database, async (connection) => {
+      const goals = await connection.getAllAsync<{
+        id: number;
+        sortOrder: number;
+      }>(
+        "SELECT id, sort_order AS sortOrder FROM goals WHERE deleted_at IS NULL AND type != 'goal' ORDER BY sort_order, id",
+      );
+      const selected = new Set(ids);
+      const slots = goals.filter((goal) => selected.has(goal.id));
+      if (slots.length !== ids.length)
+        throw new Error("Список целей изменился. Повторите попытку.");
+      for (let index = 0; index < ids.length; index++) {
+        await connection.runAsync(
+          "UPDATE goals SET sort_order = ? WHERE id = ?",
+          slots[index].sortOrder,
+          ids[index],
+        );
+      }
+    });
+  }
+  async restore(id: number): Promise<void> {
+    await inTransaction(this.database, async (connection) => {
+      const [goal] = await connection.getAllAsync<{ deadline: string | null }>(
+        "SELECT deadline FROM goals WHERE id = ?",
+        id,
+      );
+      if (!goal || (goal.deadline && goal.deadline < localDate()))
+        throw new Error("Срок цели истёк. Восстановление недоступно.");
+      await connection.runAsync(
+        "UPDATE goals SET deleted_at = NULL, updated_at = ? WHERE id = ? AND deleted_at IS NOT NULL",
+        new Date().toISOString(),
+        id,
+      );
+    });
+  }
+
   async remove(id: number): Promise<void> {
     await inTransaction(this.database, async (connection) => {
       await connection.runAsync(

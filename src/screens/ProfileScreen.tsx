@@ -20,7 +20,7 @@ import { formatDate } from "../tasks/dates";
 import { useToday } from "../tasks/useToday";
 import { useTheme } from "../theme/ThemeProvider";
 
-export function StatisticsScreen() {
+export function ProfileScreen() {
   const today = useToday();
   const { colors } = useTheme();
   const { snapshot, loading, error, reload } = useStatistics(today);
@@ -35,7 +35,7 @@ export function StatisticsScreen() {
   const caption = [ui.caption, { color: colors.secondary }];
   return (
     <Screen top={false}>
-      <Content>
+      <Content onRefresh={reload}>
         <View style={ui.row}>
           {(["week", "month"] as const).map((value) => (
             <Button

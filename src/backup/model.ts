@@ -18,6 +18,7 @@ export const tableColumns = {
     "difficulty",
     "reward_override",
     "reminder_time",
+    "deleted_at",
   ],
   habits: [
     "id",
@@ -30,9 +31,18 @@ export const tableColumns = {
     "updated_at",
     "sort_order",
     "deleted_at",
+    "repeatable",
+  ],
+  habit_mark_requests: [
+    "request_key",
+    "habit_id",
+    "date",
+    "expected_count",
+    "count",
+    "created_at",
   ],
   habit_schedules: ["habit_id", "effective_from", "weekdays"],
-  habit_marks: ["habit_id", "date", "completed", "updated_at"],
+  habit_marks: ["habit_id", "date", "completed", "updated_at", "count"],
   coin_rates: ["difficulty", "amount"],
   coin_operations: [
     "id",
@@ -62,6 +72,8 @@ export const tableColumns = {
     "updated_at",
     "deleted_at",
     "repeatable",
+    "sort_order",
+    "deadline",
   ],
   goal_purchases: ["goal_id", "operation_id"],
   sqlite_sequence: ["name", "seq"],
@@ -100,8 +112,11 @@ const numeric = new Set([
   "price",
   "seq",
   "repeatable",
+  "count",
+  "expected_count",
 ]);
 const dates = new Set([
+  "deadline",
   "scheduled_date",
   "created_date",
   "archived_date",
@@ -245,6 +260,24 @@ export function validateBackupData(
       if (operation.source_key !== expected) invalid();
     }
   }
+  for (const mark of data.habit_marks)
+    if (
+      typeof mark.count !== "number" ||
+      mark.count < 0 ||
+      (mark.completed === 1) !== mark.count > 0
+    )
+      invalid();
+  for (const request of data.habit_mark_requests)
+    if (
+      typeof request.request_key !== "string" ||
+      !request.request_key.trim() ||
+      typeof request.expected_count !== "number" ||
+      request.expected_count < 0 ||
+      typeof request.count !== "number" ||
+      request.count < 0 ||
+      Math.abs(request.count - request.expected_count) !== 1
+    )
+      invalid();
   for (const goal of data.goals)
     if (goal.type === "goal" && goal.deleted_at === null) invalid();
   for (const task of data.tasks)
@@ -297,7 +330,7 @@ export async function decodeBackup(
   if (payload.app !== "ritmo") invalid();
   if (
     payload.version !== BACKUP_VERSION ||
-    ![9, SCHEMA_VERSION].includes(Number(payload.schemaVersion))
+    ![9, 10, 11, SCHEMA_VERSION].includes(Number(payload.schemaVersion))
   )
     throw new Error(
       "Версия резервной копии не поддерживается. Используйте ту же версию Ritmo.",
@@ -319,6 +352,46 @@ export async function decodeBackup(
       if (!record(goal) || Object.hasOwn(goal, "repeatable")) invalid();
       return { ...goal, repeatable: 0 };
     });
+    payload.schemaVersion = 10;
+  }
+  if (
+    payload.schemaVersion === 10 &&
+    record(payload.data) &&
+    Array.isArray(payload.data.goals)
+  ) {
+    payload.data.goals = payload.data.goals.map(
+      (goal: unknown, index: number) => {
+        if (!record(goal)) invalid();
+        return {
+          ...goal,
+          sort_order: goal.sort_order ?? index,
+          deadline: goal.deadline ?? null,
+        };
+      },
+    );
+    payload.schemaVersion = 11;
+  }
+  if (payload.schemaVersion === 11 && record(payload.data)) {
+    const data = payload.data;
+    if (
+      !Array.isArray(data.tasks) ||
+      !Array.isArray(data.habits) ||
+      !Array.isArray(data.habit_marks)
+    )
+      invalid();
+    data.tasks = data.tasks.map((row: unknown) => {
+      if (!record(row)) invalid();
+      return { ...row, deleted_at: row.deleted_at ?? null };
+    });
+    data.habits = data.habits.map((row: unknown) => {
+      if (!record(row)) invalid();
+      return { ...row, repeatable: row.repeatable ?? 0 };
+    });
+    data.habit_marks = data.habit_marks.map((row: unknown) => {
+      if (!record(row)) invalid();
+      return { ...row, count: row.count ?? row.completed };
+    });
+    data.habit_mark_requests ??= [];
     payload.schemaVersion = SCHEMA_VERSION;
   }
   validateBackupData(payload.data);

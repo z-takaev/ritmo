@@ -1,3 +1,4 @@
+import { parseDate } from "../tasks/dates";
 export const goalTypeLabels = {
   goal: "Цель",
   reward: "Цель с наградой",
@@ -14,8 +15,10 @@ export type GoalInput = {
   progress: number;
   price: number;
   repeatable?: boolean;
+  deadline?: string | null;
 };
 export type Goal = GoalInput & {
+  sortOrder?: number;
   id: number;
   purchaseCount: number;
   purchasedAt: string | null;
@@ -24,6 +27,7 @@ export function isAchieved(goal: GoalInput): boolean {
   return goal.type !== "wish" && goal.progress === goal.target;
 }
 export function validateGoal(input: GoalInput): GoalInput {
+  if (input.deadline != null) parseDate(input.deadline);
   if (!Object.hasOwn(goalTypeLabels, input.type))
     throw new Error("Выберите тип цели.");
   if (!input.title.trim()) throw new Error("Введите название цели.");
@@ -47,6 +51,7 @@ export function validateGoal(input: GoalInput): GoalInput {
     throw new Error("Укажите награду за достижение.");
   return {
     ...input,
+    deadline: input.deadline ?? null,
     repeatable: input.type === "wish" && input.repeatable === true,
     title: input.title.trim(),
     condition: input.condition.trim(),

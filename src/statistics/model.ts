@@ -81,7 +81,12 @@ export function calculateStatistics(
     habit,
     start: trackingStart(habit),
     deletedDate: habit.deletedAt ? timestampDate(habit.deletedAt) : null,
-    marks: new Map(habit.marks.map((mark) => [mark.date, mark.completed])),
+    marks: new Map(
+      habit.marks.map((mark) => [
+        mark.date,
+        mark.count ?? (mark.completed ? 1 : 0),
+      ]),
+    ),
   }));
   for (let date = period.from; date <= period.to; date = addDays(date, 1)) {
     const included = date <= end;
@@ -98,8 +103,10 @@ export function calculateStatistics(
     days.push({
       date,
       tasks: included ? (taskCounts.get(date) ?? 0) : 0,
-      habits: plannedHabits.filter((entry) => entry.marks.get(date) === true)
-        .length,
+      habits: plannedHabits.reduce(
+        (total, entry) => total + (entry.marks.get(date) ?? 0),
+        0,
+      ),
       plannedTasks: included ? (taskPlan.get(date)?.total ?? 0) : 0,
       doneTasks: included ? (taskPlan.get(date)?.completed ?? 0) : 0,
       plannedHabits: plannedHabits.length,

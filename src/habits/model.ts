@@ -1,20 +1,23 @@
-import { addDays, localDate, parseDate } from '../tasks/dates';
+import { addDays, localDate, parseDate } from "../tasks/dates";
 import {
   dayProgress,
   difficultyLabels,
   type Difficulty,
   type Task,
-} from '../tasks/model';
+} from "../tasks/model";
 
 export type HabitInput = {
+  repeatable?: boolean;
   title: string;
   weekdays: number[];
   difficulty: Difficulty;
   rewardOverride: number | null;
 };
 export type HabitSchedule = { effectiveFrom: string; weekdays: number[] };
-export type HabitMark = { date: string; completed: boolean };
+export type HabitMark = { date: string; completed: boolean; count?: number };
 export type Habit = {
+  sortOrder?: number;
+  repeatable?: boolean;
   id: number;
   title: string;
   difficulty: Difficulty;
@@ -24,31 +27,33 @@ export type Habit = {
   marks: HabitMark[];
 };
 export const weekdays = [
-  { value: 1, label: 'Пн' },
-  { value: 2, label: 'Вт' },
-  { value: 3, label: 'Ср' },
-  { value: 4, label: 'Чт' },
-  { value: 5, label: 'Пт' },
-  { value: 6, label: 'Сб' },
-  { value: 0, label: 'Вс' },
+  { value: 1, label: "Пн" },
+  { value: 2, label: "Вт" },
+  { value: 3, label: "Ср" },
+  { value: 4, label: "Чт" },
+  { value: 5, label: "Пт" },
+  { value: 6, label: "Сб" },
+  { value: 0, label: "Вс" },
 ];
 
 export function validateHabit(input: HabitInput): HabitInput {
+  if (input.repeatable !== undefined && typeof input.repeatable !== "boolean")
+    throw new Error("Некорректный тип привычки.");
   const title = input.title.trim();
-  if (!title) throw new Error('Введите название привычки.');
+  if (!title) throw new Error("Введите название привычки.");
   if (
     !input.weekdays.length ||
     input.weekdays.some((day) => !Number.isInteger(day) || day < 0 || day > 6)
   ) {
-    throw new Error('Выберите хотя бы один день недели.');
+    throw new Error("Выберите хотя бы один день недели.");
   }
   if (!Object.hasOwn(difficultyLabels, input.difficulty))
-    throw new Error('Некорректная сложность.');
+    throw new Error("Некорректная сложность.");
   if (
     input.rewardOverride !== null &&
     (!Number.isSafeInteger(input.rewardOverride) || input.rewardOverride < 0)
   ) {
-    throw new Error('Награда должна быть целым неотрицательным числом.');
+    throw new Error("Награда должна быть целым неотрицательным числом.");
   }
   return {
     ...input,
@@ -63,6 +68,10 @@ export function scheduleFor(habit: Habit, date: string): number[] {
     if (schedule.effectiveFrom <= date) result = schedule.weekdays;
   }
   return result;
+}
+export function completionCount(habit: Habit, date: string): number {
+  const mark = habit.marks.find((entry) => entry.date === date);
+  return mark?.count ?? (mark?.completed ? 1 : 0);
 }
 export function isCompleted(habit: Habit, date: string): boolean {
   return habit.marks.some((mark) => mark.date === date && mark.completed);

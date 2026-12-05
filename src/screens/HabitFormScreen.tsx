@@ -1,28 +1,29 @@
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useState } from "react";
 import {
+  Switch,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
-} from 'react-native';
+} from "react-native";
 
-import { BottomSheet } from '../components/BottomSheet';
-import { Button, ui } from '../components/ui';
-import { useHabits } from '../habits/HabitsProvider';
-import { weekdays } from '../habits/model';
-import type { RootStackParams } from '../navigation/types';
-import { addDays, localDate } from '../tasks/dates';
-import { DifficultyPicker } from '../tasks/DifficultyPicker';
-import type { Difficulty } from '../tasks/model';
-import { useTheme } from '../theme/ThemeProvider';
+import { BottomSheet } from "../components/BottomSheet";
+import { Button, ui } from "../components/ui";
+import { useHabits } from "../habits/HabitsProvider";
+import { weekdays } from "../habits/model";
+import type { RootStackParams } from "../navigation/types";
+import { addDays, localDate } from "../tasks/dates";
+import { DifficultyPicker } from "../tasks/DifficultyPicker";
+import type { Difficulty } from "../tasks/model";
+import { useTheme } from "../theme/ThemeProvider";
 
 export function HabitFormScreen({
   navigation,
   route,
-}: NativeStackScreenProps<RootStackParams, 'HabitForm'>) {
+}: NativeStackScreenProps<RootStackParams, "HabitForm">) {
   const { colors } = useTheme();
   const {
     habits,
@@ -34,18 +35,19 @@ export function HabitFormScreen({
   } = useHabits();
   const id = route.params?.habitId;
   const habit = habits.find((item) => item.id === id);
-  const [title, setTitle] = useState(habit?.title ?? '');
+  const [title, setTitle] = useState(habit?.title ?? "");
   const [days, setDays] = useState(
     habit?.schedules.at(-1)?.weekdays ?? weekdays.map((day) => day.value),
   );
   const [difficulty, setDifficulty] = useState<Difficulty>(
-    habit?.difficulty ?? 'medium',
+    habit?.difficulty ?? "medium",
   );
   const [reward, setReward] = useState(
     habit?.rewardOverride === null || habit?.rewardOverride === undefined
-      ? ''
+      ? ""
       : String(habit.rewardOverride),
   );
+  const [repeatable, setRepeatable] = useState(habit?.repeatable ?? false);
   const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const unavailable = id !== undefined && !habit;
@@ -55,8 +57,9 @@ export function HabitFormScreen({
     setError(null);
     try {
       if (reward.trim() && !/^\d+$/.test(reward.trim()))
-        throw new Error('Награда должна быть целым неотрицательным числом.');
+        throw new Error("Награда должна быть целым неотрицательным числом.");
       const input = {
+        repeatable,
         title,
         weekdays: days,
         difficulty,
@@ -69,13 +72,13 @@ export function HabitFormScreen({
       setError(
         error instanceof Error
           ? error.message
-          : 'Не удалось сохранить привычку.',
+          : "Не удалось сохранить привычку.",
       );
     }
   };
   return (
     <BottomSheet
-      title={id === undefined ? 'Новая привычка' : 'Изменить привычку'}
+      title={id === undefined ? "Новая привычка" : "Изменить привычку"}
       onClose={() => navigation.goBack()}
       disabled={busy}
       expanded={expanded}
@@ -100,6 +103,18 @@ export function HabitFormScreen({
               { color: colors.text, borderColor: colors.border },
             ]}
           />
+          <View style={[ui.row, { justifyContent: "space-between" }]}>
+            <Text style={[ui.body, { color: colors.text, flex: 1 }]}>
+              Многоразовая привычка
+            </Text>
+            <Switch
+              accessibilityLabel="Многоразовая привычка"
+              value={repeatable}
+              onValueChange={setRepeatable}
+              disabled={disabled}
+              trackColor={{ true: colors.accent }}
+            />
+          </View>
           <Text style={[ui.caption, { color: colors.secondary }]}>
             Дни недели
           </Text>
@@ -192,10 +207,10 @@ export function HabitFormScreen({
           <Button
             label={
               busy
-                ? 'Сохраняем…'
+                ? "Сохраняем…"
                 : id === undefined
-                  ? 'Добавить привычку'
-                  : 'Сохранить'
+                  ? "Добавить привычку"
+                  : "Сохранить"
             }
             tone="primary"
             disabled={disabled || !title.trim() || !days.length}
@@ -219,8 +234,8 @@ const styles = StyleSheet.create({
     minHeight: 48,
     borderRadius: 12,
     borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     padding: 8,
   },
 });

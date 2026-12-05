@@ -1,5 +1,8 @@
-import { useCoins } from '../coins/CoinsProvider';
-import { useSQLiteContext } from 'expo-sqlite';
+import { useOptimisticItems } from "../components/useOptimisticItems";
+import { restoreInOrder } from "../components/optimisticCollection";
+import { useFeedback } from "../components/FeedbackProvider";
+import { useCoins } from "../coins/CoinsProvider";
+import { useSQLiteContext } from "expo-sqlite";
 import {
   createContext,
   type PropsWithChildren,
@@ -9,11 +12,11 @@ import {
   useMemo,
   useRef,
   useState,
-} from 'react';
+} from "react";
 
-import type { Task, TaskInput } from './model';
-import { TaskRepository } from './repository';
-import { useCompletionSound } from './useCompletionSound';
+import type { Task, TaskInput } from "./model";
+import { TaskRepository } from "./repository";
+import { useCompletionSound } from "./useCompletionSound";
 
 type TasksContextValue = {
   tasks: Task[];
@@ -31,10 +34,16 @@ const TasksContext = createContext<TasksContextValue | null>(null);
 
 export function TasksProvider({ children }: PropsWithChildren) {
   const database = useSQLiteContext();
+  const feedback = useFeedback();
   const repository = useMemo(() => new TaskRepository(database), [database]);
   const { reload: reloadCoins } = useCoins();
   const playCompletionSound = useCompletionSound();
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const {
+    items: tasks,
+    setItems: setTasks,
+    state: collectionState,
+    change,
+  } = useOptimisticItems<Task>();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +51,7 @@ export function TasksProvider({ children }: PropsWithChildren) {
   const generation = useRef(0);
 
   const reload = useCallback(async () => {
+    if (collectionState.current.pending) return;
     const request = ++generation.current;
     try {
       const data = await repository.list();
@@ -51,25 +61,25 @@ export function TasksProvider({ children }: PropsWithChildren) {
       }
     } catch {
       if (request === generation.current)
-        setError('Не удалось загрузить задачи. Повторите попытку.');
+        setError("Не удалось загрузить задачи. Повторите попытку.");
     } finally {
       if (request === generation.current) setLoading(false);
     }
-  }, [repository]);
+  }, [repository, collectionState, setTasks]);
 
   useEffect(() => {
     void reload();
   }, [reload]);
 
   const mutate = useCallback(
-    async (operation: () => Promise<void>) => {
+    async (operation: () => Promise<void>, refresh = true) => {
       if (locked.current)
-        throw new Error('Дождитесь сохранения предыдущего изменения.');
+        throw new Error("Дождитесь сохранения предыдущего изменения.");
       locked.current = true;
       setBusy(true);
       try {
         await operation();
-        await Promise.all([reload(), reloadCoins()]);
+        if (refresh) await Promise.all([reload(), reloadCoins()]);
       } finally {
         locked.current = false;
         setBusy(false);
@@ -88,12 +98,56 @@ export function TasksProvider({ children }: PropsWithChildren) {
         reload,
         create: (input) => mutate(() => repository.create(input)),
         update: (id, input) => mutate(() => repository.update(id, input)),
-        setCompleted: (id, completed) =>
-          mutate(async () => {
+        setCompleted: async (id, completed) => {
+          let completedAt: string | null = null;
+          await mutate(async () => {
             const changed = await repository.setCompleted(id, completed);
-            if (completed && changed) playCompletionSound();
-          }),
-        remove: (id) => mutate(() => repository.delete(id)),
+            if (completed && changed) {
+              playCompletionSound();
+              completedAt = await repository.completionTimestamp(id);
+            }
+          });
+          feedback.dismiss(`tasks:complete:${id}`);
+          if (completedAt) {
+            const expected = completedAt;
+            feedback.show({
+              key: `tasks:complete:${id}`,
+              message: "Задача выполнена",
+              actionLabel: "Отменить",
+              action: () =>
+                mutate(async () => {
+                  await repository.setCompleted(id, false, expected);
+                }),
+            });
+          }
+        },
+        remove: async (id) => {
+          const removed = collectionState.current.items.find(
+            (item) => item.id === id,
+          );
+          if (!removed) throw new Error("Элемент недоступен.");
+          await mutate(() => {
+            generation.current++;
+            return change(
+              (items) => items.filter((item) => item.id !== id),
+              () => repository.delete(id),
+            );
+          }, false);
+          feedback.dismiss(`tasks:complete:${id}`);
+          feedback.show({
+            key: `tasks:delete:${id}`,
+            message: "Задача удалена",
+            actionLabel: "Восстановить",
+            action: () =>
+              mutate(() => {
+                generation.current++;
+                return change(
+                  (items) => restoreInOrder(items, removed),
+                  () => repository.restore(id),
+                );
+              }, false),
+          });
+        },
         reorder: (ids) => mutate(() => repository.reorder(ids)),
       }}
     >
@@ -104,6 +158,6 @@ export function TasksProvider({ children }: PropsWithChildren) {
 
 export function useTasks(): TasksContextValue {
   const context = useContext(TasksContext);
-  if (!context) throw new Error('Хранилище задач недоступно.');
+  if (!context) throw new Error("Хранилище задач недоступно.");
   return context;
 }

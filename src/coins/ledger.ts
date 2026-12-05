@@ -65,9 +65,10 @@ export async function award(
   source: CoinSource,
   difficulty: Difficulty,
   override: number | null,
+  repeatable = false,
 ): Promise<void> {
   const key = sourceKey(source);
-  if (await activeCredit(connection, key)) return;
+  if (!repeatable && (await activeCredit(connection, key))) return;
   const rates = await connection.getAllAsync<{ amount: number }>(
     "SELECT amount FROM coin_rates WHERE difficulty = ?",
     difficulty,

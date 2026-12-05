@@ -4,14 +4,7 @@ import { useReminders } from "../reminders/RemindersProvider";
 import { reminderTimestamp } from "../reminders/model";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useRef, useState } from "react";
-import {
-  Alert,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AppIcon } from "../components/AppIcon";
 import { BottomSheet } from "../components/BottomSheet";
@@ -47,7 +40,7 @@ export function TaskFormScreen({
   } = useTasks();
   const id = route.params?.taskId;
   const task = tasks.find((item) => item.id === id);
-  const initial = createTaskDraft(task);
+  const initial = createTaskDraft(task, route.params?.initialDate);
   const [title, setTitle] = useState(initial.title);
   const [date, setDate] = useState(initial.scheduledDate);
   const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty);
@@ -104,20 +97,12 @@ export function TaskFormScreen({
       setSaving(false);
     }
   };
-  const confirmDelete = () =>
-    Alert.alert("Удалить задачу?", `«${task?.title}» будет удалена.`, [
-      { text: "Отмена", style: "cancel" },
-      {
-        text: "Удалить",
-        style: "destructive",
-        onPress: () => {
-          if (id !== undefined)
-            void remove(id)
-              .then(() => navigation.goBack())
-              .catch(() => setError("Не удалось удалить задачу."));
-        },
-      },
-    ]);
+  const deleteTask = () => {
+    if (id !== undefined && !disabled)
+      void remove(id)
+        .then(() => navigation.goBack())
+        .catch(() => setError("Не удалось удалить задачу."));
+  };
 
   return (
     <BottomSheet
@@ -306,7 +291,7 @@ export function TaskFormScreen({
                   label="Удалить задачу"
                   tone="danger"
                   disabled={disabled}
-                  onPress={confirmDelete}
+                  onPress={deleteTask}
                 />
               )}
             </View>

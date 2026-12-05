@@ -17,6 +17,17 @@ export interface TaskDatabase extends TaskConnection {
 export class TaskRepository {
   constructor(private readonly database: TaskDatabase) {}
 
+  private async visibleWhere(
+    connection: TaskConnection = this.database,
+  ): Promise<string> {
+    const columns = await connection.getAllAsync<{ name: string }>(
+      "PRAGMA table_info(tasks)",
+    );
+    return columns.some((column) => column.name === "deleted_at")
+      ? " AND deleted_at IS NULL"
+      : "";
+  }
+
   private async supportsReminders(): Promise<boolean> {
     const columns = await this.database.getAllAsync<{ name: string }>(
       "PRAGMA table_info(tasks)",
@@ -32,7 +43,7 @@ export class TaskRepository {
       .getAllAsync<Task>(`SELECT id, title, description,
       scheduled_date AS scheduledDate, completed_at AS completedAt,
       created_at AS createdAt, updated_at AS updatedAt, sort_order AS sortOrder, difficulty, reward_override AS rewardOverride, ${reminderColumn} AS reminderTime
-      FROM tasks ORDER BY sort_order, id`);
+      FROM tasks WHERE 1 = 1${await this.visibleWhere()} ORDER BY sort_order, id`);
     return rows.map((task) => ({ ...task }));
   }
 
@@ -64,10 +75,10 @@ export class TaskRepository {
     const hasReminders = await this.supportsReminders();
     if (!hasReminders && task.reminderTime != null)
       throw new Error("Обновите базу для использования напоминаний.");
-    const result = await inTransaction(this.database, (transaction) =>
+    const result = await inTransaction(this.database, async (transaction) =>
       transaction.runAsync(
         `UPDATE tasks SET title = ?, description = ?,
-      scheduled_date = ?, difficulty = ?, reward_override = CASE WHEN ? THEN ? ELSE reward_override END${hasReminders ? ", reminder_time = CASE WHEN ? IS NULL THEN NULL WHEN ? THEN ? ELSE reminder_time END" : ""}, updated_at = ? WHERE id = ?`,
+      scheduled_date = ?, difficulty = ?, reward_override = CASE WHEN ? THEN ? ELSE reward_override END${hasReminders ? ", reminder_time = CASE WHEN ? IS NULL THEN NULL WHEN ? THEN ? ELSE reminder_time END" : ""}, updated_at = ? WHERE id = ?${await this.visibleWhere(transaction)}`,
         task.title,
         task.description,
         task.scheduledDate,
@@ -88,18 +99,35 @@ export class TaskRepository {
     if (!result.changes) throw new Error("Задача не найдена.");
   }
 
-  async setCompleted(id: number, completed: boolean): Promise<boolean> {
+  async completionTimestamp(id: number): Promise<string | null> {
+    const [task] = await this.database.getAllAsync<{
+      completedAt: string | null;
+    }>("SELECT completed_at AS completedAt FROM tasks WHERE id = ?", id);
+    return task?.completedAt ?? null;
+  }
+
+  async setCompleted(
+    id: number,
+    completed: boolean,
+    expectedCompletedAt?: string,
+  ): Promise<boolean> {
     return inTransaction(this.database, async (transaction) => {
       const tasks = await transaction.getAllAsync<{
         title: string;
         difficulty: Task["difficulty"];
         rewardOverride: number | null;
+        completedAt: string | null;
       }>(
-        "SELECT title, difficulty, reward_override AS rewardOverride FROM tasks WHERE id = ?",
+        `SELECT title, difficulty, reward_override AS rewardOverride, completed_at AS completedAt FROM tasks WHERE id = ?${await this.visibleWhere(transaction)}`,
         id,
       );
       if (!tasks.length) throw new Error("Задача не найдена.");
       const task = tasks[0];
+      if (
+        expectedCompletedAt !== undefined &&
+        task.completedAt !== expectedCompletedAt
+      )
+        throw new Error("Задача уже изменена. Обновите экран.");
       const now = new Date().toISOString();
       const result = await transaction.runAsync(
         `UPDATE tasks SET completed_at = ?, updated_at = ?
@@ -129,7 +157,7 @@ export class TaskRepository {
         id: number;
         sortOrder: number;
       }>(
-        "SELECT id, sort_order AS sortOrder FROM tasks ORDER BY sort_order, id",
+        `SELECT id, sort_order AS sortOrder FROM tasks WHERE 1 = 1${await this.visibleWhere(transaction)} ORDER BY sort_order, id`,
       );
       const selected = new Set(ids);
       const slots = tasks.filter((task) => selected.has(task.id));
@@ -146,9 +174,26 @@ export class TaskRepository {
     });
   }
 
-  async delete(id: number): Promise<void> {
-    await inTransaction(this.database, (transaction) =>
-      transaction.runAsync("DELETE FROM tasks WHERE id = ?", id),
+  async restore(id: number): Promise<void> {
+    await inTransaction(this.database, (connection) =>
+      connection.runAsync(
+        "UPDATE tasks SET deleted_at = NULL, updated_at = ? WHERE id = ? AND deleted_at IS NOT NULL",
+        new Date().toISOString(),
+        id,
+      ),
     );
+  }
+
+  async delete(id: number): Promise<void> {
+    await inTransaction(this.database, async (connection) => {
+      if (await this.visibleWhere(connection))
+        await connection.runAsync(
+          "UPDATE tasks SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL",
+          new Date().toISOString(),
+          new Date().toISOString(),
+          id,
+        );
+      else await connection.runAsync("DELETE FROM tasks WHERE id = ?", id);
+    });
   }
 }

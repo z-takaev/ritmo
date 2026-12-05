@@ -1,3 +1,8 @@
+import { useOptimisticItems } from "../components/useOptimisticItems";
+import { restoreInOrder } from "../components/optimisticCollection";
+import { useFeedback } from "../components/FeedbackProvider";
+import { useToday } from "../tasks/useToday";
+import { AppState } from "react-native";
 import { useCoins } from "../coins/CoinsProvider";
 import { useSQLiteContext } from "expo-sqlite";
 import {
@@ -24,15 +29,23 @@ type GoalsContextValue = {
   update: (id: number, input: GoalInput) => Promise<void>;
   setProgress: (id: number, progress: number) => Promise<void>;
   purchase: (id: number, price: number, requestKey: string) => Promise<void>;
+  reorder: (ids: readonly number[]) => Promise<void>;
   remove: (id: number) => Promise<void>;
 };
 const GoalsContext = createContext<GoalsContextValue | null>(null);
 
 export function GoalsProvider({ children }: PropsWithChildren) {
+  const today = useToday();
   const database = useSQLiteContext();
+  const feedback = useFeedback();
   const repository = useMemo(() => new GoalRepository(database), [database]);
   const { reload: reloadCoins } = useCoins();
-  const [goals, setGoals] = useState<Goal[]>([]);
+  const {
+    items: goals,
+    setItems: setGoals,
+    state: collectionState,
+    change,
+  } = useOptimisticItems<Goal>();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +53,7 @@ export function GoalsProvider({ children }: PropsWithChildren) {
   const generation = useRef(0);
 
   const reload = useCallback(async () => {
+    if (collectionState.current.pending) return;
     const request = ++generation.current;
     try {
       const data = await repository.list();
@@ -53,21 +67,28 @@ export function GoalsProvider({ children }: PropsWithChildren) {
     } finally {
       if (request === generation.current) setLoading(false);
     }
-  }, [repository]);
+  }, [repository, collectionState, setGoals]);
 
   useEffect(() => {
     void reload();
+  }, [reload, today]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void reload();
+    });
+    return () => subscription.remove();
   }, [reload]);
 
   const mutate = useCallback(
-    async (operation: () => Promise<void>) => {
+    async (operation: () => Promise<void>, refresh = true) => {
       if (locked.current)
         throw new Error("Дождитесь сохранения предыдущего изменения.");
       locked.current = true;
       setBusy(true);
       try {
         await operation();
-        await Promise.all([reload(), reloadCoins()]);
+        if (refresh) await Promise.all([reload(), reloadCoins()]);
       } finally {
         locked.current = false;
         setBusy(false);
@@ -92,7 +113,34 @@ export function GoalsProvider({ children }: PropsWithChildren) {
           mutate(async () => {
             await repository.purchase(id, price, requestKey);
           }),
-        remove: (id) => mutate(() => repository.remove(id)),
+        reorder: (ids) => mutate(() => repository.reorder(ids)),
+        remove: async (id) => {
+          const removed = collectionState.current.items.find(
+            (item) => item.id === id,
+          );
+          if (!removed) throw new Error("Элемент недоступен.");
+          await mutate(() => {
+            generation.current++;
+            return change(
+              (items) => items.filter((item) => item.id !== id),
+              () => repository.remove(id),
+            );
+          }, false);
+          feedback.dismiss(`goals:complete:${id}`);
+          feedback.show({
+            key: `goals:delete:${id}`,
+            message: "Цель удалена",
+            actionLabel: "Восстановить",
+            action: () =>
+              mutate(() => {
+                generation.current++;
+                return change(
+                  (items) => restoreInOrder(items, removed),
+                  () => repository.restore(id),
+                );
+              }, false),
+          });
+        },
       }}
     >
       {children}

@@ -30,7 +30,7 @@ export function useStatistics(today: string) {
       }
     } catch {
       if (request === generation.current)
-        setError("Не удалось загрузить статистику.");
+        setError("Не удалось загрузить данные профиля.");
     } finally {
       if (request === generation.current) setLoading(false);
     }

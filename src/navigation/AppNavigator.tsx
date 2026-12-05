@@ -13,7 +13,7 @@ import {
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { AllTasksScreen } from "../screens/AllTasksScreen";
-import { StatisticsScreen } from "../screens/StatisticsScreen";
+import { ProfileScreen } from "../screens/ProfileScreen";
 import { TaskFormScreen } from "../screens/TaskFormScreen";
 import { CoinHistoryScreen } from "../screens/CoinHistoryScreen";
 import { CoinSettingsScreen } from "../screens/CoinSettingsScreen";
@@ -24,17 +24,25 @@ import { HabitDetailScreen } from "../screens/HabitDetailScreen";
 import { useTheme } from "../theme/ThemeProvider";
 import { MainTabBar } from "./MainTabBar";
 import type { RootStackParams } from "./types";
+import { useWindowDimensions } from "react-native";
+import {
+  navigationDuration,
+  navigationEasing,
+  useReducedNavigationMotion,
+} from "./motion";
 
 type RootTabs = {
   Tasks: undefined;
   Habits: undefined;
   Goals: undefined;
-  Statistics: undefined;
+  Profile: undefined;
 };
 const Tab = createBottomTabNavigator<RootTabs>();
 const Stack = createNativeStackNavigator<RootStackParams>();
 
 function MainTabs() {
+  const reducedMotion = useReducedNavigationMotion();
+  const { width } = useWindowDimensions();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   return (
@@ -43,7 +51,26 @@ function MainTabs() {
       tabBar={(props) => <MainTabBar {...props} />}
       screenOptions={{
         headerShown: true,
-        animation: "none",
+        animation: reducedMotion ? "none" : "shift",
+        transitionSpec: {
+          animation: "timing",
+          config: {
+            duration: reducedMotion ? 0 : navigationDuration,
+            easing: navigationEasing,
+          },
+        },
+        sceneStyleInterpolator: ({ current }) => ({
+          sceneStyle: {
+            transform: [
+              {
+                translateX: current.progress.interpolate({
+                  inputRange: [-1, 0, 1],
+                  outputRange: reducedMotion ? [0, 0, 0] : [-width, 0, width],
+                }),
+              },
+            ],
+          },
+        }),
         header: ({ options, route }) => (
           <MainHeader
             title={options.title ?? route.name}
@@ -73,15 +100,16 @@ function MainTabs() {
         options={{ title: "Цели" }}
       />
       <Tab.Screen
-        name="Statistics"
-        component={StatisticsScreen}
-        options={{ title: "Статистика" }}
+        name="Profile"
+        component={ProfileScreen}
+        options={{ title: "Профиль" }}
       />
     </Tab.Navigator>
   );
 }
 
 export function AppNavigator() {
+  const reducedMotion = useReducedNavigationMotion();
   const { colors, isDark } = useTheme();
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
   return (
@@ -103,7 +131,8 @@ export function AppNavigator() {
           headerStyle: { backgroundColor: colors.surface },
           headerTintColor: colors.text,
           contentStyle: { backgroundColor: colors.background },
-          animation: "none",
+          animation: reducedMotion ? "none" : "slide_from_right",
+          animationDuration: navigationDuration,
         }}
       >
         <Stack.Screen
@@ -121,6 +150,7 @@ export function AppNavigator() {
           component={TaskFormScreen}
           options={({ route }) => ({
             presentation: "transparentModal",
+            animation: reducedMotion ? "none" : "slide_from_bottom",
             headerShown: false,
             contentStyle: { backgroundColor: "transparent" },
             title:
@@ -139,6 +169,7 @@ export function AppNavigator() {
           component={HabitFormScreen}
           options={{
             presentation: "transparentModal",
+            animation: reducedMotion ? "none" : "slide_from_bottom",
             headerShown: false,
             contentStyle: { backgroundColor: "transparent" },
           }}
@@ -148,6 +179,7 @@ export function AppNavigator() {
           component={GoalFormScreen}
           options={{
             presentation: "transparentModal",
+            animation: reducedMotion ? "none" : "slide_from_bottom",
             headerShown: false,
             contentStyle: { backgroundColor: "transparent" },
           }}

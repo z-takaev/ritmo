@@ -7,5 +7,5 @@ export type RootStackParams = {
   CoinSettings: undefined;
   HabitForm: { habitId?: number } | undefined;
   HabitDetail: { habitId: number };
-  TaskForm: { taskId?: number } | undefined;
+  TaskForm: { taskId?: number; initialDate?: string } | undefined;
 };

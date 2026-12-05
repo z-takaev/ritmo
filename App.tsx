@@ -1,3 +1,4 @@
+import { FeedbackProvider } from "./src/components/FeedbackProvider";
 import { View } from "react-native";
 import { StartupScreen } from "./src/components/AppBoundary";
 import { hideStartupSplash } from "./src/components/startup";
@@ -48,17 +49,19 @@ export default function App() {
               <DataSession>
                 <SettingsProvider>
                   <CoinsProvider>
-                    <CompletionAudioProvider>
-                      <TasksProvider>
-                        <HabitsProvider>
-                          <GoalsProvider>
-                            <RemindersProvider>
-                              <Application />
-                            </RemindersProvider>
-                          </GoalsProvider>
-                        </HabitsProvider>
-                      </TasksProvider>
-                    </CompletionAudioProvider>
+                    <FeedbackProvider>
+                      <CompletionAudioProvider>
+                        <TasksProvider>
+                          <HabitsProvider>
+                            <GoalsProvider>
+                              <RemindersProvider>
+                                <Application />
+                              </RemindersProvider>
+                            </GoalsProvider>
+                          </HabitsProvider>
+                        </TasksProvider>
+                      </CompletionAudioProvider>
+                    </FeedbackProvider>
                   </CoinsProvider>
                 </SettingsProvider>
               </DataSession>

@@ -1,3 +1,4 @@
+import { usePullToRefresh } from "./usePullToRefresh";
 import type { PropsWithChildren } from "react";
 import {
   ActivityIndicator,
@@ -18,6 +19,9 @@ type ButtonProps = {
   label: string;
   accessibilityLabel?: string;
   onPress: () => void;
+  onLongPress?: () => void;
+  onPressOut?: () => void;
+  delayLongPress?: number;
   disabled?: boolean;
   selected?: boolean;
   tone?: "primary" | "secondary" | "danger" | "plain";
@@ -28,6 +32,9 @@ export function Button({
   label,
   accessibilityLabel,
   onPress,
+  onLongPress,
+  onPressOut,
+  delayLongPress = 500,
   disabled,
   selected,
   tone = "secondary",
@@ -59,6 +66,9 @@ export function Button({
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={onPress}
+      onLongPress={onLongPress}
+      onPressOut={onPressOut}
+      delayLongPress={delayLongPress}
       style={({ pressed }) => [
         ui.buttonTouch,
         { opacity: disabled && tone === "primary" ? 0.5 : pressed ? 0.7 : 1 },
@@ -106,9 +116,16 @@ export function Screen({
 export function Content({
   children,
   contentStyle,
-}: PropsWithChildren<{ contentStyle?: StyleProp<ViewStyle> }>) {
+  onRefresh,
+}: PropsWithChildren<{
+  contentStyle?: StyleProp<ViewStyle>;
+  onRefresh?: () => Promise<void>;
+}>) {
+  const refreshControl = usePullToRefresh(onRefresh);
   return (
     <ScrollView
+      refreshControl={refreshControl}
+      alwaysBounceVertical
       showsVerticalScrollIndicator={false}
       style={ui.screen}
       keyboardShouldPersistTaps="handled"

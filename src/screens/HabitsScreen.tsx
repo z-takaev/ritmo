@@ -1,3 +1,4 @@
+import { useCoins } from "../coins/CoinsProvider";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { View } from "react-native";
@@ -15,10 +16,14 @@ export function HabitsScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { habits, loading, error, busy, reload, reorder } = useHabits();
+  const coins = useCoins();
   const today = useToday();
   return (
     <Screen top={false}>
       <ReorderableCollection
+        onRefresh={async () => {
+          await Promise.all([reload(), coins.reload()]);
+        }}
         items={loading || error ? [] : habits}
         busy={busy}
         onReorder={reorder}
@@ -50,7 +55,6 @@ export function HabitsScreen() {
             date={today}
             today={today}
             showStats
-            drag={controls.drag}
             interactionDisabled={controls.disabled}
             canMoveUp={controls.canMoveUp}
             canMoveDown={controls.canMoveDown}

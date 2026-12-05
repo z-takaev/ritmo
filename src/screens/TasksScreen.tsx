@@ -8,7 +8,7 @@ import { FloatingAddButton } from "../components/FloatingAddButton";
 import { EmptyState, LoadState, Screen, ui } from "../components/ui";
 import { WeekCalendar } from "../components/WeekCalendar";
 import type { RootStackParams } from "../navigation/types";
-import { formatDate, localDate } from "../tasks/dates";
+import { localDate } from "../tasks/dates";
 import { dayProgress } from "../tasks/model";
 import { BalancePanel } from "../coins/BalancePanel";
 import { TaskList } from "../tasks/TaskList";
@@ -31,13 +31,6 @@ export function TasksScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Text style={[ui.caption, { color: colors.secondary }]}>
-        {formatDate(selectedDate, {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-        })}
-      </Text>
       <BalancePanel onHistory={() => navigation.navigate("CoinHistory")} />
       <ReminderStatus onSettings={() => navigation.navigate("Settings")} />
       <WeekCalendar
@@ -113,7 +106,9 @@ export function TasksScreen() {
       <FloatingAddButton
         label="Создать задачу"
         disabled={disabled}
-        onPress={() => navigation.navigate("TaskForm")}
+        onPress={() =>
+          navigation.navigate("TaskForm", { initialDate: selectedDate })
+        }
       />
     </Screen>
   );

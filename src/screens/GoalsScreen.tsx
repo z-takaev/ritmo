@@ -1,12 +1,14 @@
+import { useToday } from "../tasks/useToday";
+import { ReorderableCollection } from "../components/ReorderableCollection";
 import { randomUUID } from "expo-crypto";
 import { GoalCard } from "../goals/GoalCard";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Alert, FlatList, View } from "react-native";
+import { Alert, View } from "react-native";
 import { BalancePanel } from "../coins/BalancePanel";
 import { useCoins } from "../coins/CoinsProvider";
 import { FloatingAddButton } from "../components/FloatingAddButton";
-import { EmptyState, LoadState, Screen, ui } from "../components/ui";
+import { EmptyState, LoadState, Screen } from "../components/ui";
 import { useGoals } from "../goals/GoalsProvider";
 import { type Goal } from "../goals/model";
 import type { RootStackParams } from "../navigation/types";
@@ -14,9 +16,18 @@ import type { RootStackParams } from "../navigation/types";
 export function GoalsScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const { goals, loading, busy, error, reload, purchase, setProgress } =
-    useGoals();
+  const {
+    goals,
+    loading,
+    busy,
+    error,
+    reload,
+    purchase,
+    setProgress,
+    reorder,
+  } = useGoals();
   const coins = useCoins();
+  const today = useToday();
   const run = async (operation: () => Promise<void>) => {
     try {
       await operation();
@@ -44,11 +55,18 @@ export function GoalsScreen() {
   };
   return (
     <Screen top={false}>
-      <FlatList
-        data={loading || error ? [] : goals}
-        keyExtractor={(goal) => String(goal.id)}
-        contentContainerStyle={[ui.content, { gap: 12, paddingBottom: 88 }]}
-        ListHeaderComponent={
+      <ReorderableCollection
+        onRefresh={async () => {
+          await Promise.all([reload(), coins.reload()]);
+        }}
+        items={
+          loading || error
+            ? []
+            : goals.filter((goal) => !goal.deadline || goal.deadline >= today)
+        }
+        busy={busy}
+        onReorder={reorder}
+        header={
           <View style={{ gap: 16 }}>
             <BalancePanel
               onHistory={() => navigation.navigate("CoinHistory")}
@@ -60,18 +78,21 @@ export function GoalsScreen() {
             />
           </View>
         }
-        ListEmptyComponent={
+        empty={
           !loading && !error ? (
             <EmptyState
               title="Здесь пока пусто"
               description="Нажмите «+», чтобы добавить цель с наградой или награду за монеты."
             />
-          ) : undefined
+          ) : (
+            <View />
+          )
         }
-        renderItem={({ item: goal }) => (
+        renderRow={(goal, controls) => (
           <GoalCard
             goal={goal}
-            disabled={busy}
+            disabled={busy || controls.disabled}
+            controls={controls}
             canBuy={
               !coins.loading && !coins.error && coins.balance >= goal.price
             }

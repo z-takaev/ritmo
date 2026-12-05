@@ -3,6 +3,7 @@ import { inTransaction } from "../database/transaction";
 import { award, reverse } from "../coins/ledger";
 import type { TaskConnection, TaskDatabase } from "../tasks/repository";
 import {
+  completionCount,
   isScheduled,
   validateHabit,
   type Habit,
@@ -13,20 +14,33 @@ type HabitRow = Omit<Habit, "schedules" | "marks"> & {
   deletedAt: string | null;
 };
 type ScheduleRow = { habitId: number; effectiveFrom: string; weekdays: string };
-type MarkRow = { habitId: number; date: string; completed: number };
+type MarkRow = {
+  habitId: number;
+  date: string;
+  completed: number;
+  count: number;
+};
+
+async function supportsCounts(connection: TaskConnection): Promise<boolean> {
+  const columns = await connection.getAllAsync<{ name: string }>(
+    "PRAGMA table_info(habits)",
+  );
+  return columns.some((column) => column.name === "repeatable");
+}
 
 export async function readHabits(
   connection: TaskConnection,
   id?: number,
   includeDeleted = false,
 ): Promise<(Habit & { deletedAt: string | null })[]> {
+  const counted = await supportsCounts(connection);
   const where =
     (includeDeleted ? " WHERE 1 = 1" : " WHERE deleted_at IS NULL") +
     (id === undefined ? "" : " AND id = ?");
   const args = id === undefined ? [] : [id];
   const habits = await connection.getAllAsync<HabitRow>(
     `SELECT id, title, difficulty, reward_override AS rewardOverride,
-    created_date AS createdDate, deleted_at AS deletedAt FROM habits${where} ORDER BY sort_order, id`,
+    created_date AS createdDate, sort_order AS sortOrder, deleted_at AS deletedAt, ${counted ? "repeatable" : "0"} AS repeatable FROM habits${where} ORDER BY sort_order, id`,
     ...args,
   );
   const schedules = await connection.getAllAsync<ScheduleRow>(
@@ -35,7 +49,7 @@ export async function readHabits(
     ...args,
   );
   const marks = await connection.getAllAsync<MarkRow>(
-    `SELECT habit_id AS habitId, date, completed FROM habit_marks JOIN habits ON habits.id = habit_marks.habit_id${where} ORDER BY date`,
+    `SELECT habit_id AS habitId, date, completed, ${counted ? "count" : "completed"} AS count FROM habit_marks JOIN habits ON habits.id = habit_marks.habit_id${where} ORDER BY date`,
     ...args,
   );
   const schedulesByHabit = new Map<number, Habit["schedules"]>();
@@ -50,11 +64,16 @@ export async function readHabits(
   const marksByHabit = new Map<number, Habit["marks"]>();
   for (const row of marks) {
     const group = marksByHabit.get(row.habitId) ?? [];
-    group.push({ date: row.date, completed: row.completed === 1 });
+    group.push({
+      date: row.date,
+      completed: row.completed === 1,
+      ...(row.count > 1 ? { count: row.count } : {}),
+    });
     marksByHabit.set(row.habitId, group);
   }
   return habits.map((habit) => ({
     ...habit,
+    repeatable: !!habit.repeatable,
     schedules: schedulesByHabit.get(habit.id) ?? [],
     marks: marksByHabit.get(habit.id) ?? [],
   }));
@@ -69,18 +88,20 @@ export class HabitRepository {
   async create(input: HabitInput, today = localDate()): Promise<void> {
     const habit = validateHabit(input);
     parseDate(today);
+    const counted = await supportsCounts(this.database);
     await inTransaction(this.database, async (transaction) => {
       const now = new Date().toISOString();
       const rows = await transaction.getAllAsync<{ id: number }>(
         `INSERT INTO habits
-        (title, difficulty, reward_override, created_date, created_at, updated_at, sort_order)
-        SELECT ?, ?, ?, ?, ?, ?, COALESCE(MAX(sort_order), -1) + 1 FROM habits RETURNING id`,
+        (title, difficulty, reward_override, created_date, created_at, updated_at, sort_order${counted ? ", repeatable" : ""})
+        SELECT ?, ?, ?, ?, ?, ?, COALESCE(MAX(sort_order), -1) + 1${counted ? ", ?" : ""} FROM habits RETURNING id`,
         habit.title,
         habit.difficulty,
         habit.rewardOverride,
         today,
         now,
         now,
+        ...(counted ? [habit.repeatable ? 1 : 0] : []),
       );
       await transaction.runAsync(
         "INSERT INTO habit_schedules (habit_id, effective_from, weekdays) VALUES (?, ?, ?)",
@@ -103,12 +124,14 @@ export class HabitRepository {
     await inTransaction(this.database, async (transaction) => {
       const existing = (await readHabits(transaction, id))[0];
       if (!existing) throw new Error("Привычка недоступна для изменения.");
+      const counted = await supportsCounts(transaction);
       await transaction.runAsync(
-        "UPDATE habits SET title = ?, difficulty = ?, reward_override = ?, updated_at = ? WHERE id = ?",
+        `UPDATE habits SET title = ?, difficulty = ?, reward_override = ?, updated_at = ?${counted ? ", repeatable = ?" : ""} WHERE id = ?`,
         habit.title,
         habit.difficulty,
         habit.rewardOverride,
         new Date().toISOString(),
+        ...(counted ? [(habit.repeatable ?? existing.repeatable) ? 1 : 0] : []),
         id,
       );
       await transaction.runAsync(
@@ -126,6 +149,19 @@ export class HabitRepository {
     completed: boolean,
     today = localDate(),
   ): Promise<boolean> {
+    if (await supportsCounts(this.database)) {
+      return inTransaction(this.database, async (transaction) => {
+        const habit = (await readHabits(transaction, id))[0];
+        if (!habit) throw new Error("Привычка недоступна для отметки.");
+        return this.writeCount(
+          transaction,
+          habit,
+          date,
+          completed ? 1 : 0,
+          today,
+        );
+      });
+    }
     parseDate(date);
     if (date > today) throw new Error("Будущую дату отметить нельзя.");
     let changed = false;
@@ -164,6 +200,121 @@ export class HabitRepository {
     });
     return changed;
   }
+  private async writeCount(
+    connection: TaskConnection,
+    habit: Habit,
+    date: string,
+    count: number,
+    today: string,
+  ): Promise<boolean> {
+    parseDate(date);
+    if (date > today) throw new Error("Будущую дату отметить нельзя.");
+    if (!isScheduled(habit, date))
+      throw new Error("Привычка не запланирована на эту дату.");
+    if (
+      !Number.isSafeInteger(count) ||
+      count < 0 ||
+      (!habit.repeatable && count > 1)
+    )
+      throw new Error("Некорректное количество выполнений.");
+    const previous = completionCount(habit, date);
+    if (previous === count) return false;
+    await connection.runAsync(
+      `INSERT INTO habit_marks (habit_id, date, completed, updated_at, count)
+      VALUES (?, ?, ?, ?, ?) ON CONFLICT(habit_id, date) DO UPDATE SET completed = excluded.completed, updated_at = excluded.updated_at, count = excluded.count`,
+      habit.id,
+      date,
+      count > 0 ? 1 : 0,
+      new Date().toISOString(),
+      count,
+    );
+    const source = {
+      type: "habit" as const,
+      id: habit.id,
+      date,
+      label: habit.title,
+    };
+    for (let index = previous; index < count; index++)
+      await award(
+        connection,
+        source,
+        habit.difficulty,
+        habit.rewardOverride,
+        true,
+      );
+    for (let index = count; index < previous; index++)
+      await reverse(connection, source);
+    return true;
+  }
+
+  async setCount(
+    id: number,
+    date: string,
+    count: number,
+    expectedCount: number,
+    requestKey: string,
+    today = localDate(),
+  ): Promise<boolean> {
+    if (!requestKey.trim()) throw new Error("Не указан идентификатор отметки.");
+    return inTransaction(this.database, async (connection) => {
+      const [request] = await connection.getAllAsync<{
+        habitId: number;
+        date: string;
+        count: number;
+        expectedCount: number;
+      }>(
+        "SELECT habit_id AS habitId, date, count, expected_count AS expectedCount FROM habit_mark_requests WHERE request_key = ?",
+        requestKey,
+      );
+      if (request) {
+        if (
+          request.habitId !== id ||
+          request.date !== date ||
+          request.count !== count ||
+          request.expectedCount !== expectedCount
+        )
+          throw new Error("Идентификатор отметки уже использован.");
+        return false;
+      }
+      const habit = (await readHabits(connection, id))[0];
+      if (!habit) throw new Error("Привычка недоступна для отметки.");
+      if (completionCount(habit, date) !== expectedCount)
+        throw new Error("Количество изменилось. Обновите экран.");
+      if (
+        !Number.isSafeInteger(expectedCount) ||
+        Math.abs(count - expectedCount) !== 1
+      )
+        throw new Error("Изменяйте количество на одно выполнение.");
+      const changed = await this.writeCount(
+        connection,
+        habit,
+        date,
+        count,
+        today,
+      );
+      await connection.runAsync(
+        "INSERT INTO habit_mark_requests (request_key, habit_id, date, expected_count, count, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        requestKey,
+        id,
+        date,
+        expectedCount,
+        count,
+        new Date().toISOString(),
+      );
+      return changed;
+    });
+  }
+
+  async restore(id: number): Promise<void> {
+    await inTransaction(this.database, (connection) =>
+      connection.runAsync(
+        "UPDATE habits SET deleted_at = NULL, updated_at = ? WHERE id = ? AND deleted_at IS NOT NULL",
+        new Date().toISOString(),
+        id,
+      ),
+    );
+  }
+
   async remove(id: number): Promise<void> {
     await inTransaction(this.database, (transaction) =>
       transaction.runAsync(
