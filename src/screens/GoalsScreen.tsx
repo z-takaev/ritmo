@@ -1,3 +1,4 @@
+import { OrbitEmptyState } from "../components/OrbitEmptyState";
 import { useToday } from "../tasks/useToday";
 import { ReorderableCollection } from "../components/ReorderableCollection";
 import { randomUUID } from "expo-crypto";
@@ -7,7 +8,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Alert, View } from "react-native";
 import { useCoins } from "../coins/CoinsProvider";
 import { FloatingAddButton } from "../components/FloatingAddButton";
-import { EmptyState, LoadState, Screen } from "../components/ui";
+import { LoadState, Screen } from "../components/ui";
 import { useGoals } from "../goals/GoalsProvider";
 import { type Goal } from "../goals/model";
 import type { RootStackParams } from "../navigation/types";
@@ -89,9 +90,12 @@ export function GoalsScreen() {
         }
         empty={
           !loading && !error ? (
-            <EmptyState
-              title="Здесь пока пусто"
-              description="Нажмите «+», чтобы добавить цель с наградой или награду за монеты."
+            <OrbitEmptyState
+              title="Дай идее направление"
+              description="Добавь цель с наградой или награду за монеты."
+              label="Создать цель"
+              disabled={busy || loading || !!error}
+              onPress={() => navigation.navigate("GoalForm")}
             />
           ) : (
             <View />

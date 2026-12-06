@@ -11,7 +11,7 @@ import { useToday } from "../tasks/useToday";
 import { useTheme } from "../theme/ThemeProvider";
 
 const number = (value: number) =>
-  value.toLocaleString("ru-RU", { maximumFractionDigits: 1 });
+  value.toLocaleString("ru-RU", { maximumFractionDigits: 0 });
 const dateRange = (from: string, to: string) =>
   `${formatDate(from, { day: "numeric", month: "short" })} — ${formatDate(to, { day: "numeric", month: "short", year: "numeric" })}`;
 

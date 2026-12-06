@@ -115,11 +115,6 @@ export function HabitRow({
               x{streak}
             </Text>
           </View>
-          {!planned && (
-            <Text style={[ui.caption, { color: colors.secondary }]}>
-              Не запланирована
-            </Text>
-          )}
         </Pressable>
 
         {!habit.repeatable && (

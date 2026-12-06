@@ -13,6 +13,7 @@ import {
   Animated,
   AppState,
   Easing,
+  PanResponder,
   Pressable,
   StyleSheet,
   Text,
@@ -20,6 +21,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/ThemeProvider";
+import { useReducedNavigationMotion } from "../navigation/motion";
+import { AppIcon } from "./AppIcon";
 
 export type Feedback = {
   key: string;
@@ -87,6 +90,64 @@ function FeedbackNotice({
   const failedRef = useRef(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const reducedMotion = useReducedNavigationMotion();
+  const offset = useRef(new Animated.Value(0)).current;
+  const noticeWidth = useRef(320);
+  const closing = useRef(false);
+  const dismiss = useCallback(
+    (direction: -1 | 0 | 1 = 0) => {
+      if (locked.current || closing.current) return;
+      closing.current = true;
+      if (direction === 0 || reducedMotion) {
+        closeRef.current();
+        return;
+      }
+      Animated.timing(offset, {
+        toValue: direction * (noticeWidth.current + 32),
+        duration: 160,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) closeRef.current();
+      });
+    },
+    [offset, reducedMotion],
+  );
+  const resetPosition = useCallback(() => {
+    if (reducedMotion) offset.setValue(0);
+    else
+      Animated.spring(offset, {
+        toValue: 0,
+        speed: 24,
+        bounciness: 0,
+        useNativeDriver: true,
+      }).start();
+  }, [offset, reducedMotion]);
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_event, gesture) =>
+          !locked.current &&
+          !closing.current &&
+          Math.abs(gesture.dx) > 12 &&
+          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+        onPanResponderGrant: () => offset.stopAnimation(),
+        onPanResponderMove: (_event, gesture) => offset.setValue(gesture.dx),
+        onPanResponderRelease: (_event, gesture) => {
+          if (
+            Math.abs(gesture.dx) >= noticeWidth.current * 0.25 ||
+            (Math.abs(gesture.dx) > 20 &&
+              Math.abs(gesture.vx) > 0.6 &&
+              gesture.dx * gesture.vx > 0)
+          ) {
+            dismiss(gesture.dx < 0 ? -1 : 1);
+          } else resetPosition();
+        },
+        onPanResponderTerminate: resetPosition,
+      }),
+    [dismiss, offset, resetPosition],
+  );
+  useEffect(() => () => offset.stopAnimation(), [offset]);
   useEffect(() => {
     const animation = Animated.timing(remaining, {
       toValue: 0,
@@ -114,7 +175,7 @@ function FeedbackNotice({
     };
   }, [remaining, deadline]);
   const undo = async () => {
-    if (locked.current) return;
+    if (locked.current || closing.current) return;
     if (!failed && Date.now() >= deadline) {
       onClose();
       return;
@@ -141,10 +202,22 @@ function FeedbackNotice({
       pointerEvents="box-none"
       style={[styles.position, { bottom: insets.bottom + 92 }]}
     >
-      <View
+      <Animated.View
+        {...swipe.panHandlers}
+        onLayout={(event) => {
+          noticeWidth.current = event.nativeEvent.layout.width;
+        }}
         style={[
           styles.notice,
           { backgroundColor: colors.surface, borderColor: colors.border },
+          {
+            transform: [{ translateX: offset }],
+            opacity: offset.interpolate({
+              inputRange: [-320, 0, 320],
+              outputRange: [0, 1, 0],
+              extrapolate: "clamp",
+            }),
+          },
         ]}
       >
         <View style={styles.row}>
@@ -172,16 +245,19 @@ function FeedbackNotice({
               {busy ? "Отменяем…" : failed ? "Повторить" : notice.actionLabel}
             </Text>
           </Pressable>
-          {failed && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Закрыть уведомление"
-              onPress={onClose}
-              style={styles.action}
-            >
-              <Text style={{ color: colors.secondary }}>×</Text>
-            </Pressable>
-          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Закрыть уведомление"
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={() => dismiss()}
+            style={[
+              styles.action,
+              { alignItems: "center", opacity: busy ? 0.5 : 1 },
+            ]}
+          >
+            <AppIcon name="close" size={20} color={colors.secondary} />
+          </Pressable>
         </View>
         <View style={{ height: 3, backgroundColor: colors.accentSurface }}>
           <Animated.View
@@ -195,7 +271,7 @@ function FeedbackNotice({
             }}
           />
         </View>
-      </View>
+      </Animated.View>
     </View>
   );
 }

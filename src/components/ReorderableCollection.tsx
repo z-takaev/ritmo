@@ -18,7 +18,7 @@ import {
   DragActivationContext,
   DragInteractionContext,
 } from "./DragActivation";
-import { moveListItem } from "./listOrdering";
+import { moveListItem, moveListItemWithinGroup } from "./listOrdering";
 import { usePullToRefresh } from "./usePullToRefresh";
 
 export type ReorderControls = {
@@ -58,7 +58,8 @@ type RowRenderer<Item> = (
 
 function SortableRow<Item extends Identified>({
   info,
-  count,
+  isFirst,
+  isLast,
   disabled,
   prepare,
   release,
@@ -66,7 +67,8 @@ function SortableRow<Item extends Identified>({
   move,
 }: {
   info: DragListRenderItemInfo<Item>;
-  count: number;
+  isFirst: boolean;
+  isLast: boolean;
   disabled: boolean;
   prepare: () => void;
   release: () => void;
@@ -79,7 +81,7 @@ function SortableRow<Item extends Identified>({
     () => ({
       delayLongPress: 500,
       onLongPress: () => {
-        if (disabled || count < 2) return;
+        if (disabled || (isFirst && isLast)) return;
         // Отключаем native-свайп до того, как JS-responder захватит движение.
         prepare();
         onDragStart();
@@ -93,7 +95,7 @@ function SortableRow<Item extends Identified>({
         });
       },
     }),
-    [count, disabled, onDragStart, onDragEnd, prepare, release],
+    [isFirst, isLast, disabled, onDragStart, onDragEnd, prepare, release],
   );
   return (
     <DragActivationContext.Provider value={activation}>
@@ -110,10 +112,10 @@ function SortableRow<Item extends Identified>({
       >
         {render(item, {
           disabled,
-          isFirst: index === 0,
-          isLast: index === count - 1,
-          canMoveUp: index > 0,
-          canMoveDown: index < count - 1,
+          isFirst,
+          isLast,
+          canMoveUp: !isFirst,
+          canMoveDown: !isLast,
           onMove: (direction) => move(index, direction),
         })}
       </Pressable>
@@ -128,6 +130,7 @@ export function ReorderableCollection<Item extends Identified>({
   header,
   empty,
   onRefresh,
+  reorderGroup,
 }: {
   items: Item[];
   busy: boolean;
@@ -136,6 +139,8 @@ export function ReorderableCollection<Item extends Identified>({
   header: ReactElement;
   empty: ReactElement;
   onRefresh?: () => Promise<void>;
+  // null — неподвижный заголовок; сортировка действует только внутри группы.
+  reorderGroup?: (item: Item) => string | null;
 }) {
   const [pendingItems, setPendingItems] = useState<Item[] | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -161,9 +166,11 @@ export function ReorderableCollection<Item extends Identified>({
   // Один снимок данных до завершения записи: busy/reload провайдера
   // не должны повторно сбрасывать геометрию уже отпущенной карточки.
   const visible = pendingItems ?? items;
-  const saveOrder = async (data: Item[]) => {
+  const saveOrder = async (data: Item[], group?: string) => {
     if (busy || pendingItems) return;
-    const ids = data.map((item) => item.id);
+    const ids = data
+      .filter((item) => group === undefined || reorderGroup?.(item) === group)
+      .map((item) => item.id);
     setPendingItems(data);
     try {
       await onReorder(ids);
@@ -176,10 +183,18 @@ export function ReorderableCollection<Item extends Identified>({
       setPendingItems(null);
     }
   };
+  const reorder = (from: number, to: number) => {
+    if (!reorderGroup) return saveOrder(moveListItem(visible, from, to));
+    const group = reorderGroup(visible[from]);
+    if (group === null) return;
+    const data = moveListItemWithinGroup(visible, from, to, reorderGroup);
+    if (data.every((item, index) => item.id === visible[index].id)) return;
+    return saveOrder(data, group);
+  };
   const move = (index: number, direction: -1 | 1) => {
     const to = index + direction;
     if (dragging || to < 0 || to >= visible.length) return;
-    void saveOrder(moveListItem(visible, index, to));
+    void reorder(index, to);
   };
   return (
     <DragInteractionContext.Provider value={dragging}>
@@ -199,18 +214,37 @@ export function ReorderableCollection<Item extends Identified>({
           ListEmptyComponent={empty}
           onDragBegin={begin}
           onDragEnd={finish}
-          onReordered={(from, to) => saveOrder(moveListItem(visible, from, to))}
-          renderItem={(info) => (
-            <SortableRow
-              info={info}
-              count={visible.length}
-              disabled={busy || !!pendingItems}
-              prepare={prepare}
-              release={release}
-              render={renderRow}
-              move={move}
-            />
-          )}
+          onReordered={reorder}
+          renderItem={(info) => {
+            const group = reorderGroup?.(info.item);
+            if (group === null)
+              return renderRow(info.item, {
+                disabled: busy || dragging || !!pendingItems,
+                isFirst: true,
+                isLast: true,
+                canMoveUp: false,
+                canMoveDown: false,
+                onMove: () => {},
+              });
+            const first =
+              info.index === 0 ||
+              (reorderGroup && reorderGroup(visible[info.index - 1]) !== group);
+            const last =
+              info.index === visible.length - 1 ||
+              (reorderGroup && reorderGroup(visible[info.index + 1]) !== group);
+            return (
+              <SortableRow
+                info={info}
+                isFirst={!!first}
+                isLast={!!last}
+                disabled={busy || !!pendingItems}
+                prepare={prepare}
+                release={release}
+                render={renderRow}
+                move={move}
+              />
+            );
+          }}
         />
       </View>
     </DragInteractionContext.Provider>

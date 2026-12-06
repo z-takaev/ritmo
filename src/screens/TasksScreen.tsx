@@ -1,3 +1,4 @@
+import { OrbitEmptyState } from "../components/OrbitEmptyState";
 import { ReminderStatus } from "../reminders/ReminderStatus";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -5,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 
 import { FloatingAddButton } from "../components/FloatingAddButton";
-import { EmptyState, LoadState, Screen, ui } from "../components/ui";
+import { LoadState, Screen, ui } from "../components/ui";
 import { WeekCalendar } from "../components/WeekCalendar";
 import type { RootStackParams } from "../navigation/types";
 import { localDate } from "../tasks/dates";
@@ -56,49 +57,55 @@ export function TasksScreen() {
         today={today}
         onSelect={setSelectedDate}
       />
-      <View style={{ gap: 8 }}>
-        <View style={styles.heading}>
-          <Text
-            style={[
-              ui.caption,
-              styles.headingTitle,
-              { color: colors.secondary },
-            ]}
+      {progressReady && progress.total > 0 && (
+        <View style={{ gap: 8 }}>
+          <View style={styles.heading}>
+            <Text
+              style={[
+                ui.caption,
+                styles.headingTitle,
+                { color: colors.secondary },
+              ]}
+            >
+              Прогресс дня
+            </Text>
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[ui.caption, { color: colors.secondary }]}
+            >
+              {progressReady
+                ? `${progress.completed} из ${progress.total}`
+                : "—"}
+            </Text>
+          </View>
+          <View
+            accessibilityRole="progressbar"
+            accessibilityLabel="Выполнение задач за выбранный день"
+            accessibilityValue={{
+              min: 0,
+              max: Math.max(1, progress.total),
+              now: progressReady ? progress.completed : 0,
+              text: progressReady
+                ? `${progress.percent}%`
+                : "Данные загружаются",
+            }}
+            style={[styles.track, { backgroundColor: colors.accentSurface }]}
           >
-            Прогресс дня
-          </Text>
-          <Text
-            accessibilityLiveRegion="polite"
-            style={[ui.caption, { color: colors.secondary }]}
-          >
-            {progressReady ? `${progress.completed} из ${progress.total}` : "—"}
-          </Text>
+            <Animated.View
+              style={[
+                styles.fill,
+                {
+                  width: fill.interpolate({
+                    inputRange: [0, 100],
+                    outputRange: ["0%", "100%"],
+                  }),
+                  backgroundColor: colors.accent,
+                },
+              ]}
+            />
+          </View>
         </View>
-        <View
-          accessibilityRole="progressbar"
-          accessibilityLabel="Выполнение задач за выбранный день"
-          accessibilityValue={{
-            min: 0,
-            max: Math.max(1, progress.total),
-            now: progressReady ? progress.completed : 0,
-            text: progressReady ? `${progress.percent}%` : "Данные загружаются",
-          }}
-          style={[styles.track, { backgroundColor: colors.accentSurface }]}
-        >
-          <Animated.View
-            style={[
-              styles.fill,
-              {
-                width: fill.interpolate({
-                  inputRange: [0, 100],
-                  outputRange: ["0%", "100%"],
-                }),
-                backgroundColor: colors.accent,
-              },
-            ]}
-          />
-        </View>
-      </View>
+      )}
       <LoadState loading={loading} error={error} retry={() => void reload()} />
     </View>
   );
@@ -112,9 +119,14 @@ export function TasksScreen() {
         header={header}
         empty={
           !loading && !error ? (
-            <EmptyState
+            <OrbitEmptyState
               title="На этот день задач нет"
-              description="Нажмите «+», чтобы запланировать задачу, или выберите другую дату."
+              description="Добавь задачу или выбери другую дату."
+              label="Создать задачу"
+              disabled={disabled}
+              onPress={() =>
+                navigation.navigate("TaskForm", { initialDate: selectedDate })
+              }
             />
           ) : (
             <View />

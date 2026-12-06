@@ -1,10 +1,11 @@
+import { OrbitEmptyState } from "../components/OrbitEmptyState";
 import { FloatingAddButton } from "../components/FloatingAddButton";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 
-import { Button, EmptyState, LoadState, Screen, ui } from "../components/ui";
+import { Button, LoadState, Screen, ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
 import { filterTasks, taskFilters, type TaskFilter } from "../tasks/model";
 import { TaskList } from "../tasks/TaskList";
@@ -53,9 +54,12 @@ export function AllTasksScreen() {
         }
         empty={
           !loading && !error ? (
-            <EmptyState
+            <OrbitEmptyState
               title="Задач пока нет"
-              description="Для выбранного фильтра ничего не найдено. Создайте задачу или выберите другой фильтр."
+              description="Добавь задачу или выбери другой фильтр."
+              label="Создать задачу"
+              disabled={busy || loading || !!error}
+              onPress={() => navigation.navigate("TaskForm")}
             />
           ) : (
             <View />
