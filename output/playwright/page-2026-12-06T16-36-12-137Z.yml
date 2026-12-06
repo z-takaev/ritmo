@@ -1,0 +1,62 @@
+- generic [ref=f16e2]:
+  - generic [ref=f16e3]:
+    - strong [ref=f16e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f16e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f16e6]:
+      - option "Тёмная"
+      - option "Светлая" [selected]
+    - button "Задачи" [ref=f16e7]
+    - button "Привычки" [ref=f16e8]
+    - button "Цели" [ref=f16e9]
+    - button "Загрузка" [ref=f16e10]
+    - button "Профиль" [ref=f16e11]
+  - generic [ref=f16e14]:
+    - generic [ref=f16e16]:
+      - button "Открыть меню" [ref=f16e17] [cursor=pointer]
+      - button "Баланс 123956 монет. Открыть историю" [ref=f16e357] [cursor=pointer]:
+        - generic [ref=f16e23]: 123 947
+    - generic [ref=f16e225]:
+      - generic "Потяните вниз, чтобы обновить" [ref=f16e228]:
+        - generic [ref=f16e230]:
+          - generic [ref=f16e234] [cursor=pointer]:
+            - 'button "Открыть: Прочитать книгу" [ref=f16e236]':
+              - generic [ref=f16e242]: Прочитать книгу
+            - generic [ref=f16e245]:
+              - generic [ref=f16e246]: "Разблокировано: Кафе"
+              - 'button "Отменить выполнение цели: Прочитать книгу" [ref=f16e317]':
+                - generic [ref=f16e249]: Выполнено
+          - generic [ref=f16e253] [cursor=pointer]:
+            - 'button "Открыть: Завершить обучение" [ref=f16e255]':
+              - generic [ref=f16e261]: Завершить обучение
+            - generic [ref=f16e264]:
+              - generic [ref=f16e265]:
+                - generic [ref=f16e266]: "Разблокировано: Ужин в любимом кафе"
+                - generic [ref=f16e267]: Модули курса
+              - 'button "Отменить выполнение цели: Завершить обучение" [ref=f16e268]':
+                - generic [ref=f16e269]: Выполнено
+          - generic [ref=f16e273] [cursor=pointer]:
+            - 'button "Открыть: Новые наушники — обновлено" [ref=f16e354]':
+              - generic [ref=f16e280]: Новые наушники — обновлено
+            - generic [ref=f16e283]:
+              - 'generic "Стоимость: 300 монет" [ref=f16e355]': "300"
+              - button "Купить «Новые наушники — обновлено» за 300 монет" [active] [ref=f16e358]:
+                - generic [ref=f16e291]: Купить
+          - generic [ref=f16e295] [cursor=pointer]:
+            - 'button "Открыть: Книга" [ref=f16e297]':
+              - generic [ref=f16e302]: Книга
+            - generic [ref=f16e305]:
+              - 'generic "Стоимость: 20 монет" [ref=f16e306]': "20"
+              - generic [ref=f16e311]:
+                - 'generic "Куплено: 2" [ref=f16e312]': ×2
+                - button "Купить «Книга» за 20 монет" [ref=f16e313]:
+                  - generic [ref=f16e314]: Купить
+      - button "Создать цель" [ref=f16e316] [cursor=pointer]
+    - generic [ref=f16e142]:
+      - tab "Задачи" [ref=f16e143] [cursor=pointer]
+      - tab "Привычки" [ref=f16e150] [cursor=pointer]
+      - tab "Цели" [ref=f16e156] [cursor=pointer]
+      - tab "Профиль" [ref=f16e163] [cursor=pointer]

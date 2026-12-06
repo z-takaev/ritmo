@@ -1,0 +1,81 @@
+- generic [ref=f8e2]:
+  - generic [ref=f8e3]:
+    - strong [ref=f8e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f8e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f8e6]:
+      - option "Тёмная"
+      - option "Светлая" [selected]
+    - button "Задачи" [ref=f8e7]
+    - button "Привычки" [ref=f8e8]
+    - button "Цели" [ref=f8e9]
+    - button "Загрузка" [ref=f8e10]
+    - button "Профиль" [ref=f8e11]
+  - generic [ref=f8e13]:
+    - generic:
+      - generic:
+        - generic:
+          - button "Открыть меню" [active]
+          - generic:
+            - generic:
+              - button "Баланс 123456 монет. Открыть историю":
+                - generic: 123 456
+      - generic:
+        - generic:
+          - generic:
+            - generic:
+              - generic "Потяните вниз, чтобы обновить":
+                - generic:
+                  - generic:
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - 'button "Удалить: Читать каждый день" [disabled]':
+                              - generic [ref=f8e402]: ⌫
+                          - generic:
+                            - generic:
+                              - 'button "Открыть привычку: Читать каждый день. Сложность: Средний"':
+                                - generic:
+                                  - 'generic "Уровень сложности: Средний"'
+                                  - generic: Читать каждый день
+                              - 'checkbox "Отметить привычку: Читать каждый день"':
+                                - generic: ○
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - 'button "Удалить: Пить воду — каждый стакан" [disabled]':
+                              - generic [ref=f8e418]: ⌫
+                          - generic:
+                            - generic:
+                              - 'button "Открыть привычку: Пить воду — каждый стакан. Сложность: Низкий"':
+                                - generic:
+                                  - 'generic "Уровень сложности: Низкий"'
+                                  - generic: Пить воду — каждый стакан
+                              - generic:
+                                - 'button "Убрать одно выполнение: Пить воду — каждый стакан" [disabled]'
+                                - 'generic "Выполнений за день: 0"': "0"
+                                - 'button "Добавить выполнение: Пить воду — каждый стакан"'
+          - button "Создать привычку"
+      - generic:
+        - generic:
+          - generic:
+            - tab "Задачи"
+            - tab "Привычки"
+            - tab "Цели"
+            - tab "Профиль"
+    - generic [ref=f8e438]:
+      - button "Закрыть меню" [ref=f8e441] [cursor=pointer]
+      - generic [ref=f8e442]:
+        - generic [ref=f8e443]:
+          - heading "Ritmo" [level=1] [ref=f8e444]
+          - button "Уведомления, скоро" [disabled]
+          - button "Поиск, скоро" [disabled]
+          - button "Закрыть боковую панель" [ref=f8e450] [cursor=pointer]
+        - generic [ref=f8e454]:
+          - button "Входящие" [ref=f8e455] [cursor=pointer]
+          - button "Настройки" [ref=f8e461] [cursor=pointer]

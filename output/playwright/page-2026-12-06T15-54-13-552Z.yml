@@ -1,0 +1,66 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - strong [ref=f1e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f1e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f1e6]:
+      - option "Тёмная"
+      - option "Светлая" [selected]
+    - button "Задачи" [ref=f1e7]
+    - button "Привычки" [ref=f1e8]
+    - button "Цели" [active] [ref=f1e9]
+    - button "Загрузка" [ref=f1e10]
+    - button "Профиль" [ref=f1e11]
+  - generic [ref=f1e14]:
+    - generic [ref=f1e16]:
+      - button "Открыть меню" [ref=f1e17] [cursor=pointer]
+      - button "Баланс 123456 монет. Открыть историю" [ref=f1e21] [cursor=pointer]:
+        - generic [ref=f1e26]: 123 456
+    - generic [ref=f1e214]:
+      - generic "Потяните вниз, чтобы обновить" [ref=f1e217]:
+        - generic [ref=f1e219]:
+          - generic [ref=f1e223] [cursor=pointer]:
+            - 'button "Открыть: Прочитать книгу. Прогресс: 0 из 1" [ref=f1e225]':
+              - generic [ref=f1e231]: Прочитать книгу
+            - generic [ref=f1e234]:
+              - generic [ref=f1e235]: "Награда: Кафе"
+              - 'checkbox "Выполнение цели: Прочитать книгу" [ref=f1e237]':
+                - generic [ref=f1e238]: ○
+          - generic [ref=f1e241] [cursor=pointer]:
+            - 'button "Открыть: Завершить обучение. Прогресс: 5 из 5" [ref=f1e243]':
+              - progressbar "Прогресс цели «Завершить обучение»" [ref=f1e244]:
+                - generic [ref=f1e248]: 100%
+              - generic [ref=f1e249]: Завершить обучение
+            - generic [ref=f1e252]:
+              - generic [ref=f1e253]:
+                - generic [ref=f1e254]: "Разблокировано: Ужин в любимом кафе"
+                - generic [ref=f1e255]: 5 из 5
+              - 'button "Уменьшить прогресс: Завершить обучение" [ref=f1e256]':
+                - generic [ref=f1e257]: −1
+              - 'button "Увеличить прогресс: Завершить обучение" [disabled]':
+                - generic [ref=f1e259]: "+1"
+          - generic [ref=f1e263] [cursor=pointer]:
+            - 'button "Открыть: Новые наушники" [ref=f1e265]':
+              - generic [ref=f1e270]: Новые наушники
+            - generic [ref=f1e273]:
+              - 'generic "Стоимость: 500 монет" [ref=f1e274]': "500"
+              - button "Купить «Новые наушники» за 500 монет" [ref=f1e280]:
+                - generic [ref=f1e281]: Купить
+          - generic [ref=f1e285] [cursor=pointer]:
+            - 'button "Открыть: Книга" [ref=f1e287]':
+              - generic [ref=f1e292]: Книга
+            - generic [ref=f1e295]:
+              - 'generic "Стоимость: 20 монет" [ref=f1e296]': "20"
+              - generic [ref=f1e301]:
+                - 'generic "Куплено: 2" [ref=f1e302]': ×2
+                - button "Купить «Книга» за 20 монет" [ref=f1e303]:
+                  - generic [ref=f1e304]: Купить
+      - button "Создать цель" [ref=f1e306] [cursor=pointer]
+    - generic [ref=f1e140]:
+      - tab "Задачи" [ref=f1e141] [cursor=pointer]
+      - tab "Привычки" [ref=f1e148] [cursor=pointer]
+      - tab "Цели" [ref=f1e154] [cursor=pointer]
+      - tab "Профиль" [ref=f1e161] [cursor=pointer]

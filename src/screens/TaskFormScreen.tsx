@@ -30,6 +30,12 @@ import {
 } from "../tasks/model";
 import { useTasks } from "../tasks/TasksProvider";
 import { useTheme } from "../theme/ThemeProvider";
+import { useDictation } from "../speech/useDictation";
+import {
+  DictationButton,
+  DictationStatus,
+  DictationTitleInput,
+} from "../speech/DictationControls";
 
 export function TaskFormScreen({
   navigation,
@@ -53,6 +59,11 @@ export function TaskFormScreen({
   const initial = createTaskDraft(task, route.params?.initialDate);
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description);
+  const [descriptionFocused, setDescriptionFocused] = useState(false);
+  const dictation = useDictation((field, text) => {
+    if (field === "title") setTitle(text);
+    else setDescription(text);
+  });
   const [checklist, setChecklist] = useState(initial.checklist ?? []);
   const [date, setDate] = useState(initial.scheduledDate);
   const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty);
@@ -69,8 +80,9 @@ export function TaskFormScreen({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const missing = id !== undefined && !task;
-  const disabled =
+  const formBusy =
     saving || permissionBusy || busy || loading || !!loadError || missing;
+  const disabled = formBusy || dictation.active;
   const save = async () => {
     if (disabled || saveLocked.current) return;
     saveLocked.current = true;
@@ -125,6 +137,12 @@ export function TaskFormScreen({
       disabled={busy || saving || permissionBusy}
       expanded={showOptions}
       onToggle={() => {
+        if (
+          showOptions &&
+          dictation.field === "description" &&
+          dictation.active
+        )
+          void dictation.cancel();
         setShowOptions(!showOptions);
         setShowDifficulty(false);
         setShowDate(false);
@@ -136,24 +154,19 @@ export function TaskFormScreen({
         </Text>
       ) : (
         <>
-          <TextInput
+          <DictationTitleInput
+            dictation={dictation}
             autoFocus={id === undefined}
             accessibilityLabel="Название задачи, обязательное поле"
             value={title}
             onChangeText={setTitle}
-            editable={!disabled}
-            autoCapitalize="sentences"
+            disabled={formBusy}
             placeholder="Что нужно сделать?"
-            placeholderTextColor={colors.secondary}
-            returnKeyType="done"
             onSubmitEditing={() => {
               if (title.trim()) void save();
             }}
-            style={[
-              styles.titleInput,
-              { color: colors.text, borderColor: colors.border },
-            ]}
           />
+          <DictationStatus dictation={dictation} />
           <View style={styles.fields}>
             <FormChip
               accessibilityLabel={`Дата задачи: ${date ? formatDate(date) : "без даты"}. Изменить`}
@@ -273,25 +286,41 @@ export function TaskFormScreen({
                   styles.detailBlock,
                   {
                     backgroundColor: colors.background,
-                    borderColor: colors.border,
+                    borderColor:
+                      descriptionFocused ||
+                      (dictation.active && dictation.field === "description")
+                        ? colors.accentText
+                        : colors.border,
                   },
                 ]}
               >
-                <Text
-                  accessibilityRole="header"
-                  style={[styles.blockTitle, { color: colors.text }]}
-                >
-                  Краткое описание
-                </Text>
+                <View style={styles.descriptionHeading}>
+                  <Text
+                    accessibilityRole="header"
+                    style={[styles.blockTitle, { color: colors.text, flex: 1 }]}
+                  >
+                    Краткое описание
+                  </Text>
+                  <DictationButton
+                    dictation={dictation}
+                    field="description"
+                    value={description}
+                    disabled={formBusy}
+                  />
+                </View>
                 <TextInput
                   accessibilityLabel="Краткое описание задачи"
                   value={description}
                   onChangeText={setDescription}
+                  onFocus={() => setDescriptionFocused(true)}
+                  onBlur={() => setDescriptionFocused(false)}
                   editable={!disabled}
                   multiline
                   numberOfLines={3}
                   placeholder="Добавьте детали задачи"
                   placeholderTextColor={colors.secondary}
+                  selectionColor={colors.accentText}
+                  underlineColorAndroid="transparent"
                   style={[
                     styles.descriptionInput,
                     { color: colors.text, height: 66 * fontScale },
@@ -355,6 +384,7 @@ export function TaskFormScreen({
   );
 }
 const styles = StyleSheet.create({
+  descriptionHeading: { flexDirection: "row", alignItems: "center" },
   detailBlock: { padding: 12, borderWidth: 1, borderRadius: 12, gap: 8 },
   blockTitle: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
   descriptionInput: {
@@ -363,12 +393,6 @@ const styles = StyleSheet.create({
     padding: 0,
     textAlignVertical: "top",
     includeFontPadding: false,
-  },
-  titleInput: {
-    minHeight: 52,
-    borderBottomWidth: 1,
-    paddingVertical: 10,
-    fontSize: 20,
   },
   fields: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chipText: {

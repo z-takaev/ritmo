@@ -1,0 +1,130 @@
+- generic [ref=f2e2]:
+  - generic [ref=f2e3]:
+    - strong [ref=f2e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f2e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f2e6]:
+      - option "Тёмная" [selected]
+      - option "Светлая"
+    - button "Задачи" [ref=f2e7]
+    - button "Привычки" [ref=f2e8]
+    - button "Цели" [ref=f2e9]
+    - button "Загрузка" [ref=f2e10]
+    - button "Профиль" [active] [ref=f2e11]
+  - generic [ref=f2e14]:
+    - generic [ref=f2e16]:
+      - button "Открыть меню" [ref=f2e17] [cursor=pointer]
+      - button "Баланс 123456 монет. Открыть историю" [ref=f2e22] [cursor=pointer]:
+        - generic [ref=f2e23]: 123 456
+    - generic "Потяните вниз, чтобы обновить" [ref=f2e170]:
+      - generic [ref=f2e172]:
+        - generic [ref=f2e173]:
+          - heading "Ваш ритм" [level=1] [ref=f2e175]
+          - generic [ref=f2e176]:
+            - button "Неделя" [ref=f2e177] [cursor=pointer]
+            - button "Месяц" [ref=f2e180] [cursor=pointer]
+          - generic [ref=f2e183]:
+            - button "Предыдущий период" [ref=f2e184] [cursor=pointer]:
+              - generic [ref=f2e185]: ‹
+            - generic [ref=f2e187]: 30 нояб. — 6 дек. 2026 г.
+            - button "Следующий период" [disabled]:
+              - generic [ref=f2e188]: ›
+        - generic [ref=f2e190]:
+          - generic [ref=f2e191]:
+            - generic [ref=f2e192]: "1"
+            - generic [ref=f2e193]: Задач выполнено
+          - generic [ref=f2e194]:
+            - generic [ref=f2e195]: "1"
+            - generic [ref=f2e196]: Выполнений привычек
+          - generic [ref=f2e197]:
+            - generic [ref=f2e198]: 2 из 7
+            - generic [ref=f2e199]: Активных дней
+          - generic [ref=f2e200]:
+            - generic [ref=f2e201]: 0,3
+            - generic [ref=f2e202]: Выполнений в день
+        - generic [ref=f2e203]:
+          - generic [ref=f2e204]:
+            - heading "Активность по дням" [level=1] [ref=f2e205]
+            - generic [ref=f2e206]: "Всего выполнений: 2"
+          - generic [ref=f2e207]:
+            - generic [ref=f2e208]:
+              - generic [ref=f2e209]: Задачи
+              - generic [ref=f2e212]: Привычки
+            - generic [ref=f2e215]:
+              - 'generic "30 ноября: задачи: 0, привычки: 0" [ref=f2e216]'
+              - 'generic "1 декабря: задачи: 0, привычки: 0" [ref=f2e218]'
+              - 'generic "2 декабря: задачи: 0, привычки: 0" [ref=f2e220]'
+              - 'generic "3 декабря: задачи: 0, привычки: 0" [ref=f2e222]'
+              - 'generic "4 декабря: задачи: 0, привычки: 0" [ref=f2e224]'
+              - 'generic "5 декабря: задачи: 0, привычки: 1" [ref=f2e226]'
+              - 'generic "6 декабря: задачи: 1, привычки: 0" [ref=f2e229]'
+            - generic [ref=f2e232]:
+              - generic [ref=f2e233]: пн
+              - generic [ref=f2e234]: вт
+              - generic [ref=f2e235]: ср
+              - generic [ref=f2e236]: чт
+              - generic [ref=f2e237]: пт
+              - generic [ref=f2e238]: сб
+              - generic [ref=f2e239]: вс
+          - generic [ref=f2e240]: Задачи — по дню завершения. Привычки — по дате отметки, каждое выполнение отдельно.
+          - generic [ref=f2e241]:
+            - generic [ref=f2e242]: Самый активный день
+            - generic [ref=f2e243]: "сб, 5 декабря · выполнений: 1"
+            - generic [ref=f2e244]: "Дней с таким результатом: 2"
+        - generic [ref=f2e245]:
+          - generic [ref=f2e246]:
+            - heading "Сравнение с прошлым периодом" [level=1] [ref=f2e247]
+            - generic [ref=f2e248]: 23 нояб. — 29 нояб. 2026 г.
+          - generic [ref=f2e249]:
+            - generic [ref=f2e250]: Задачи
+            - generic [ref=f2e251]:
+              - generic [ref=f2e252]: "1"
+              - generic [ref=f2e253]: Было 0 · +1
+          - generic [ref=f2e254]:
+            - generic [ref=f2e255]: Выполнения привычек
+            - generic [ref=f2e256]:
+              - generic [ref=f2e257]: "1"
+              - generic [ref=f2e258]: Было 0 · +1
+          - generic [ref=f2e259]:
+            - generic [ref=f2e260]: Активные дни
+            - generic [ref=f2e261]:
+              - generic [ref=f2e262]: "2"
+              - generic [ref=f2e263]: Было 0 · +2
+          - generic [ref=f2e264]:
+            - generic [ref=f2e265]: Заработано монет
+            - generic [ref=f2e266]:
+              - generic [ref=f2e267]: "25"
+              - generic [ref=f2e268]: Было 0 · +25
+        - generic [ref=f2e269]:
+          - heading "Монеты за период" [level=1] [ref=f2e271]
+          - generic [ref=f2e272]: "25"
+          - generic [ref=f2e277]:
+            - generic [ref=f2e278]: Начислено
+            - generic [ref=f2e279]: "25"
+          - generic [ref=f2e280]:
+            - generic [ref=f2e281]: Отмена выполнений
+            - generic [ref=f2e282]: "0"
+          - generic [ref=f2e283]: Итог — начисления минус отмены. Покупки, возвраты и изменение баланса сюда не входят.
+        - generic [ref=f2e284]:
+          - generic [ref=f2e285]:
+            - heading "Серии привычек" [level=1] [ref=f2e286]
+            - generic [ref=f2e287]: На сегодня, независимо от выбранного периода
+          - generic [ref=f2e288]:
+            - generic [ref=f2e289]: Читать каждый день
+            - generic [ref=f2e290]:
+              - generic [ref=f2e291]: "Сейчас: 1"
+              - generic [ref=f2e293]: "Рекорд: 1"
+          - generic [ref=f2e294]:
+            - generic [ref=f2e295]: Пить воду — каждый стакан
+            - generic [ref=f2e296]:
+              - generic [ref=f2e297]: "Сейчас: 0"
+              - generic [ref=f2e299]: "Рекорд: 0"
+          - generic [ref=f2e300]: Серия считается по запланированным дням. Привычки с самой длинной текущей серией — выше.
+    - generic [ref=f2e142]:
+      - tab "Задачи" [ref=f2e143] [cursor=pointer]
+      - tab "Привычки" [ref=f2e150] [cursor=pointer]
+      - tab "Цели" [ref=f2e156] [cursor=pointer]
+      - tab "Профиль" [ref=f2e163] [cursor=pointer]

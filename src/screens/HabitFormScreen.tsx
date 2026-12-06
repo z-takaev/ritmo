@@ -19,6 +19,11 @@ import { addDays, localDate } from "../tasks/dates";
 import { DifficultyPicker } from "../tasks/DifficultyPicker";
 import type { Difficulty } from "../tasks/model";
 import { useTheme } from "../theme/ThemeProvider";
+import { useDictation } from "../speech/useDictation";
+import {
+  DictationStatus,
+  DictationTitleInput,
+} from "../speech/DictationControls";
 
 export function HabitFormScreen({
   navigation,
@@ -36,6 +41,9 @@ export function HabitFormScreen({
   const id = route.params?.habitId;
   const habit = habits.find((item) => item.id === id);
   const [title, setTitle] = useState(habit?.title ?? "");
+  const dictation = useDictation((field, text) => {
+    if (field === "title") setTitle(text);
+  });
   const [days, setDays] = useState(
     habit?.schedules.at(-1)?.weekdays ?? weekdays.map((day) => day.value),
   );
@@ -51,7 +59,8 @@ export function HabitFormScreen({
   const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const unavailable = id !== undefined && !habit;
-  const disabled = busy || loading || !!loadError || unavailable;
+  const formBusy = busy || loading || !!loadError || unavailable;
+  const disabled = formBusy || dictation.active;
   const save = async () => {
     if (disabled) return;
     setError(null);
@@ -90,19 +99,17 @@ export function HabitFormScreen({
         </Text>
       ) : (
         <>
-          <TextInput
+          <DictationTitleInput
+            dictation={dictation}
+            entityName="привычки"
             accessibilityLabel="Название привычки"
             autoFocus={id === undefined}
             value={title}
             onChangeText={setTitle}
-            editable={!disabled}
+            disabled={formBusy}
             placeholder="Что хочется делать регулярно?"
-            placeholderTextColor={colors.secondary}
-            style={[
-              styles.input,
-              { color: colors.text, borderColor: colors.border },
-            ]}
           />
+          <DictationStatus dictation={dictation} />
           <View style={[ui.row, { justifyContent: "space-between" }]}>
             <Text style={[ui.body, { color: colors.text, flex: 1 }]}>
               Многоразовая привычка
@@ -222,12 +229,6 @@ export function HabitFormScreen({
   );
 }
 const styles = StyleSheet.create({
-  input: {
-    minHeight: 52,
-    borderBottomWidth: 1,
-    fontSize: 20,
-    paddingVertical: 10,
-  },
   days: { gap: 4 },
   day: {
     minWidth: 48,

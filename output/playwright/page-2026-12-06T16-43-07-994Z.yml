@@ -1,0 +1,105 @@
+- generic [ref=f17e2]:
+  - generic [ref=f17e3]:
+    - strong [ref=f17e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f17e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f17e6]:
+      - option "Тёмная" [selected]
+      - option "Светлая"
+    - button "Задачи" [ref=f17e7]
+    - button "Привычки" [ref=f17e8]
+    - button "Цели" [ref=f17e9]
+    - button "Загрузка" [ref=f17e10]
+    - button "Профиль" [ref=f17e11]
+  - generic [ref=f17e14]:
+    - generic [ref=f17e16]:
+      - button "Открыть меню" [ref=f17e17] [cursor=pointer]
+      - button "Баланс 123456 монет. Открыть историю" [ref=f17e22] [cursor=pointer]:
+        - generic [ref=f17e23]: 123 456
+    - generic [ref=f17e31]:
+      - generic "Потяните вниз, чтобы обновить" [ref=f17e34]:
+        - generic [ref=f17e36]:
+          - generic [ref=f17e39]:
+            - generic [ref=f17e40]:
+              - generic [ref=f17e41]:
+                - 'button "Выбрать дату: 6 декабря 2026 г." [ref=f17e42] [cursor=pointer]':
+                  - generic [ref=f17e43]: декабрь 2026 г.
+                - button "Сегодня" [ref=f17e44] [cursor=pointer]
+                - button "Предыдущая неделя" [ref=f17e47] [cursor=pointer]:
+                  - generic [ref=f17e48]: ‹
+                - button "Следующая неделя" [ref=f17e50] [cursor=pointer]:
+                  - generic [ref=f17e51]: ›
+              - generic [ref=f17e53]:
+                - button "понедельник, 30 ноября 2026 г." [ref=f17e54] [cursor=pointer]:
+                  - generic [ref=f17e55]: пн
+                  - generic [ref=f17e56]: "30"
+                - button "вторник, 1 декабря 2026 г." [ref=f17e57] [cursor=pointer]:
+                  - generic [ref=f17e58]: вт
+                  - generic [ref=f17e59]: "1"
+                - button "среда, 2 декабря 2026 г." [ref=f17e60] [cursor=pointer]:
+                  - generic [ref=f17e61]: ср
+                  - generic [ref=f17e62]: "2"
+                - button "четверг, 3 декабря 2026 г." [ref=f17e63] [cursor=pointer]:
+                  - generic [ref=f17e64]: чт
+                  - generic [ref=f17e65]: "3"
+                - button "пятница, 4 декабря 2026 г." [ref=f17e66] [cursor=pointer]:
+                  - generic [ref=f17e67]: пт
+                  - generic [ref=f17e68]: "4"
+                - button "суббота, 5 декабря 2026 г." [ref=f17e69] [cursor=pointer]:
+                  - generic [ref=f17e70]: сб
+                  - generic [ref=f17e71]: "5"
+                - button "воскресенье, 6 декабря 2026 г." [ref=f17e72] [cursor=pointer]:
+                  - generic [ref=f17e73]: вс
+                  - generic [ref=f17e74]: "6"
+            - generic [ref=f17e75]:
+              - generic [ref=f17e76]:
+                - generic [ref=f17e77]: Прогресс дня
+                - generic [ref=f17e78]: 1 из 3
+              - progressbar "Выполнение задач за выбранный день" [ref=f17e79]
+          - generic [ref=f17e83] [cursor=pointer]:
+            - generic:
+              - 'button "Удалить: Подготовить план на следующую неделю" [disabled]':
+                - generic [ref=f17e84]: ⌫
+            - generic [ref=f17e86]:
+              - 'checkbox "Завершить: Подготовить план на следующую неделю" [ref=f17e87]':
+                - generic [ref=f17e88]: ○
+              - 'button "Редактировать задачу: Подготовить план на следующую неделю. Сложность: Средний. Напоминание в 18:30" [ref=f17e89]':
+                - generic [ref=f17e90]:
+                  - generic [ref=f17e91]: Подготовить план на следующую неделю
+                  - 'generic "Уровень сложности: Средний" [ref=f17e92]'
+                - generic [ref=f17e97]:
+                  - generic [ref=f17e98]: 6 дек.
+                  - generic "Напоминание в 18:30" [ref=f17e99]: 18:30
+          - generic [ref=f17e105] [cursor=pointer]:
+            - generic:
+              - 'button "Удалить: Прогулка и небольшая тренировка" [disabled]':
+                - generic [ref=f17e106]: ⌫
+            - generic [ref=f17e108]:
+              - 'checkbox "Отменить выполнение: Прогулка и небольшая тренировка" [ref=f17e109]':
+                - generic [ref=f17e110]: ●
+              - 'button "Редактировать задачу: Прогулка и небольшая тренировка. Сложность: Низкий" [ref=f17e111]':
+                - generic [ref=f17e112]:
+                  - generic [ref=f17e113]: Прогулка и небольшая тренировка
+                  - 'generic "Уровень сложности: Низкий" [ref=f17e114]'
+                - generic [ref=f17e119]: 6 дек.
+          - generic [ref=f17e123] [cursor=pointer]:
+            - generic:
+              - 'button "Удалить: Разобрать накопившиеся документы" [disabled]':
+                - generic [ref=f17e124]: ⌫
+            - generic [ref=f17e126]:
+              - 'checkbox "Завершить: Разобрать накопившиеся документы" [ref=f17e127]':
+                - generic [ref=f17e128]: ○
+              - 'button "Редактировать задачу: Разобрать накопившиеся документы. Сложность: Высокий" [ref=f17e129]':
+                - generic [ref=f17e130]:
+                  - generic [ref=f17e131]: Разобрать накопившиеся документы
+                  - 'generic "Уровень сложности: Высокий" [ref=f17e132]'
+                - generic [ref=f17e137]: 6 дек.
+      - button "Создать задачу" [ref=f17e139] [cursor=pointer]
+    - generic [ref=f17e142]:
+      - tab "Задачи" [ref=f17e143] [cursor=pointer]
+      - tab "Привычки" [ref=f17e150] [cursor=pointer]
+      - tab "Цели" [ref=f17e156] [cursor=pointer]
+      - tab "Профиль" [ref=f17e163] [cursor=pointer]

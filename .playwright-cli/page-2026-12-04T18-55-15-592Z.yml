@@ -1,0 +1,68 @@
+- generic [ref=f2e2]:
+  - generic [ref=f2e3]:
+    - strong [ref=f2e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f2e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f2e6]:
+      - option "Тёмная" [selected]
+      - option "Светлая"
+    - button "Задачи" [ref=f2e7]
+    - button "Привычки" [ref=f2e8]
+    - button "Цели" [ref=f2e9]
+    - button "Загрузка" [ref=f2e10]
+    - button "Профиль" [ref=f2e11]
+  - generic [ref=f2e12]:
+    - generic [ref=f2e14]:
+      - heading "Профиль" [level=1] [ref=f2e172]
+      - button "Настройки приложения" [ref=f2e21] [cursor=pointer]
+    - generic [ref=f2e175]:
+      - generic [ref=f2e176]:
+        - button "Неделя" [ref=f2e177] [cursor=pointer]
+        - button "Месяц" [ref=f2e180] [cursor=pointer]
+      - generic [ref=f2e183]:
+        - button "Предыдущий период" [ref=f2e184] [cursor=pointer]:
+          - generic [ref=f2e185]: ‹
+        - generic [ref=f2e187]: 30 нояб. 2026 г. — 6 дек. 2026 г.
+        - button "Следующий период" [disabled]:
+          - generic [ref=f2e188]: ›
+      - generic [ref=f2e190]:
+        - heading "Активность" [level=1] [ref=f2e191]
+        - generic [ref=f2e192]: "Задачи: 1 · Привычки: 1 · Активных дней: 2"
+        - generic [ref=f2e193]:
+          - generic [ref=f2e194]:
+            - 'generic "30 ноября: задачи: 0, привычки: 0" [ref=f2e195]'
+            - 'generic "1 декабря: задачи: 0, привычки: 0" [ref=f2e197]'
+            - 'generic "2 декабря: задачи: 0, привычки: 0" [ref=f2e199]'
+            - 'generic "3 декабря: задачи: 0, привычки: 1" [ref=f2e201]'
+            - 'generic "4 декабря: задачи: 1, привычки: 0" [ref=f2e203]'
+            - 'generic "5 декабря: будущий день" [ref=f2e205]'
+            - 'generic "6 декабря: будущий день" [ref=f2e207]'
+          - generic [ref=f2e209]:
+            - generic [ref=f2e210]: пн
+            - generic [ref=f2e211]: вт
+            - generic [ref=f2e212]: ср
+            - generic [ref=f2e213]: чт
+            - generic [ref=f2e214]: пт
+            - generic [ref=f2e215]: сб
+            - generic [ref=f2e216]: вс
+        - generic [ref=f2e217]: Задачи — по дню завершения, привычки — по дате отметки.
+      - generic [ref=f2e218]:
+        - heading "Заработано монет" [level=1] [ref=f2e219]
+        - generic [ref=f2e220]: "25"
+        - generic [ref=f2e221]: Начисления минус отмены за период. Покупки не вычитаются.
+      - generic [ref=f2e222]:
+        - heading "Серии привычек на сегодня" [level=1] [ref=f2e223]
+        - generic [ref=f2e224]:
+          - generic [ref=f2e225]: Читать каждый день
+          - generic [ref=f2e226]: "Текущая: 1 · Лучшая: 1"
+        - generic [ref=f2e227]:
+          - generic [ref=f2e228]: Делать упражнения для спины
+          - generic [ref=f2e229]: "Текущая: 0 · Лучшая: 0"
+    - generic [ref=f2e146]:
+      - tab "Задачи" [ref=f2e147] [cursor=pointer]
+      - tab "Привычки" [ref=f2e154] [cursor=pointer]
+      - tab "Цели" [ref=f2e160] [cursor=pointer]
+      - tab "Профиль" [active] [ref=f2e167] [cursor=pointer]

@@ -1,0 +1,99 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - strong [ref=f1e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f1e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f1e6]:
+      - option "Тёмная"
+      - option "Светлая" [selected]
+    - button "Задачи" [ref=f1e7]
+    - button "Привычки" [ref=f1e8]
+    - button "Цели" [ref=f1e9]
+    - button "Загрузка" [ref=f1e10]
+    - button "Профиль" [ref=f1e11]
+  - generic [ref=f1e13]:
+    - generic:
+      - generic:
+        - generic:
+          - button "Открыть меню" [active]
+          - generic:
+            - button "Баланс 123456 монет. Открыть историю":
+              - generic: 123 456
+      - generic:
+        - generic:
+          - generic:
+            - generic:
+              - generic "Потяните вниз, чтобы обновить":
+                - generic:
+                  - generic:
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - 'button "Открыть: Прочитать книгу. Прогресс: 0 из 1"':
+                              - generic: Прочитать книгу
+                          - generic:
+                            - generic: "Награда: Кафе"
+                            - 'checkbox "Выполнение цели: Прочитать книгу"':
+                              - generic: ○
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - 'button "Открыть: Завершить обучение. Прогресс: 5 из 5"':
+                              - progressbar "Прогресс цели «Завершить обучение»":
+                                - generic: 100%
+                              - generic: Завершить обучение
+                          - generic:
+                            - generic:
+                              - generic: "Разблокировано: Ужин в любимом кафе"
+                              - generic: 5 из 5
+                            - 'button "Уменьшить прогресс: Завершить обучение"':
+                              - generic: −1
+                            - 'button "Увеличить прогресс: Завершить обучение" [disabled]':
+                              - generic [ref=f1e259]: "+1"
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - 'button "Открыть: Новые наушники"':
+                              - generic: Новые наушники
+                          - generic:
+                            - 'generic "Стоимость: 500 монет"': "500"
+                            - generic:
+                              - button "Купить «Новые наушники» за 500 монет":
+                                - generic: Купить
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - 'button "Открыть: Книга"':
+                              - generic: Книга
+                          - generic:
+                            - 'generic "Стоимость: 20 монет"': "20"
+                            - generic:
+                              - 'generic "Куплено: 2"': ×2
+                              - button "Купить «Книга» за 20 монет":
+                                - generic: Купить
+          - button "Создать цель"
+      - generic:
+        - generic:
+          - generic:
+            - tab "Задачи"
+            - tab "Привычки"
+            - tab "Цели"
+            - tab "Профиль"
+    - generic [ref=f1e307]:
+      - button "Закрыть меню" [ref=f1e310] [cursor=pointer]
+      - generic [ref=f1e311]:
+        - generic [ref=f1e312]:
+          - heading "Ritmo" [level=1] [ref=f1e313]
+          - button "Уведомления, скоро" [disabled]
+          - button "Поиск, скоро" [disabled]
+          - button "Закрыть боковую панель" [ref=f1e319] [cursor=pointer]
+        - generic [ref=f1e323]:
+          - button "Входящие" [ref=f1e324] [cursor=pointer]
+          - button "Настройки" [ref=f1e330] [cursor=pointer]

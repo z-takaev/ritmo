@@ -1,0 +1,50 @@
+- generic [ref=f3e2]:
+  - generic [ref=f3e3]:
+    - strong [ref=f3e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f3e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f3e6]:
+      - option "Тёмная" [selected]
+      - option "Светлая"
+    - button "Задачи" [ref=f3e7]
+    - button "Привычки" [ref=f3e8]
+    - button "Цели" [ref=f3e9]
+    - button "Загрузка" [ref=f3e10]
+    - button "Профиль" [ref=f3e11]
+  - generic [ref=f3e12]:
+    - generic [ref=f3e14]:
+      - heading "Привычки" [level=1] [ref=f3e172]
+      - button "Настройки приложения" [ref=f3e21] [cursor=pointer]
+    - generic [ref=f3e173]:
+      - generic [ref=f3e176]:
+        - button "Баланс 25 монет. Открыть историю" [ref=f3e181] [cursor=pointer]:
+          - generic [ref=f3e186]:
+            - generic [ref=f3e187]: "25"
+            - generic [ref=f3e188]: монет
+        - generic [ref=f3e192]:
+          - 'checkbox "Отметить привычку: Читать каждый день" [ref=f3e193] [cursor=pointer]':
+            - generic [ref=f3e194]: ☐
+          - 'button "Открыть привычку: Читать каждый день. Сложность: Средний. Выполнений подряд: 1" [ref=f3e195] [cursor=pointer]':
+            - generic [ref=f3e196]: Читать каждый день
+            - generic [ref=f3e197]:
+              - 'generic "Уровень сложности: Средний" [ref=f3e198]'
+              - 'generic "Выполнений подряд: 1" [ref=f3e203]': "1"
+          - 'button "Изменить порядок: Читать каждый день" [ref=f3e207] [cursor=pointer]'
+        - generic [ref=f3e213]:
+          - 'checkbox "Отметить привычку: Делать упражнения для спины" [ref=f3e214] [cursor=pointer]':
+            - generic [ref=f3e215]: ☐
+          - 'button "Открыть привычку: Делать упражнения для спины. Сложность: Низкий. Выполнений подряд: 0" [ref=f3e216] [cursor=pointer]':
+            - generic [ref=f3e217]: Делать упражнения для спины
+            - generic [ref=f3e218]:
+              - 'generic "Уровень сложности: Низкий" [ref=f3e219]'
+              - 'generic "Выполнений подряд: 0" [ref=f3e224]': "0"
+          - 'button "Изменить порядок: Делать упражнения для спины" [ref=f3e228] [cursor=pointer]'
+      - button "Создать привычку" [ref=f3e231] [cursor=pointer]
+    - generic [ref=f3e146]:
+      - tab "Задачи" [ref=f3e147] [cursor=pointer]
+      - tab "Привычки" [active] [ref=f3e154] [cursor=pointer]
+      - tab "Цели" [ref=f3e160] [cursor=pointer]
+      - tab "Профиль" [ref=f3e167] [cursor=pointer]

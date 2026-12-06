@@ -1,0 +1,44 @@
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - strong [ref=e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=e6]:
+      - option "Тёмная" [selected]
+      - option "Светлая"
+    - button "Задачи" [ref=e7]
+    - button "Привычки" [ref=e8]
+    - button "Цели" [ref=e9]
+    - button "Загрузка" [ref=e10]
+    - button "Профиль" [ref=e11]
+  - generic [ref=e195]:
+    - generic [ref=e196]:
+      - heading "Тема" [level=1] [ref=e197]
+      - generic [ref=e199]:
+        - radio "Системная" [ref=e200] [cursor=pointer]
+        - radio "Светлая" [ref=e202] [cursor=pointer]
+        - radio "Тёмная" [ref=e204] [cursor=pointer]
+    - generic [ref=e206]:
+      - heading "Напоминания" [level=1] [ref=e207]
+      - generic [ref=e208]: "Включаются в форме задачи: выберите дату и время."
+      - button "Разрешить уведомления" [ref=e209] [cursor=pointer]
+      - button "Настройки уведомлений Android" [ref=e212] [cursor=pointer]
+    - generic [ref=e215]:
+      - heading "Монеты" [level=1] [ref=e216]
+      - generic [ref=e217]: "Текущий баланс: 123 456"
+      - textbox "Новый баланс монет" [ref=e218]: "123456"
+      - button "Сохранить баланс" [disabled]
+      - generic [ref=e221]: Изменение сохранится в истории монет.
+      - button "Тарифы сложности" [ref=e222] [cursor=pointer]
+      - button "История монет" [ref=e225] [cursor=pointer]
+    - generic [ref=e228]:
+      - heading "Резервная копия" [level=1] [ref=e229]
+      - generic [ref=e230]: Сохраните копию или восстановите данные из файла.
+      - button "Экспортировать копию" [ref=e231] [cursor=pointer]
+      - button "Выбрать файл для импорта" [ref=e234] [cursor=pointer]
+    - generic [ref=e237]:
+      - heading "Сброс данных" [level=1] [ref=e238]
+      - button "Удалить все данные" [ref=e239] [cursor=pointer]

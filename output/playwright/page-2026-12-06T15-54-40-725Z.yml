@@ -1,0 +1,107 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - strong [ref=f1e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f1e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f1e6]:
+      - option "Тёмная"
+      - option "Светлая" [selected]
+    - button "Задачи" [ref=f1e7]
+    - button "Привычки" [ref=f1e8]
+    - button "Цели" [ref=f1e9]
+    - button "Загрузка" [ref=f1e10]
+    - button "Профиль" [ref=f1e11]
+  - generic [ref=f1e13]:
+    - generic:
+      - generic:
+        - generic:
+          - button "Открыть меню" [active]
+          - generic:
+            - button "Баланс 123456 монет. Открыть историю":
+              - generic: 123 456
+      - generic:
+        - generic:
+          - generic:
+            - generic:
+              - generic "Потяните вниз, чтобы обновить":
+                - generic:
+                  - generic:
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic:
+                              - button "Все"
+                              - button "Предстоящие"
+                              - button "Просроченные"
+                              - button "Завершённые"
+                              - button "Без даты"
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - 'button "Удалить: Подготовить план на следующую неделю" [disabled]':
+                              - generic [ref=f1e364]: ⌫
+                          - generic:
+                            - generic:
+                              - 'checkbox "Завершить: Подготовить план на следующую неделю"':
+                                - generic: ○
+                              - 'button "Редактировать задачу: Подготовить план на следующую неделю. Сложность: Средний. Напоминание в 18:30"':
+                                - generic:
+                                  - generic: Подготовить план на следующую неделю
+                                  - 'generic "Уровень сложности: Средний"'
+                                - generic:
+                                  - generic: 6 дек.
+                                  - generic "Напоминание в 18:30": 18:30
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - 'button "Удалить: Прогулка и небольшая тренировка" [disabled]':
+                              - generic [ref=f1e386]: ⌫
+                          - generic:
+                            - generic:
+                              - 'checkbox "Отменить выполнение: Прогулка и небольшая тренировка"':
+                                - generic: ●
+                              - 'button "Редактировать задачу: Прогулка и небольшая тренировка. Сложность: Низкий"':
+                                - generic:
+                                  - generic: Прогулка и небольшая тренировка
+                                  - 'generic "Уровень сложности: Низкий"'
+                                - generic: 6 дек.
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - 'button "Удалить: Разобрать накопившиеся документы" [disabled]':
+                              - generic [ref=f1e404]: ⌫
+                          - generic:
+                            - generic:
+                              - 'checkbox "Завершить: Разобрать накопившиеся документы"':
+                                - generic: ○
+                              - 'button "Редактировать задачу: Разобрать накопившиеся документы. Сложность: Высокий"':
+                                - generic:
+                                  - generic: Разобрать накопившиеся документы
+                                  - 'generic "Уровень сложности: Высокий"'
+                                - generic: 6 дек.
+          - button "Создать задачу"
+      - generic:
+        - generic:
+          - generic:
+            - tab "Задачи"
+            - tab "Привычки"
+            - tab "Цели"
+            - tab "Профиль"
+    - generic [ref=f1e420]:
+      - button "Закрыть меню" [ref=f1e423] [cursor=pointer]
+      - generic [ref=f1e424]:
+        - generic [ref=f1e425]:
+          - heading "Ritmo" [level=1] [ref=f1e426]
+          - button "Уведомления, скоро" [disabled]
+          - button "Поиск, скоро" [disabled]
+          - button "Закрыть боковую панель" [ref=f1e432] [cursor=pointer]
+        - generic [ref=f1e436]:
+          - button "Входящие" [ref=f1e437] [cursor=pointer]
+          - button "Настройки" [ref=f1e443] [cursor=pointer]

@@ -1,0 +1,136 @@
+- generic [ref=f2e2]:
+  - generic [ref=f2e3]:
+    - strong [ref=f2e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f2e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f2e6]:
+      - option "Тёмная"
+      - option "Светлая" [selected]
+    - button "Задачи" [ref=f2e7]
+    - button "Привычки" [ref=f2e8]
+    - button "Цели" [ref=f2e9]
+    - button "Загрузка" [ref=f2e10]
+    - button "Профиль" [ref=f2e11]
+  - generic [ref=f2e13]:
+    - generic:
+      - generic:
+        - generic:
+          - button "Открыть меню" [active]
+          - generic:
+            - button "Баланс 123456 монет. Открыть историю":
+              - generic: 123 456
+      - generic:
+        - generic:
+          - generic:
+            - generic:
+              - generic "Потяните вниз, чтобы обновить":
+                - generic:
+                  - generic:
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic:
+                              - 'button "Выбрать дату: 6 декабря 2026 г."':
+                                - generic: декабрь 2026 г.
+                              - button "Сегодня"
+                              - button "Предыдущая неделя":
+                                - generic: ‹
+                              - button "Следующая неделя":
+                                - generic: ›
+                            - generic:
+                              - button "понедельник, 30 ноября 2026 г.":
+                                - generic: пн
+                                - generic: "30"
+                              - button "вторник, 1 декабря 2026 г.":
+                                - generic: вт
+                                - generic: "1"
+                              - button "среда, 2 декабря 2026 г.":
+                                - generic: ср
+                                - generic: "2"
+                              - button "четверг, 3 декабря 2026 г.":
+                                - generic: чт
+                                - generic: "3"
+                              - button "пятница, 4 декабря 2026 г.":
+                                - generic: пт
+                                - generic: "4"
+                              - button "суббота, 5 декабря 2026 г.":
+                                - generic: сб
+                                - generic: "5"
+                              - button "воскресенье, 6 декабря 2026 г.":
+                                - generic: вс
+                                - generic: "6"
+                          - generic:
+                            - generic:
+                              - generic: Прогресс дня
+                              - generic: 1 из 3
+                            - progressbar "Выполнение задач за выбранный день"
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - 'button "Удалить: Подготовить план на следующую неделю" [disabled]':
+                              - generic [ref=f2e82]: ⌫
+                          - generic:
+                            - generic:
+                              - 'checkbox "Завершить: Подготовить план на следующую неделю"':
+                                - generic: ○
+                              - 'button "Редактировать задачу: Подготовить план на следующую неделю. Сложность: Средний. Напоминание в 18:30"':
+                                - generic:
+                                  - generic: Подготовить план на следующую неделю
+                                  - 'generic "Уровень сложности: Средний"'
+                                - generic:
+                                  - generic: 6 дек.
+                                  - generic "Напоминание в 18:30": 18:30
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - 'button "Удалить: Прогулка и небольшая тренировка" [disabled]':
+                              - generic [ref=f2e104]: ⌫
+                          - generic:
+                            - generic:
+                              - 'checkbox "Отменить выполнение: Прогулка и небольшая тренировка"':
+                                - generic: ●
+                              - 'button "Редактировать задачу: Прогулка и небольшая тренировка. Сложность: Низкий"':
+                                - generic:
+                                  - generic: Прогулка и небольшая тренировка
+                                  - 'generic "Уровень сложности: Низкий"'
+                                - generic: 6 дек.
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - 'button "Удалить: Разобрать накопившиеся документы" [disabled]':
+                              - generic [ref=f2e122]: ⌫
+                          - generic:
+                            - generic:
+                              - 'checkbox "Завершить: Разобрать накопившиеся документы"':
+                                - generic: ○
+                              - 'button "Редактировать задачу: Разобрать накопившиеся документы. Сложность: Высокий"':
+                                - generic:
+                                  - generic: Разобрать накопившиеся документы
+                                  - 'generic "Уровень сложности: Высокий"'
+                                - generic: 6 дек.
+          - button "Создать задачу"
+      - generic:
+        - generic:
+          - generic:
+            - tab "Задачи"
+            - tab "Привычки"
+            - tab "Цели"
+            - tab "Профиль"
+    - generic [ref=f2e167]:
+      - button "Закрыть меню" [ref=f2e170] [cursor=pointer]
+      - generic [ref=f2e171]:
+        - generic [ref=f2e172]:
+          - heading "Ritmo" [level=1] [ref=f2e173]
+          - button "Уведомления, скоро" [disabled]
+          - button "Поиск, скоро" [disabled]
+          - button "Закрыть боковую панель" [ref=f2e179] [cursor=pointer]
+        - generic [ref=f2e183]:
+          - button "Входящие" [ref=f2e184] [cursor=pointer]
+          - button "Настройки" [ref=f2e190] [cursor=pointer]

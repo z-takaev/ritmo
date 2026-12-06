@@ -1,0 +1,87 @@
+- generic [ref=f31e2]:
+  - generic [ref=f31e3]:
+    - strong [ref=f31e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f31e5]:
+      - option "320"
+      - option "360" [selected]
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f31e6]:
+      - option "Тёмная" [selected]
+      - option "Светлая"
+    - button "Задачи" [ref=f31e7]
+    - button "Привычки" [ref=f31e8]
+    - button "Цели" [active] [ref=f31e9]
+    - button "Загрузка" [ref=f31e10]
+    - button "Профиль" [ref=f31e11]
+  - generic [ref=f31e12]:
+    - generic [ref=f31e14]:
+      - heading "Цели" [level=1] [ref=f31e237]
+      - button "Настройки приложения" [ref=f31e21] [cursor=pointer]
+    - generic [ref=f31e238]:
+      - generic "Потяните вниз, чтобы обновить" [ref=f31e241]:
+        - generic [ref=f31e243]:
+          - button "Баланс 123456 монет. Открыть историю" [ref=f31e248] [cursor=pointer]:
+            - generic [ref=f31e253]:
+              - generic [ref=f31e254]: 123 456
+              - generic [ref=f31e255]: монет
+          - generic [ref=f31e258] [cursor=pointer]:
+            - generic:
+              - 'button "Удалить: Прочитать книгу" [disabled]':
+                - generic [ref=f31e259]: ☐
+            - generic [ref=f31e261]:
+              - 'button "Открыть: Прочитать книгу" [ref=f31e263]':
+                - generic [ref=f31e269]: Прочитать книгу
+              - generic [ref=f31e272]:
+                - generic [ref=f31e273]:
+                  - generic [ref=f31e274]: "Награда: Кафе"
+                  - generic [ref=f31e275]: 0 / 1
+                  - progressbar "Прогресс цели «Прочитать книгу»" [ref=f31e276]
+                - 'checkbox "Выполнение цели: Прочитать книгу" [ref=f31e277]':
+                  - generic [ref=f31e278]: ☐
+          - generic [ref=f31e281] [cursor=pointer]:
+            - generic:
+              - 'button "Удалить: Завершить обучение" [disabled]':
+                - generic [ref=f31e282]: ☐
+            - generic [ref=f31e284]:
+              - 'button "Открыть: Завершить обучение" [ref=f31e286]':
+                - generic [ref=f31e292]: Завершить обучение
+              - generic [ref=f31e295]:
+                - generic [ref=f31e296]:
+                  - generic [ref=f31e297]: "Разблокировано: Ужин в любимом кафе"
+                  - generic [ref=f31e298]: 5 / 5
+                  - progressbar "Прогресс цели «Завершить обучение»" [ref=f31e299]
+                - 'button "Уменьшить прогресс: Завершить обучение" [ref=f31e301]':
+                  - generic [ref=f31e302]: −1
+                - 'button "Увеличить прогресс: Завершить обучение" [disabled]':
+                  - generic [ref=f31e304]: "+1"
+          - generic [ref=f31e308] [cursor=pointer]:
+            - generic:
+              - 'button "Удалить: Новые наушники" [disabled]':
+                - generic [ref=f31e309]: ☐
+            - generic [ref=f31e311]:
+              - 'button "Открыть: Новые наушники" [ref=f31e313]':
+                - generic [ref=f31e318]: Новые наушники
+              - generic [ref=f31e321]:
+                - 'generic "Стоимость: 500 монет" [ref=f31e322]': "500"
+                - button "Купить «Новые наушники» за 500 монет" [ref=f31e328]:
+                  - generic [ref=f31e329]: Купить
+          - generic [ref=f31e333] [cursor=pointer]:
+            - generic:
+              - 'button "Удалить: Книга" [disabled]':
+                - generic [ref=f31e334]: ☐
+            - generic [ref=f31e336]:
+              - 'button "Открыть: Книга" [ref=f31e338]':
+                - generic [ref=f31e343]: Книга
+              - generic [ref=f31e346]:
+                - 'generic "Стоимость: 20 монет" [ref=f31e347]': "20"
+                - generic [ref=f31e352]:
+                  - 'generic "Куплено: 2" [ref=f31e353]': ×2
+                  - button "Купить «Книга» за 20 монет" [ref=f31e354]:
+                    - generic [ref=f31e355]: Купить
+      - button "Создать цель" [ref=f31e357] [cursor=pointer]
+    - generic [ref=f31e143]:
+      - tab "Задачи" [ref=f31e144] [cursor=pointer]
+      - tab "Привычки" [ref=f31e151] [cursor=pointer]
+      - tab "Цели" [ref=f31e157] [cursor=pointer]
+      - tab "Профиль" [ref=f31e164] [cursor=pointer]

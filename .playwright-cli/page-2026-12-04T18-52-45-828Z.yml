@@ -1,0 +1,79 @@
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - strong [ref=e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=e6]:
+      - option "Тёмная" [selected]
+      - option "Светлая"
+    - button "Задачи" [ref=e7]
+    - button "Привычки" [ref=e8]
+    - button "Цели" [active] [ref=e9]
+    - button "Загрузка" [ref=e10]
+    - button "Статистика" [ref=e11]
+  - generic [ref=e12]:
+    - generic [ref=e14]:
+      - heading "Цели" [level=1] [ref=e172]
+      - button "Настройки приложения" [ref=e21] [cursor=pointer]
+    - generic [ref=e173]:
+      - generic [ref=e176]:
+        - button "Баланс 25 монет. Открыть историю" [ref=e181] [cursor=pointer]:
+          - generic [ref=e186]:
+            - generic [ref=e187]: "25"
+            - generic [ref=e188]: монет
+        - generic [ref=e191]:
+          - generic [ref=e192]:
+            - 'button "Открыть: Прочитать книгу" [ref=e193] [cursor=pointer]':
+              - generic [ref=e199]: Прочитать книгу
+            - 'button "Изменить порядок: Прочитать книгу" [ref=e202] [cursor=pointer]'
+          - generic [ref=e205]:
+            - generic [ref=e206]:
+              - generic [ref=e207]: "Награда: Кафе"
+              - generic [ref=e208]: 0 / 1
+              - progressbar "Прогресс цели «Прочитать книгу»" [ref=e209]
+            - 'checkbox "Выполнение цели: Прочитать книгу" [ref=e210] [cursor=pointer]':
+              - generic [ref=e211]: ☐
+        - generic [ref=e214]:
+          - generic [ref=e215]:
+            - 'button "Открыть: Завершить обучение" [ref=e216] [cursor=pointer]':
+              - generic [ref=e222]: Завершить обучение
+            - 'button "Изменить порядок: Завершить обучение" [ref=e225] [cursor=pointer]'
+          - generic [ref=e228]:
+            - generic [ref=e229]:
+              - generic [ref=e230]: "Разблокировано: Ужин в любимом кафе"
+              - generic [ref=e231]: 5 / 5
+              - progressbar "Прогресс цели «Завершить обучение»" [ref=e232]
+            - 'button "Уменьшить прогресс: Завершить обучение" [ref=e234] [cursor=pointer]':
+              - generic [ref=e235]: −1
+            - 'button "Увеличить прогресс: Завершить обучение" [disabled]':
+              - generic [ref=e237]: "+1"
+        - generic [ref=e241]:
+          - generic [ref=e242]:
+            - 'button "Открыть: Новые наушники" [ref=e243] [cursor=pointer]':
+              - generic [ref=e248]: Новые наушники
+            - 'button "Изменить порядок: Новые наушники" [ref=e251] [cursor=pointer]'
+          - generic [ref=e254]:
+            - 'generic "Стоимость: 500 монет" [ref=e255]': "500"
+            - generic [ref=e260]:
+              - button "Купить «Новые наушники» за 500 монет" [disabled]:
+                - generic [ref=e261]: Не хватает монет
+        - generic [ref=e265]:
+          - generic [ref=e266]:
+            - 'button "Открыть: Книга" [ref=e267] [cursor=pointer]':
+              - generic [ref=e272]: Книга
+            - 'button "Изменить порядок: Книга" [ref=e275] [cursor=pointer]'
+          - generic [ref=e278]:
+            - 'generic "Стоимость: 20 монет" [ref=e279]': "20"
+            - generic [ref=e284]:
+              - 'generic "Куплено: 2" [ref=e285]': ×2
+              - button "Купить «Книга» за 20 монет" [ref=e286] [cursor=pointer]:
+                - generic [ref=e287]: Купить
+      - button "Создать цель" [ref=e289] [cursor=pointer]
+    - generic [ref=e146]:
+      - tab "Задачи" [ref=e147] [cursor=pointer]
+      - tab "Привычки" [ref=e154] [cursor=pointer]
+      - tab "Цели" [ref=e160] [cursor=pointer]
+      - tab "Статистика" [ref=e167] [cursor=pointer]

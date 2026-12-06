@@ -1,0 +1,55 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - strong [ref=f1e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f1e5]:
+      - option "320"
+      - option "360" [selected]
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f1e6]:
+      - option "Тёмная" [selected]
+      - option "Светлая"
+    - button "Задачи" [ref=f1e7]
+    - button "Привычки" [active] [ref=f1e8]
+    - button "Цели" [ref=f1e9]
+    - button "Загрузка" [ref=f1e10]
+    - button "Профиль" [ref=f1e11]
+  - generic [ref=f1e14]:
+    - generic [ref=f1e16]:
+      - button "Открыть меню" [ref=f1e17] [cursor=pointer]
+      - button "Баланс 123456 монет. Открыть историю" [ref=f1e21] [cursor=pointer]:
+        - generic [ref=f1e26]: 123 456
+    - generic [ref=f1e167]:
+      - generic "Потяните вниз, чтобы обновить" [ref=f1e170]:
+        - generic [ref=f1e172]:
+          - generic [ref=f1e176] [cursor=pointer]:
+            - generic:
+              - 'button "Удалить: Читать каждый день" [disabled]':
+                - generic [ref=f1e177]: ⌫
+            - generic [ref=f1e179]:
+              - 'checkbox "Отметить привычку: Читать каждый день" [ref=f1e180]':
+                - generic [ref=f1e181]: ○
+              - 'button "Открыть привычку: Читать каждый день. Сложность: Средний" [ref=f1e182]':
+                - generic [ref=f1e183]:
+                  - 'generic "Уровень сложности: Средний" [ref=f1e184]'
+                  - generic [ref=f1e189]: Читать каждый день
+          - generic [ref=f1e192] [cursor=pointer]:
+            - generic:
+              - 'button "Удалить: Пить воду — каждый стакан" [disabled]':
+                - generic [ref=f1e193]: ⌫
+            - generic [ref=f1e195]:
+              - 'button "Открыть привычку: Пить воду — каждый стакан. Сложность: Низкий" [ref=f1e197]':
+                - generic [ref=f1e198]:
+                  - 'generic "Уровень сложности: Низкий" [ref=f1e199]'
+                  - generic [ref=f1e204]: Пить воду — каждый стакан
+              - generic [ref=f1e205]:
+                - 'button "Убрать одно выполнение: Пить воду — каждый стакан" [disabled]':
+                  - generic [ref=f1e206]: −
+                - 'generic "Выполнений за день: 0" [ref=f1e208]': "0"
+                - 'button "Добавить выполнение: Пить воду — каждый стакан" [ref=f1e209]'
+      - button "Создать привычку" [ref=f1e213] [cursor=pointer]
+    - generic [ref=f1e140]:
+      - tab "Задачи" [ref=f1e141] [cursor=pointer]
+      - tab "Привычки" [ref=f1e148] [cursor=pointer]
+      - tab "Цели" [ref=f1e154] [cursor=pointer]
+      - tab "Профиль" [ref=f1e161] [cursor=pointer]

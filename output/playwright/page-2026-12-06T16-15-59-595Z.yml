@@ -1,0 +1,47 @@
+- generic [ref=f8e2]:
+  - generic [ref=f8e3]:
+    - strong [ref=f8e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f8e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f8e6]:
+      - option "Тёмная"
+      - option "Светлая" [selected]
+    - button "Задачи" [ref=f8e7]
+    - button "Привычки" [ref=f8e8]
+    - button "Цели" [ref=f8e9]
+    - button "Загрузка" [ref=f8e10]
+    - button "Профиль" [ref=f8e11]
+  - generic [ref=f8e468]:
+    - generic [ref=f8e469]:
+      - heading "Тема" [level=1] [ref=f8e470]
+      - generic [ref=f8e472]:
+        - radio "Системная" [ref=f8e473] [cursor=pointer]
+        - radio "Светлая" [ref=f8e475] [cursor=pointer]
+        - radio "Тёмная" [ref=f8e477] [cursor=pointer]
+    - generic [ref=f8e479]:
+      - heading "Напоминания" [level=1] [ref=f8e480]
+      - button "Разрешить уведомления" [ref=f8e481] [cursor=pointer]
+      - button "Настройки уведомлений" [ref=f8e484] [cursor=pointer]
+    - generic [ref=f8e487]:
+      - heading "Монеты" [level=1] [ref=f8e488]
+      - generic [ref=f8e489]: "Текущий баланс: 123 456"
+      - generic [ref=f8e490]:
+        - textbox "Новый баланс монет" [ref=f8e491]: "123456"
+        - button "Сохранить баланс" [disabled]:
+          - generic [ref=f8e492]: Сохранить
+      - generic [ref=f8e494]: Изменение сохранится в истории монет.
+      - generic [ref=f8e495]:
+        - button "Тарифы сложности" [ref=f8e496] [cursor=pointer]
+        - button "История монет" [ref=f8e499] [cursor=pointer]
+    - generic [ref=f8e502]:
+      - heading "Резервная копия" [level=1] [ref=f8e503]
+      - generic [ref=f8e504]: Сохраните копию или восстановите данные из файла.
+      - generic [ref=f8e505]:
+        - button "Экспорт" [ref=f8e506] [cursor=pointer]
+        - button "Импорт" [ref=f8e509] [cursor=pointer]
+    - generic [ref=f8e512]:
+      - heading "Сброс данных" [level=1] [ref=f8e513]
+      - button "Удалить все данные" [ref=f8e514] [cursor=pointer]

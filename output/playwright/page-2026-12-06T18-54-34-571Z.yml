@@ -1,0 +1,93 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - strong [ref=f1e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f1e5]:
+      - option "320" [selected]
+      - option "360"
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f1e6]:
+      - option "Тёмная"
+      - option "Светлая" [selected]
+    - button "Задачи" [ref=f1e7]
+    - button "Привычки" [ref=f1e8]
+    - button "Цели" [ref=f1e9]
+    - button "Загрузка" [ref=f1e10]
+    - button "Профиль" [ref=f1e11]
+  - generic [ref=f1e14]:
+    - generic [ref=f1e16]:
+      - button "Открыть меню" [ref=f1e17] [cursor=pointer]
+      - button "Баланс 123456 монет. Открыть историю" [ref=f1e22] [cursor=pointer]:
+        - generic [ref=f1e23]: 123 456
+    - generic [ref=f1e169]:
+      - generic "Потяните вниз, чтобы обновить" [ref=f1e172]:
+        - generic [ref=f1e174]:
+          - generic [ref=f1e178] [cursor=pointer]:
+            - generic:
+              - 'button "Удалить: Читать каждый день" [disabled]':
+                - generic [ref=f1e179]: ⌫
+            - generic [ref=f1e181]:
+              - 'button "Открыть привычку: Читать каждый день. Сложность: Средний. Серия: 1 дней" [ref=f1e182]':
+                - generic [ref=f1e183]:
+                  - 'generic "Уровень сложности: Средний" [ref=f1e184]'
+                  - generic [ref=f1e189]: Читать каждый день
+                  - 'generic "Серия: 1 дней" [ref=f1e190]': x1
+              - 'checkbox "Отметить привычку: Читать каждый день" [ref=f1e191]':
+                - generic [ref=f1e192]: ○
+          - generic [ref=f1e195] [cursor=pointer]:
+            - generic:
+              - 'button "Удалить: Пить воду — каждый стакан" [disabled]':
+                - generic [ref=f1e196]: ⌫
+            - generic [ref=f1e198]:
+              - 'button "Открыть привычку: Пить воду — каждый стакан. Сложность: Низкий. Серия: 0 дней" [ref=f1e199]':
+                - generic [ref=f1e200]:
+                  - 'generic "Уровень сложности: Низкий" [ref=f1e201]'
+                  - generic [ref=f1e206]: Пить воду — каждый стакан
+                  - 'generic "Серия: 0 дней" [ref=f1e207]': x0
+              - generic [ref=f1e208]:
+                - 'button "Убрать одно выполнение: Пить воду — каждый стакан" [disabled]'
+                - 'generic "Выполнений за день: 0" [ref=f1e211]': "0"
+                - 'button "Добавить выполнение: Пить воду — каждый стакан" [ref=f1e212]'
+      - button "Создать привычку" [ref=f1e216] [cursor=pointer]
+    - generic [ref=f1e142]:
+      - tab "Задачи" [ref=f1e143] [cursor=pointer]
+      - tab "Привычки" [ref=f1e150] [cursor=pointer]
+      - tab "Цели" [ref=f1e156] [cursor=pointer]
+      - tab "Профиль" [ref=f1e163] [cursor=pointer]
+    - generic [ref=f1e218]:
+      - button [ref=f1e220] [cursor=pointer]
+      - generic [ref=f1e224]:
+        - generic [ref=f1e225]:
+          - heading "Новая привычка" [level=1] [ref=f1e226]
+          - button "Развернуть параметры" [ref=f1e227] [cursor=pointer]
+          - button "Закрыть форму" [ref=f1e230] [cursor=pointer]
+        - generic [ref=f1e233]:
+          - textbox "Название привычки" [ref=f1e234]:
+            - /placeholder: Что хочется делать регулярно?
+            - text: Читать
+          - button "Диктовать название привычки" [ref=f1e235] [cursor=pointer]
+        - generic [ref=f1e297]:
+          - generic [ref=f1e298]: Для диктовки скачайте модель русского языка — 34 МиБ. Затем она работает без интернета.
+          - generic [ref=f1e299]:
+            - button "Скачать" [ref=f1e300] [cursor=pointer]
+            - button "Позже" [ref=f1e303] [cursor=pointer]
+        - generic [ref=f1e240]:
+          - generic [ref=f1e241]: Многоразовая привычка
+          - switch "Многоразовая привычка" [ref=f1e245] [cursor=pointer]
+        - generic [ref=f1e246]: Дни недели
+        - generic [ref=f1e248]:
+          - button "Пн" [ref=f1e249] [cursor=pointer]
+          - button "Вт" [ref=f1e251] [cursor=pointer]
+          - button "Ср" [ref=f1e253] [cursor=pointer]
+          - button "Чт" [ref=f1e255] [cursor=pointer]
+          - button "Пт" [ref=f1e257] [cursor=pointer]
+          - button "Сб" [ref=f1e259] [cursor=pointer]
+          - button "Вс" [ref=f1e261] [cursor=pointer]
+        - generic [ref=f1e263]:
+          - 'button "Сложность: Низкий" [ref=f1e264] [cursor=pointer]':
+            - 'generic "Уровень сложности: Низкий" [ref=f1e267]': Низкий
+          - 'button "Сложность: Средний" [ref=f1e273] [cursor=pointer]':
+            - 'generic "Уровень сложности: Средний" [ref=f1e276]': Средний
+          - 'button "Сложность: Высокий" [ref=f1e282] [cursor=pointer]':
+            - 'generic "Уровень сложности: Высокий" [ref=f1e285]': Высокий
+        - button "Добавить привычку" [ref=f1e293] [cursor=pointer]
