@@ -1,8 +1,10 @@
-import { chooseDate } from "../components/WeekCalendar";
-import { formatDate, localDate } from "../tasks/dates";
+import { DatePicker } from "../components/DatePicker";
+import { FormChip } from "../components/FormChip";
+import { AppIcon } from "../components/AppIcon";
+import { formatDate } from "../tasks/dates";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useRef, useState } from "react";
-import { Switch, Text, TextInput, View } from "react-native";
+import { Keyboard, Switch, Text, TextInput, View } from "react-native";
 import { BottomSheet } from "../components/BottomSheet";
 import { Button, ui } from "../components/ui";
 import { useGoals } from "../goals/GoalsProvider";
@@ -35,19 +37,17 @@ export function GoalFormScreen({
   const [title, setTitle] = useState(goal?.title ?? "");
   const [condition, setCondition] = useState(goal?.condition ?? "");
   const [reward, setReward] = useState(goal?.reward ?? "");
-  const [target, setTarget] = useState(String(goal?.target ?? 1));
-  const [progress, setProgress] = useState(String(goal?.progress ?? 0));
   const [price, setPrice] = useState(String(goal?.price || ""));
   const [deadline, setDeadline] = useState<string | null>(
     goal?.deadline ?? null,
   );
+  const [showDeadline, setShowDeadline] = useState(false);
   const [repeatable, setRepeatable] = useState(!!goal?.repeatable);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const locked = useRef(false);
   const disabled =
     busy || saving || loading || !!loadError || (id !== undefined && !goal);
-  const readOnly = !!goal?.purchasedAt && !goal?.repeatable;
   const number = (text: string) =>
     /^\d+$/.test(text.trim()) ? Number(text.trim()) : NaN;
   const perform = async (operation: () => Promise<void>) => {
@@ -75,8 +75,8 @@ export function GoalFormScreen({
       title,
       condition,
       reward,
-      target: type === "wish" ? 1 : number(target),
-      progress: type === "wish" ? 0 : number(progress),
+      target: type === "wish" ? 1 : (goal?.target ?? 1),
+      progress: type === "wish" ? 0 : (goal?.progress ?? 0),
       price: type === "wish" ? number(price) : 0,
     };
     void perform(() => (id === undefined ? create(input) : update(id, input)));
@@ -93,7 +93,7 @@ export function GoalFormScreen({
         accessibilityLabel={label}
         value={value}
         onChangeText={onChangeText}
-        editable={!disabled && !readOnly}
+        editable={!disabled}
         keyboardType={numeric ? "number-pad" : "default"}
         style={[ui.input, { color: colors.text, borderColor: colors.border }]}
       />
@@ -124,21 +124,7 @@ export function GoalFormScreen({
         </Text>
       )}
       {field("Название", title, setTitle)}
-      {type !== "wish" && (
-        <>
-          {field(
-            "Условие достижения или единица прогресса",
-            condition,
-            setCondition,
-          )}
-          <Text style={[ui.caption, { color: colors.secondary }]}>
-            Для цели с одной отметкой оставьте целевое значение 1. Достижение
-            подтверждаете вы.
-          </Text>
-          {field("Целевое значение", target, setTarget, true)}
-          {field("Текущий прогресс", progress, setProgress, true)}
-        </>
-      )}
+      {type !== "wish" && field("Условие достижения", condition, setCondition)}
       {type === "reward" && field("Награда за достижение", reward, setReward)}
       {type === "wish" && field("Цена в монетах", price, setPrice, true)}
       {type === "wish" && (
@@ -149,45 +135,58 @@ export function GoalFormScreen({
           <Switch
             accessibilityLabel="Многоразовая награда"
             value={repeatable}
-            disabled={disabled || readOnly}
+            disabled={disabled || !!goal?.purchasedAt}
             onValueChange={setRepeatable}
             trackColor={{ true: colors.accent }}
           />
         </View>
       )}
-      {!readOnly && (
-        <View style={{ gap: 4 }}>
-          <View style={ui.row}>
-            <Button
-              label={
-                deadline ? `Срок: ${formatDate(deadline)}` : "Указать срок"
-              }
-              disabled={disabled}
-              onPress={() => chooseDate(deadline ?? localDate(), setDeadline)}
-              tone="secondary"
-            />
-            {deadline && (
-              <Button
-                label="×"
-                accessibilityLabel="Убрать срок цели"
-                disabled={disabled}
-                onPress={() => setDeadline(null)}
-                tone="plain"
-              />
-            )}
-          </View>
-          {deadline && (
-            <Text style={[ui.caption, { color: colors.secondary }]}>
-              После указанного дня цель будет удалена. История монет сохранится.
+      <View style={{ gap: 4 }}>
+        <View style={ui.row}>
+          <FormChip
+            accessibilityLabel={
+              deadline
+                ? `Срок цели: ${formatDate(deadline)}. Изменить`
+                : "Указать срок цели"
+            }
+            expanded={showDeadline}
+            disabled={disabled}
+            onPress={() => {
+              Keyboard.dismiss();
+              setShowDeadline(!showDeadline);
+            }}
+          >
+            <AppIcon name="today" size={17} color={colors.accentText} />
+            <Text
+              style={{
+                color: colors.text,
+                fontSize: 13,
+                lineHeight: 19,
+                fontWeight: "500",
+                includeFontPadding: false,
+              }}
+            >
+              {deadline ? `Срок: ${formatDate(deadline)}` : "Указать срок"}
             </Text>
-          )}
+          </FormChip>
         </View>
-      )}
-      {readOnly && (
-        <Text style={[ui.caption, { color: colors.secondary }]}>
-          Награда куплена. Запись о покупке сохранена в истории монет.
-        </Text>
-      )}
+        {showDeadline && (
+          <DatePicker
+            value={deadline}
+            disabled={disabled}
+            clearLabel="Без срока"
+            onSelect={(value) => {
+              setDeadline(value);
+              setShowDeadline(false);
+            }}
+          />
+        )}
+        {deadline && (
+          <Text style={[ui.caption, { color: colors.secondary }]}>
+            После указанного дня цель будет удалена. История монет сохранится.
+          </Text>
+        )}
+      </View>
       {(error || loadError || (id !== undefined && !goal)) && (
         <Text
           accessibilityRole="alert"
@@ -196,14 +195,12 @@ export function GoalFormScreen({
           {error ?? loadError ?? "Цель недоступна."}
         </Text>
       )}
-      {!readOnly && (
-        <Button
-          label="Сохранить"
-          tone="primary"
-          disabled={disabled}
-          onPress={save}
-        />
-      )}
+      <Button
+        label="Сохранить"
+        tone="primary"
+        disabled={disabled}
+        onPress={save}
+      />
       {goal && (
         <Button
           label="Удалить цель"

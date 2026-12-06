@@ -33,6 +33,8 @@ export function TaskList({
       renderRow={(task, controls) => (
         <TaskRow
           task={task}
+          isFirst={controls.isFirst}
+          isLast={controls.isLast}
           today={today}
           onEdit={() => onEdit(task.id)}
           interactionDisabled={controls.disabled}

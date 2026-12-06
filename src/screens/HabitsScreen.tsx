@@ -3,7 +3,6 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { View } from "react-native";
 
-import { BalancePanel } from "../coins/BalancePanel";
 import { FloatingAddButton } from "../components/FloatingAddButton";
 import { ReorderableCollection } from "../components/ReorderableCollection";
 import { EmptyState, LoadState, Screen } from "../components/ui";
@@ -29,9 +28,6 @@ export function HabitsScreen() {
         onReorder={reorder}
         header={
           <View style={{ gap: 16 }}>
-            <BalancePanel
-              onHistory={() => navigation.navigate("CoinHistory")}
-            />
             <LoadState
               loading={loading}
               error={error}
@@ -54,7 +50,8 @@ export function HabitsScreen() {
             habit={habit}
             date={today}
             today={today}
-            showStats
+            isFirst={controls.isFirst}
+            isLast={controls.isLast}
             interactionDisabled={controls.disabled}
             canMoveUp={controls.canMoveUp}
             canMoveDown={controls.canMoveDown}

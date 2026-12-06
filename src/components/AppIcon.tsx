@@ -2,16 +2,20 @@
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 export type AppIconName =
+  | "menu"
+  | "search"
   | "today"
   | "habits"
   | "goals"
   | "profile"
   | "tasks"
   | "add"
+  | "minus"
   | "expand"
   | "collapse"
   | "close"
   | "coins"
+  | "gift"
   | "settings"
   | "bell"
   | "streak";
@@ -70,10 +74,24 @@ export function AppIcon({
           <Path d="m6 11 1 1 2-2m2 1h4m-9 6 1 1 2-2m2 1h4" />
         </>
       )}
+      {name === "menu" && <Path d="M4 6h16M4 12h16M4 18h16" />}
+      {name === "search" && (
+        <>
+          <Circle cx={10.5} cy={10.5} r={6.5} />
+          <Path d="m16 16 5 5" />
+        </>
+      )}
       {name === "add" && <Path d="M12 5v14M5 12h14" />}
+      {name === "minus" && <Path d="M5 12h14" />}
       {name === "expand" && <Path d="m6 9 6 6 6-6" />}
       {name === "collapse" && <Path d="m6 15 6-6 6 6" />}
       {name === "close" && <Path d="m7 7 10 10M17 7 7 17" />}
+      {name === "gift" && (
+        <>
+          <Rect x={3} y={8} width={18} height={4} rx={1} />
+          <Path d="M5 12v9h14v-9M12 8v13M12 8H8a3 3 0 1 1 3-3l1 3Zm0 0h4a3 3 0 1 0-3-3l-1 3Z" />
+        </>
+      )}
       {name === "coins" && (
         <>
           <Circle cx={10} cy={10} r={7} />

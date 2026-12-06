@@ -1,3 +1,5 @@
+import { bottomTabsMetadataKey, validateBottomTabs } from "../navigation/items";
+import { validateChecklist } from "../tasks/model";
 import { SCHEMA_VERSION } from "../database/migrations";
 import { parseDate } from "../tasks/dates";
 export const BACKUP_VERSION = 1;
@@ -9,6 +11,7 @@ export const tableColumns = {
     "id",
     "title",
     "description",
+    "checklist",
     "scheduled_date",
     "priority",
     "completed_at",
@@ -166,6 +169,14 @@ export function validateBackupData(
           (typeof cell !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(cell))
         )
           invalid();
+        if (column === "checklist") {
+          try {
+            if (typeof cell !== "string") invalid();
+            validateChecklist(JSON.parse(cell));
+          } catch {
+            invalid();
+          }
+        }
         if (column === "weekdays") {
           let days: unknown;
           try {
@@ -185,6 +196,15 @@ export function validateBackupData(
     }
   }
   const data = value as BackupData;
+  for (const row of data.app_metadata) {
+    if (row.key === bottomTabsMetadataKey) {
+      try {
+        validateBottomTabs(JSON.parse(String(row.value)));
+      } catch {
+        invalid();
+      }
+    }
+  }
   if (data.app_settings.length !== 1 || data.app_settings[0].id !== 1)
     invalid();
   if (
@@ -240,6 +260,15 @@ export function validateBackupData(
         operation.source_key !== operation.operation_key
       )
         invalid();
+    } else if (operation.kind === "refund") {
+      if (
+        operation.source_type !== "spend" ||
+        operation.source_id === null ||
+        typeof operation.reverses_id !== "number" ||
+        operation.operation_key !== `refund:${operation.reverses_id}` ||
+        operation.source_date !== null
+      )
+        invalid();
     } else if (operation.kind === "spend") {
       if (
         operation.source_type !== "spend" ||
@@ -280,8 +309,10 @@ export function validateBackupData(
       invalid();
   for (const goal of data.goals)
     if (goal.type === "goal" && goal.deleted_at === null) invalid();
-  for (const task of data.tasks)
+  for (const task of data.tasks) {
     if (task.reminder_time !== null && task.scheduled_date === null) invalid();
+    if (typeof task.checklist !== "string") invalid();
+  }
 }
 function checkSize(text: string): void {
   let bytes = 0;
@@ -330,7 +361,7 @@ export async function decodeBackup(
   if (payload.app !== "ritmo") invalid();
   if (
     payload.version !== BACKUP_VERSION ||
-    ![9, 10, 11, SCHEMA_VERSION].includes(Number(payload.schemaVersion))
+    ![9, 10, 11, 12, 13, SCHEMA_VERSION].includes(Number(payload.schemaVersion))
   )
     throw new Error(
       "Версия резервной копии не поддерживается. Используйте ту же версию Ritmo.",
@@ -392,8 +423,17 @@ export async function decodeBackup(
       return { ...row, count: row.count ?? row.completed };
     });
     data.habit_mark_requests ??= [];
+    payload.schemaVersion = 12;
+  }
+  if (payload.schemaVersion === 12 && record(payload.data)) {
+    if (!Array.isArray(payload.data.tasks)) invalid();
+    payload.data.tasks = payload.data.tasks.map((row: unknown) => {
+      if (!record(row)) invalid();
+      return { ...row, checklist: row.checklist ?? "[]" };
+    });
     payload.schemaVersion = SCHEMA_VERSION;
   }
+  if (payload.schemaVersion === 13) payload.schemaVersion = SCHEMA_VERSION;
   validateBackupData(payload.data);
   return payload as BackupPayload;
 }

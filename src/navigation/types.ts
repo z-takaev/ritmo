@@ -1,8 +1,10 @@
+import type { NavigatorScreenParams } from "@react-navigation/native";
+import type { RootTabs } from "./items";
+
 export type RootStackParams = {
-  Main: undefined;
+  Main: NavigatorScreenParams<RootTabs> | undefined;
   Settings: undefined;
   GoalForm: { goalId?: number } | undefined;
-  AllTasks: undefined;
   CoinHistory: undefined;
   CoinSettings: undefined;
   HabitForm: { habitId?: number } | undefined;

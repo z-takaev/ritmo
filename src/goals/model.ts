@@ -21,6 +21,7 @@ export type Goal = GoalInput & {
   sortOrder?: number;
   id: number;
   purchaseCount: number;
+  purchaseOperationId?: number | null;
   purchasedAt: string | null;
 };
 export function isAchieved(goal: GoalInput): boolean {

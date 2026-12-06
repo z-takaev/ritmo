@@ -227,6 +227,49 @@ export const migrations: readonly Migration[] = [
         created_at TEXT NOT NULL
       );`,
   },
+  {
+    version: 13,
+    sql: `ALTER TABLE tasks ADD COLUMN checklist TEXT NOT NULL DEFAULT '[]'
+      CHECK (json_valid(checklist) AND json_type(checklist) = 'array');`,
+  },
+  {
+    version: 14,
+    sql: `PRAGMA defer_foreign_keys = ON;
+    CREATE TABLE saved_goal_purchases AS SELECT * FROM goal_purchases;
+    DROP TABLE goal_purchases;
+    CREATE TABLE coin_operations_new (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      operation_key TEXT NOT NULL UNIQUE,
+      source_key TEXT NOT NULL,
+      source_type TEXT NOT NULL CHECK (source_type IN ('task', 'habit', 'spend', 'adjustment')),
+      source_id INTEGER,
+      source_date TEXT,
+      cycle INTEGER NOT NULL,
+      kind TEXT NOT NULL CHECK (kind IN ('earn', 'reversal', 'spend', 'adjustment', 'refund')),
+      amount INTEGER NOT NULL CHECK (typeof(amount) = 'integer'),
+      label TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      reverses_id INTEGER UNIQUE REFERENCES coin_operations_new(id),
+      UNIQUE (source_key, cycle, kind),
+      CHECK ((kind = 'earn' AND amount >= 0 AND reverses_id IS NULL)
+        OR (kind = 'reversal' AND amount <= 0 AND reverses_id IS NOT NULL)
+        OR (kind = 'spend' AND amount < 0 AND reverses_id IS NULL)
+        OR (kind = 'refund' AND source_type = 'spend' AND amount > 0 AND reverses_id IS NOT NULL)
+        OR (kind = 'adjustment' AND source_type = 'adjustment' AND source_id IS NULL AND source_date IS NULL AND reverses_id IS NULL))
+    );
+    INSERT INTO coin_operations_new SELECT * FROM coin_operations;
+    UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'coin_operations'), 0)) WHERE name = 'coin_operations_new';
+    DROP TABLE coin_operations;
+    ALTER TABLE coin_operations_new RENAME TO coin_operations;
+    CREATE INDEX coin_source ON coin_operations(source_key, id);
+    CREATE TABLE goal_purchases (
+      goal_id INTEGER NOT NULL REFERENCES goals(id),
+      operation_id INTEGER PRIMARY KEY REFERENCES coin_operations(id)
+    );
+    INSERT INTO goal_purchases SELECT * FROM saved_goal_purchases;
+    DROP TABLE saved_goal_purchases;
+    CREATE INDEX goal_purchase_goal ON goal_purchases(goal_id);`,
+  },
 ];
 
 export const SCHEMA_VERSION = migrations.at(-1)?.version ?? 0;

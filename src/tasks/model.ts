@@ -6,7 +6,33 @@ export const difficultyLabels: Record<Difficulty, string> = {
   medium: "Средний",
   high: "Высокий",
 };
+export type ChecklistItem = { id: string; title: string; completed: boolean };
+
+export function validateChecklist(value: unknown): ChecklistItem[] {
+  if (!Array.isArray(value)) throw new Error("Некорректный чеклист.");
+  const ids = new Set<string>();
+  return value.map((item: unknown) => {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      !("id" in item) ||
+      !("title" in item) ||
+      !("completed" in item) ||
+      typeof item.id !== "string" ||
+      !item.id.trim() ||
+      ids.has(item.id) ||
+      typeof item.title !== "string" ||
+      !item.title.trim() ||
+      typeof item.completed !== "boolean"
+    )
+      throw new Error("Некорректный пункт чеклиста.");
+    ids.add(item.id);
+    return { id: item.id, title: item.title.trim(), completed: item.completed };
+  });
+}
+
 export type TaskInput = {
+  checklist?: ChecklistItem[];
   title: string;
   description: string;
   scheduledDate: string | null;
@@ -41,6 +67,9 @@ export function createTaskDraft(
   return {
     title: task?.title ?? "",
     description: task?.description ?? "",
+    ...(task?.checklist === undefined
+      ? {}
+      : { checklist: task.checklist.map((item) => ({ ...item })) }),
     scheduledDate: task ? task.scheduledDate : today,
     difficulty: task?.difficulty ?? "medium",
   };
@@ -67,7 +96,15 @@ export function validateTask(
       input.scheduledDate === null)
   )
     throw new Error("Для напоминания укажите дату и время в формате ЧЧ:ММ.");
-  return { ...input, title, description: input.description.trim(), difficulty };
+  return {
+    ...input,
+    title,
+    description: input.description.trim(),
+    difficulty,
+    ...(input.checklist === undefined
+      ? {}
+      : { checklist: validateChecklist(input.checklist) }),
+  };
 }
 
 export function filterTasks(

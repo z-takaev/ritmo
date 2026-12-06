@@ -145,7 +145,8 @@ test("Плохие связи и противоречивые покупки о�
         data.goal_purchases = [];
       },
       (data: BackupData) => {
-        data.goals[0].price = 1;
+        data.coin_operations.find((row) => row.kind === "spend")!.source_id =
+          999;
       },
       (data: BackupData) => {
         data.habit_schedules = [];

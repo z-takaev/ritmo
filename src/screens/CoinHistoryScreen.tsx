@@ -12,6 +12,7 @@ const labels = {
   earn: "Начисление",
   reversal: "Отмена выполнения",
   spend: "Покупка",
+  refund: "Отмена покупки",
 };
 export function CoinHistoryScreen({
   navigation,

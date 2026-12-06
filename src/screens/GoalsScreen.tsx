@@ -5,7 +5,6 @@ import { GoalCard } from "../goals/GoalCard";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Alert, View } from "react-native";
-import { BalancePanel } from "../coins/BalancePanel";
 import { useCoins } from "../coins/CoinsProvider";
 import { FloatingAddButton } from "../components/FloatingAddButton";
 import { EmptyState, LoadState, Screen } from "../components/ui";
@@ -23,6 +22,7 @@ export function GoalsScreen() {
     error,
     reload,
     purchase,
+    cancelPurchase,
     setProgress,
     reorder,
   } = useGoals();
@@ -39,6 +39,18 @@ export function GoalsScreen() {
     }
   };
   const buy = (goal: Goal) => {
+    if (goal.purchasedAt && !goal.repeatable) {
+      const operationId = goal.purchaseOperationId;
+      if (operationId == null) {
+        Alert.alert(
+          "Не удалось отменить покупку",
+          "Обновите список и повторите попытку.",
+        );
+        return;
+      }
+      void run(() => cancelPurchase(goal.id, operationId));
+      return;
+    }
     const requestKey = randomUUID();
     Alert.alert(
       "Купить награду?",
@@ -68,9 +80,6 @@ export function GoalsScreen() {
         onReorder={reorder}
         header={
           <View style={{ gap: 16 }}>
-            <BalancePanel
-              onHistory={() => navigation.navigate("CoinHistory")}
-            />
             <LoadState
               loading={loading}
               error={error}
@@ -98,8 +107,8 @@ export function GoalsScreen() {
             }
             onOpen={() => navigation.navigate("GoalForm", { goalId: goal.id })}
             onBuy={() => buy(goal)}
-            onProgress={(progress) =>
-              void run(() => setProgress(goal.id, progress))
+            onCompleted={(completed) =>
+              void run(() => setProgress(goal.id, completed ? goal.target : 0))
             }
           />
         )}

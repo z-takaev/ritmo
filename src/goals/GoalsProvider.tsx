@@ -29,6 +29,7 @@ type GoalsContextValue = {
   update: (id: number, input: GoalInput) => Promise<void>;
   setProgress: (id: number, progress: number) => Promise<void>;
   purchase: (id: number, price: number, requestKey: string) => Promise<void>;
+  cancelPurchase: (id: number, operationId: number) => Promise<void>;
   reorder: (ids: readonly number[]) => Promise<void>;
   remove: (id: number) => Promise<void>;
 };
@@ -115,6 +116,10 @@ export function GoalsProvider({ children }: PropsWithChildren) {
       purchase: (id, price, requestKey) =>
         mutate(async () => {
           await repository.purchase(id, price, requestKey);
+        }, "all"),
+      cancelPurchase: (id, operationId) =>
+        mutate(async () => {
+          await repository.cancelPurchase(id, operationId);
         }, "all"),
       reorder: (ids) => mutate(() => repository.reorder(ids)),
       remove: async (id) => {

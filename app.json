@@ -2,7 +2,7 @@
   "expo": {
     "name": "Ritmo",
     "slug": "ritmo",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "orientation": "portrait",
     "icon": "./assets/ritmo-icon.png",
     "userInterfaceStyle": "automatic",
@@ -13,7 +13,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.ritmo.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "softwareKeyboardLayoutMode": "resize"
     },
     "platforms": [

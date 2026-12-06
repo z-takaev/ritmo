@@ -4,10 +4,28 @@ import { test } from "node:test";
 import {
   addDays,
   localDate,
+  monthDates,
   parseDate,
   shiftCalendarBlock,
   weekDates,
 } from "../src/tasks/dates";
+
+test("Месячный календарь показывает полные недели и все даты коротких, длинных и високосных месяцев", () => {
+  const february = monthDates("2027-02-15");
+  assert.equal(february.length, 4);
+  assert.equal(february[0][0], "2027-02-01");
+  assert.equal(february[3][6], "2027-02-28");
+  const leap = monthDates("2028-02-29").flat();
+  assert.ok(leap.includes("2028-02-29"));
+  assert.equal(leap.length, 35);
+  const august = monthDates("2026-08-31");
+  assert.equal(august.length, 6);
+  assert.equal(august[0][0], "2026-07-27");
+  assert.equal(august[5][6], "2026-09-06");
+  const december = monthDates("2026-12-31").flat();
+  assert.equal(december[0], "2026-11-30");
+  assert.equal(december.at(-1), "2027-01-03");
+});
 
 test("Перелистывание выбирает первый день следующего или предыдущего блока из семи дней", () => {
   assert.equal(shiftCalendarBlock("2026-11-29", 1), "2026-11-30");

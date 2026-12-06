@@ -15,6 +15,31 @@ export function ActivityChart({
   const weekly = days.length === 7;
   return (
     <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
+        {(
+          [
+            ["Задачи", colors.accent],
+            ["Привычки", colors.secondary],
+          ] as const
+        ).map(([label, color]) => (
+          <View
+            key={label}
+            style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+          >
+            <View
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: 2,
+                backgroundColor: color,
+              }}
+            />
+            <Text style={[ui.caption, { color: colors.secondary }]}>
+              {label}
+            </Text>
+          </View>
+        ))}
+      </View>
       <View
         style={{
           flexDirection: "row",
@@ -39,12 +64,27 @@ export function ActivityChart({
             <View
               style={{
                 height: Math.max(2, ((day.tasks + day.habits) / maximum) * 96),
-                backgroundColor:
-                  day.date > today ? colors.border : colors.accent,
+                backgroundColor: colors.border,
                 borderRadius: 3,
                 opacity: day.tasks + day.habits ? 1 : 0.25,
+                overflow: "hidden",
+                justifyContent: "flex-end",
               }}
-            />
+            >
+              {!!day.habits && (
+                <View
+                  style={{
+                    flex: day.habits,
+                    backgroundColor: colors.secondary,
+                  }}
+                />
+              )}
+              {!!day.tasks && (
+                <View
+                  style={{ flex: day.tasks, backgroundColor: colors.accent }}
+                />
+              )}
+            </View>
           </View>
         ))}
       </View>

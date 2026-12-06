@@ -1,18 +1,15 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AppIcon } from "../components/AppIcon";
 import { useTheme } from "../theme/ThemeProvider";
+import { useAnimatedBalance } from "./useAnimatedBalance";
 import { useCoins } from "./CoinsProvider";
 
 export function BalancePanel({ onHistory }: { onHistory: () => void }) {
   const { colors } = useTheme();
   const { balance, loading, error } = useCoins();
+  const displayedBalance = useAnimatedBalance(balance, !loading && !error);
   return (
-    <View
-      style={[
-        styles.panel,
-        { borderColor: colors.border, backgroundColor: colors.surface },
-      ]}
-    >
+    <View style={styles.panel}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
@@ -23,19 +20,27 @@ export function BalancePanel({ onHistory }: { onHistory: () => void }) {
         onPress={onHistory}
         style={styles.balance}
       >
-        <View style={styles.coinIcon}>
-          <AppIcon name="coins" color={colors.coin} size={18} />
-        </View>
-        <View style={styles.amount}>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.75}
-            style={[styles.value, { color: colors.text }]}
-          >
-            {loading || error ? "—" : balance.toLocaleString("ru-RU")}
-          </Text>
-          <Text style={[styles.label, { color: colors.secondary }]}>монет</Text>
+        <View
+          style={[
+            styles.surface,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <View style={styles.coinIcon}>
+            <AppIcon name="coins" color={colors.coin} size={18} />
+          </View>
+          <View style={styles.amount}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+              style={[styles.value, { color: colors.text }]}
+            >
+              {loading || error
+                ? "—"
+                : displayedBalance.toLocaleString("ru-RU")}
+            </Text>
+          </View>
         </View>
       </Pressable>
     </View>
@@ -44,10 +49,9 @@ export function BalancePanel({ onHistory }: { onHistory: () => void }) {
 const styles = StyleSheet.create({
   panel: {
     flexDirection: "row",
-    borderWidth: 1,
-    borderRadius: 12,
-    alignSelf: "flex-start",
+    alignSelf: "center",
     maxWidth: "100%",
+    flexShrink: 1,
     alignItems: "center",
   },
   balance: {
@@ -56,13 +60,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  surface: {
+    minHeight: 38,
+    flexShrink: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     paddingHorizontal: 12,
-    paddingVertical: 0,
+    paddingVertical: 6,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
   },
   coinIcon: {
     flexShrink: 0,
-    width: 24,
-    height: 24,
+    width: 18,
+    height: 18,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -79,11 +92,6 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     includeFontPadding: false,
     fontWeight: "600",
-  },
-  label: {
-    flexShrink: 0,
-    fontSize: 13,
-    lineHeight: 24,
-    includeFontPadding: false,
+    fontVariant: ["tabular-nums"],
   },
 });

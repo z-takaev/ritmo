@@ -1,11 +1,12 @@
 import { localDate } from "../tasks/dates";
-import { spend } from "../coins/ledger";
+import { refundSpend, spend } from "../coins/ledger";
 import { inTransaction } from "../database/transaction";
 import type { TaskConnection, TaskDatabase } from "../tasks/repository";
 import { type Goal, type GoalInput, validateGoal } from "./model";
 
-const columns =
-  "id, type, title, condition, reward, target, progress, price, purchased_at AS purchasedAt, (SELECT COUNT(*) FROM goal_purchases WHERE goal_id = goals.id) AS purchaseCount";
+const activePurchase =
+  "SELECT operation_id FROM goal_purchases p WHERE p.goal_id = goals.id AND NOT EXISTS (SELECT 1 FROM coin_operations r WHERE r.reverses_id = p.operation_id)";
+const columns = `id, type, title, condition, reward, target, progress, price, purchased_at AS purchasedAt, (SELECT COUNT(*) FROM (${activePurchase})) AS purchaseCount, (${activePurchase} ORDER BY operation_id DESC LIMIT 1) AS purchaseOperationId`;
 // Старые схемы также читаются при проверке последовательного обновления базы.
 async function repeatableColumn(connection: TaskConnection): Promise<string> {
   const columns = await connection.getAllAsync<{ name: string }>(
@@ -79,8 +80,10 @@ export class GoalRepository {
     const goal = validateGoal(input);
     await inTransaction(this.database, async (connection) => {
       const current = await find(connection, id);
-      if (current.purchasedAt && !current.repeatable)
-        throw new Error("Купленную награду нельзя изменять.");
+      if (current.purchasedAt && !!goal.repeatable !== !!current.repeatable)
+        throw new Error(
+          "Сначала отмените покупку, чтобы изменить повторяемость.",
+        );
       if (goal.type !== current.type)
         throw new Error("Тип существующей цели нельзя изменить.");
       const hasRepeatable =
@@ -128,7 +131,7 @@ export class GoalRepository {
         throw new Error("Не указан идентификатор покупки.");
       if (goal.price !== expectedPrice)
         throw new Error("Цена изменилась. Откройте покупку заново.");
-      const requestKey = goal.repeatable
+      const requestKey = purchaseKey?.trim()
         ? `goal:${id}:${purchaseKey}`
         : `goal:${id}`;
       const key = `spend:${requestKey}`;
@@ -144,6 +147,26 @@ export class GoalRepository {
         "UPDATE goals SET purchased_at = ?, updated_at = ? WHERE id = ?",
         now,
         now,
+        id,
+      );
+      return true;
+    });
+  }
+  async cancelPurchase(id: number, operationId: number): Promise<boolean> {
+    return inTransaction(this.database, async (connection) => {
+      const goal = await find(connection, id);
+      if (goal.type !== "wish" || goal.repeatable)
+        throw new Error("Отмена доступна только для разовой награды.");
+      const [purchase] = await connection.getAllAsync<{ operationId: number }>(
+        "SELECT operation_id AS operationId FROM goal_purchases WHERE goal_id = ? AND operation_id = ?",
+        id,
+        operationId,
+      );
+      if (!purchase) throw new Error("Покупка не найдена. Обновите список.");
+      if (!(await refundSpend(connection, operationId))) return false;
+      await connection.runAsync(
+        "UPDATE goals SET purchased_at = NULL, updated_at = ? WHERE id = ?",
+        new Date().toISOString(),
         id,
       );
       return true;

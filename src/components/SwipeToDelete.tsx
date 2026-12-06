@@ -20,11 +20,15 @@ export function SwipeToDelete({
   disabled,
   onDelete,
   backgroundColor,
+  isFirst = false,
+  isLast = false,
 }: PropsWithChildren<{
   label: string;
   disabled: boolean;
   onDelete: () => void;
   backgroundColor?: string;
+  isFirst?: boolean;
+  isLast?: boolean;
 }>) {
   const { colors } = useTheme();
   const dragging = useDragInteraction();
@@ -78,7 +82,18 @@ export function SwipeToDelete({
   }));
   return (
     <GestureDetector gesture={gesture}>
-      <View style={styles.container}>
+      <View
+        style={[
+          styles.container,
+          {
+            marginBottom: 4,
+            borderTopLeftRadius: isFirst ? 14 : 0,
+            borderTopRightRadius: isFirst ? 14 : 0,
+            borderBottomLeftRadius: isLast ? 14 : 0,
+            borderBottomRightRadius: isLast ? 14 : 0,
+          },
+        ]}
+      >
         <Animated.View
           style={[styles.actions, actionsStyle]}
           pointerEvents={open && !gestureDisabled ? "auto" : "none"}

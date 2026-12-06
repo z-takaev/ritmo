@@ -19,6 +19,8 @@ export function TaskRow({
   today,
   onEdit,
   interactionDisabled = false,
+  isFirst = true,
+  isLast = true,
   onMove,
   canMoveUp = false,
   canMoveDown = false,
@@ -27,6 +29,8 @@ export function TaskRow({
   today: string;
   onEdit: () => void;
   interactionDisabled?: boolean;
+  isFirst?: boolean;
+  isLast?: boolean;
   onMove?: (direction: -1 | 1) => void;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
@@ -47,6 +51,8 @@ export function TaskRow({
   );
   return (
     <SwipeToDelete
+      isFirst={isFirst}
+      isLast={isLast}
       label={task.title}
       disabled={busy || interactionDisabled}
       onDelete={() =>
@@ -76,7 +82,7 @@ export function TaskRow({
           ]}
         >
           <Ionicons
-            name={completed ? "checkbox" : "square-outline"}
+            name={completed ? "checkmark-circle" : "ellipse-outline"}
             size={23}
             color={completed ? colors.accent : colors.secondary}
             accessible={false}
@@ -99,19 +105,28 @@ export function TaskRow({
             { opacity: pressed ? 0.7 : 1 },
           ]}
         >
-          <Text
-            style={[
-              ui.body,
-              styles.title,
-              {
-                color: completed ? colors.secondary : colors.text,
-                textDecorationLine: completed ? "line-through" : "none",
-              },
-            ]}
-          >
-            {task.title}
-          </Text>
+          <View style={styles.titleRow}>
+            <Text
+              style={[
+                ui.body,
+                styles.title,
+                {
+                  color: completed ? colors.secondary : colors.text,
+                  textDecorationLine: completed ? "line-through" : "none",
+                },
+              ]}
+            >
+              {task.title}
+            </Text>
+            <DifficultyBadge difficulty={task.difficulty} showLabel={false} />
+          </View>
           <View style={styles.metadata}>
+            {!!task.checklist?.length && (
+              <Text style={[styles.metadataText, { color: colors.secondary }]}>
+                ✓ {task.checklist.filter((item) => item.completed).length}/
+                {task.checklist.length}
+              </Text>
+            )}
             <Text
               style={[
                 ui.caption,
@@ -137,7 +152,6 @@ export function TaskRow({
                 </Text>
               </View>
             )}
-            <DifficultyBadge difficulty={task.difficulty} showLabel={false} />
           </View>
         </Pressable>
       </View>
@@ -148,10 +162,9 @@ export function TaskRow({
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
-    borderBottomWidth: StyleSheet.hairlineWidth,
     paddingVertical: spacing.xs,
     paddingRight: spacing.sm,
-    alignItems: "flex-start",
+    alignItems: "center",
   },
   checkbox: {
     minWidth: 48,
@@ -166,7 +179,8 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     gap: spacing.xs,
   },
-  title: { fontWeight: "500" },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  title: { flex: 1, minWidth: 0, fontWeight: "500" },
   metadata: {
     flexDirection: "row",
     flexWrap: "wrap",

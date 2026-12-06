@@ -1,5 +1,6 @@
 import { FloatingAddButton } from "../components/FloatingAddButton";
-import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 
@@ -10,9 +11,9 @@ import { TaskList } from "../tasks/TaskList";
 import { useTasks } from "../tasks/TasksProvider";
 import { useToday } from "../tasks/useToday";
 
-export function AllTasksScreen({
-  navigation,
-}: NativeStackScreenProps<RootStackParams, "AllTasks">) {
+export function AllTasksScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const [filter, setFilter] = useState<TaskFilter>("all");
   const { tasks, loading, error, busy, reload } = useTasks();
   const today = useToday();
@@ -21,7 +22,7 @@ export function AllTasksScreen({
     [tasks, filter, today],
   );
   return (
-    <Screen bottom>
+    <Screen top={false}>
       <TaskList
         key={filter}
         tasks={loading || error ? [] : filtered}

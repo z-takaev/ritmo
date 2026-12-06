@@ -31,11 +31,12 @@ async function checkConsistency(connection: TaskConnection): Promise<void> {
     throw new Error("Нарушена целостность базы.");
   const broken =
     await connection.getAllAsync(`SELECT id FROM habits WHERE NOT EXISTS (SELECT 1 FROM habit_schedules WHERE habit_id = habits.id)
-    UNION ALL SELECT id FROM goals WHERE (purchased_at IS NOT NULL) != EXISTS (SELECT 1 FROM goal_purchases WHERE goal_id = goals.id)
+    UNION ALL SELECT id FROM goals WHERE (purchased_at IS NOT NULL) != EXISTS (SELECT 1 FROM goal_purchases p WHERE p.goal_id = goals.id AND NOT EXISTS (SELECT 1 FROM coin_operations r WHERE r.reverses_id = p.operation_id))
+    UNION ALL SELECT g.id FROM goals g WHERE g.repeatable = 0 AND (SELECT COUNT(*) FROM goal_purchases p WHERE p.goal_id = g.id AND NOT EXISTS (SELECT 1 FROM coin_operations r WHERE r.reverses_id = p.operation_id)) > 1
     UNION ALL SELECT p.goal_id FROM goal_purchases p JOIN goals g ON g.id = p.goal_id JOIN coin_operations c ON c.id = p.operation_id
-      WHERE g.type != 'wish' OR c.kind != 'spend' OR c.source_id IS NOT g.id OR (c.operation_key != 'spend:goal:' || g.id AND substr(c.operation_key, 1, length('spend:goal:' || g.id || ':')) != 'spend:goal:' || g.id || ':') OR (c.operation_key = 'spend:goal:' || g.id AND (c.amount != -g.price OR c.label != g.title))
+      WHERE g.type != 'wish' OR c.kind != 'spend' OR c.source_id IS NOT g.id OR (c.operation_key != 'spend:goal:' || g.id AND substr(c.operation_key, 1, length('spend:goal:' || g.id || ':')) != 'spend:goal:' || g.id || ':')
     UNION ALL SELECT c.id FROM coin_operations c JOIN coin_operations original ON original.id = c.reverses_id
-      WHERE original.kind != 'earn' OR c.amount != -original.amount OR c.source_key != original.source_key OR c.source_type != original.source_type OR c.source_id IS NOT original.source_id OR c.source_date IS NOT original.source_date OR c.label != original.label OR c.cycle != original.cycle
+      WHERE NOT ((c.kind = 'reversal' AND original.kind = 'earn') OR (c.kind = 'refund' AND original.kind = 'spend')) OR c.amount != -original.amount OR c.source_key != original.source_key OR c.source_type != original.source_type OR c.source_id IS NOT original.source_id OR c.source_date IS NOT original.source_date OR c.label != original.label OR c.cycle != original.cycle OR (c.kind = 'refund' AND NOT EXISTS (SELECT 1 FROM goal_purchases p WHERE p.operation_id = original.id AND p.goal_id = original.source_id))
     UNION ALL SELECT MIN(c.id) FROM coin_operations c WHERE c.kind = 'earn' AND NOT EXISTS (SELECT 1 FROM coin_operations r WHERE r.reverses_id = c.id)
       GROUP BY c.source_key HAVING COUNT(*) > MAX(1, COALESCE((SELECT m.count FROM habit_marks m WHERE c.source_type = 'habit' AND m.habit_id = c.source_id AND m.date = c.source_date), 0))`);
   if (broken.length)

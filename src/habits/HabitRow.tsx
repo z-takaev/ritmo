@@ -25,8 +25,9 @@ export function HabitRow({
   date,
   today,
   onOpen,
-  showStats = false,
   interactionDisabled = false,
+  isFirst = true,
+  isLast = true,
   canMoveUp,
   canMoveDown,
   onMove,
@@ -35,8 +36,9 @@ export function HabitRow({
   date: string;
   today: string;
   onOpen?: () => void;
-  showStats?: boolean;
   interactionDisabled?: boolean;
+  isFirst?: boolean;
+  isLast?: boolean;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
   onMove?: (direction: -1 | 1) => void;
@@ -46,6 +48,10 @@ export function HabitRow({
   const { busy, setCompleted, setCount, remove } = useHabits();
   const count = completionCount(habit, date);
   const done = isCompleted(habit, date);
+  const streak = useMemo(
+    () => habitStats(habit, today).current,
+    [habit, today],
+  );
   const planned = isScheduled(habit, date);
   const disabled = busy || interactionDisabled || date > today || !planned;
   const changeCount = (delta: -1 | 1) => {
@@ -58,12 +64,10 @@ export function HabitRow({
         ),
     );
   };
-  const stats = useMemo(
-    () => (showStats ? habitStats(habit, today) : null),
-    [habit, today, showStats],
-  );
   return (
     <SwipeToDelete
+      isFirst={isFirst}
+      isLast={isLast}
       label={habit.title}
       disabled={busy || interactionDisabled}
       onDelete={() =>
@@ -79,9 +83,46 @@ export function HabitRow({
           { backgroundColor: colors.surface, borderColor: colors.border },
         ]}
       >
-        {habit.repeatable ? (
-          <View style={styles.leadingSpace} accessible={false} />
-        ) : (
+        <Pressable
+          {...dragActivation}
+          accessibilityRole={onOpen ? "button" : undefined}
+          accessibilityLabel={`${onOpen ? "Открыть привычку: " : ""}${habit.title}. Сложность: ${difficultyLabels[habit.difficulty]}. Серия: ${streak} дней`}
+          disabled={!onOpen || busy || interactionDisabled}
+          {...reorderAccessibility({
+            canMoveUp,
+            canMoveDown,
+            onMove,
+            disabled: busy || interactionDisabled,
+          })}
+          onPress={onOpen}
+          style={styles.details}
+        >
+          <View style={styles.titleRow}>
+            <DifficultyBadge difficulty={habit.difficulty} showLabel={false} />
+            <Text
+              style={[
+                ui.body,
+                { flex: 1, minWidth: 0, color: colors.text, fontWeight: "500" },
+              ]}
+            >
+              {habit.title}
+            </Text>
+            <Text
+              numberOfLines={1}
+              accessibilityLabel={`Серия: ${streak} дней`}
+              style={[ui.caption, styles.streak, { color: colors.secondary }]}
+            >
+              x{streak}
+            </Text>
+          </View>
+          {!planned && (
+            <Text style={[ui.caption, { color: colors.secondary }]}>
+              Не запланирована
+            </Text>
+          )}
+        </Pressable>
+
+        {!habit.repeatable && (
           <Pressable
             {...dragActivation}
             accessibilityRole="checkbox"
@@ -99,7 +140,7 @@ export function HabitRow({
             }
           >
             <Ionicons
-              name={done ? "checkbox" : "square-outline"}
+              name={done ? "checkmark-circle" : "ellipse-outline"}
               size={23}
               color={
                 disabled && !done
@@ -112,48 +153,6 @@ export function HabitRow({
             />
           </Pressable>
         )}
-        <Pressable
-          {...dragActivation}
-          accessibilityRole={onOpen ? "button" : undefined}
-          accessibilityLabel={`${onOpen ? "Открыть привычку: " : ""}${habit.title}. Сложность: ${difficultyLabels[habit.difficulty]}${stats ? `. Выполнений подряд: ${stats.current}` : ""}`}
-          disabled={!onOpen || busy || interactionDisabled}
-          {...reorderAccessibility({
-            canMoveUp,
-            canMoveDown,
-            onMove,
-            disabled: busy || interactionDisabled,
-          })}
-          onPress={onOpen}
-          style={styles.details}
-        >
-          <Text style={[ui.body, { color: colors.text, fontWeight: "500" }]}>
-            {habit.title}
-          </Text>
-          <View style={ui.row}>
-            <DifficultyBadge difficulty={habit.difficulty} showLabel={false} />
-            {stats && (
-              <View
-                accessible
-                accessibilityLabel={`Выполнений подряд: ${stats.current}`}
-                style={styles.streak}
-              >
-                <AppIcon
-                  name="streak"
-                  size={16}
-                  color={colors.difficultyMedium}
-                />
-                <Text style={[styles.streakText, { color: colors.secondary }]}>
-                  {stats.current}
-                </Text>
-              </View>
-            )}
-            {!planned && (
-              <Text style={[ui.caption, { color: colors.secondary }]}>
-                Не запланирована
-              </Text>
-            )}
-          </View>
-        </Pressable>
 
         {habit.repeatable && (
           <View style={styles.counter}>
@@ -170,21 +169,13 @@ export function HabitRow({
                 style={[
                   styles.stepSurface,
                   {
-                    backgroundColor: colors.background,
-                    borderColor: colors.border,
+                    backgroundColor: colors.accentSurface,
+                    borderColor: colors.accentSurface,
                     opacity: disabled || count === 0 ? 0.4 : 1,
                   },
                 ]}
               >
-                <Text
-                  style={{
-                    color: colors.accentText,
-                    fontSize: 20,
-                    lineHeight: 24,
-                  }}
-                >
-                  −
-                </Text>
+                <AppIcon name="minus" size={20} color={colors.accentText} />
               </View>
             </Pressable>
             <Text
@@ -226,12 +217,10 @@ export function HabitRow({
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
     paddingVertical: 4,
-    paddingRight: 8,
+    paddingHorizontal: 12,
   },
-  leadingSpace: { width: 48, minHeight: 48, flexShrink: 0 },
   check: {
     width: 48,
     minHeight: 48,
@@ -259,7 +248,15 @@ const styles = StyleSheet.create({
     maxWidth: 52,
     textAlign: "center",
   },
-  details: { flex: 1, minWidth: 0, minHeight: 48, padding: 8, gap: 4 },
-  streak: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 20 },
-  streakText: { fontSize: 14, lineHeight: 20, includeFontPadding: false },
+  details: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 48,
+    justifyContent: "center",
+    paddingVertical: 8,
+    paddingRight: 4,
+    gap: 4,
+  },
+  streak: { flexShrink: 0, fontVariant: ["tabular-nums"] },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
 });

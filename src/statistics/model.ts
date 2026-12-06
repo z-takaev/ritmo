@@ -49,6 +49,7 @@ export function calculateStatistics(
   snapshot: StatisticsSnapshot,
   period: Period,
   today: string,
+  options: { includeStreaks?: boolean } = {},
 ) {
   const end = period.to < today ? period.to : today;
   const days: {
@@ -131,7 +132,7 @@ export function calculateStatistics(
     (total, operation) => total + operation.amount,
     0,
   );
-  const streaks = snapshot.habits
+  const streaks = (options.includeStreaks === false ? [] : snapshot.habits)
     .filter((habit) => !habit.deletedAt)
     .map((habit) => ({
       id: habit.id,
@@ -148,6 +149,12 @@ export function calculateStatistics(
     plannedHabits,
     habitPercent: percent(doneHabits, plannedHabits),
     earned,
+    earnedBeforeReversals: operations
+      .filter((operation) => operation.kind === "earn")
+      .reduce((total, operation) => total + operation.amount, 0),
+    reversals: operations
+      .filter((operation) => operation.kind === "reversal")
+      .reduce((total, operation) => total + operation.amount, 0),
     activeDays: days.filter((day) => day.tasks + day.habits > 0).length,
     streaks,
   };

@@ -1,46 +1,35 @@
-import { AppIcon } from "../components/AppIcon";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SettingsButton } from "../components/SettingsButton";
+import { AppIcon } from "../components/AppIcon";
+import { BalancePanel } from "../coins/BalancePanel";
 import { useTheme } from "../theme/ThemeProvider";
-export function MainHeader({
-  title,
-  onSettings,
-  onAllTasks,
-}: {
-  title: string;
-  onSettings: () => void;
-  onAllTasks?: () => void;
-}) {
+import { useSideMenu } from "./SideMenu";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { RootStackParams } from "./types";
+
+export function MainHeader() {
   const { colors } = useTheme();
+  const openMenu = useSideMenu();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParams>>();
   return (
     <SafeAreaView
       edges={["top", "left", "right"]}
       style={{ backgroundColor: colors.background }}
     >
       <View style={styles.row}>
-        <Text
-          accessibilityRole="header"
-          style={[styles.title, { color: colors.text }]}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Открыть меню"
+          onPress={openMenu}
+          style={styles.menu}
         >
-          {title}
-        </Text>
-        {onAllTasks && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Все задачи"
-            onPress={onAllTasks}
-            style={({ pressed }) => [
-              styles.allTasks,
-              {
-                opacity: pressed ? 0.7 : 1,
-              },
-            ]}
-          >
-            <AppIcon name="tasks" size={22} color={colors.text} />
-          </Pressable>
-        )}
-        <SettingsButton onPress={onSettings} />
+          <AppIcon name="menu" size={24} color={colors.text} />
+        </Pressable>
+        <View style={styles.balance}>
+          <BalancePanel onHistory={() => navigation.navigate("CoinHistory")} />
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -50,19 +39,15 @@ const styles = StyleSheet.create({
     minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
-    paddingLeft: 16,
+    paddingLeft: 8,
+    paddingRight: 16,
+    gap: 12,
   },
-  allTasks: {
+  balance: { marginLeft: "auto", flexShrink: 1, minWidth: 0 },
+  menu: {
     width: 48,
     minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
-  },
-  title: {
-    flex: 1,
-    minWidth: 0,
-    fontSize: 22,
-    fontWeight: "700",
-    paddingVertical: 8,
   },
 });

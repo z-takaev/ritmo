@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { applyMigrations } from "../src/database/migrations";
+import { SettingsRepository } from "../src/settings/repository";
+import { BackupRepository } from "../src/backup/repository";
+import { defaultBottomTabs } from "../src/navigation/items";
+import { validateBackupData } from "../src/backup/model";
+import { openTestDatabase } from "./sqlite";
+
+test("нижняя панель: значения по умолчанию, сохранение, лимит и доступность всех разделов", async () => {
+  const database = openTestDatabase();
+  try {
+    await applyMigrations(database.adapter);
+    const settings = new SettingsRepository(database.adapter);
+    assert.deepEqual(await settings.bottomTabs(), defaultBottomTabs);
+    await settings.saveBottomTabs(["Tasks", "AllTasks", "Settings"]);
+    assert.deepEqual(await new SettingsRepository(database.adapter).bottomTabs(), ["Tasks", "AllTasks", "Settings"]);
+    await assert.rejects(settings.saveBottomTabs(["Tasks", "Habits", "Goals", "Profile", "Settings"]));
+    await assert.rejects(settings.saveBottomTabs(["Tasks", "Tasks"]));
+    await assert.rejects(settings.saveBottomTabs(["Unknown"] as never));
+    assert.deepEqual(await settings.bottomTabs(), ["Tasks", "AllTasks", "Settings"]);
+    await settings.saveBottomTabs([]);
+    assert.deepEqual(await settings.bottomTabs(), []);
+  } finally {
+    database.native.close();
+  }
+});
+
+test("выбор вкладок переносится в копии, старые копии и сброс возвращают стандартный набор", async () => {
+  const database = openTestDatabase();
+  try {
+    await applyMigrations(database.adapter);
+    const settings = new SettingsRepository(database.adapter);
+    const backup = new BackupRepository(database.adapter);
+    await settings.saveBottomTabs(["AllTasks", "Settings"]);
+    const data = await backup.exportData();
+    await settings.saveBottomTabs(["Profile"]);
+    await backup.restore(data);
+    assert.deepEqual(await settings.bottomTabs(), ["AllTasks", "Settings"]);
+    const invalid = structuredClone(data);
+    invalid.app_metadata.find((row) => row.key === "bottom_tabs")!.value = '["Unknown"]';
+    assert.throws(() => validateBackupData(invalid));
+    await assert.rejects(backup.restore(invalid));
+    assert.deepEqual(await settings.bottomTabs(), ["AllTasks", "Settings"]);
+    const legacy = structuredClone(data);
+    legacy.app_metadata = legacy.app_metadata.filter((row) => row.key !== "bottom_tabs");
+    await backup.restore(legacy);
+    assert.deepEqual(await settings.bottomTabs(), defaultBottomTabs);
+    await settings.saveBottomTabs(["Settings"]);
+    await backup.clear();
+    assert.deepEqual(await settings.bottomTabs(), defaultBottomTabs);
+  } finally {
+    database.native.close();
+  }
+});

@@ -1,4 +1,9 @@
-import { type Task, type TaskInput, validateTask } from "./model";
+import {
+  type Task,
+  type TaskInput,
+  validateTask,
+  validateChecklist,
+} from "./model";
 import { inTransaction } from "../database/transaction";
 import { award, reverse } from "../coins/ledger";
 
@@ -35,20 +40,37 @@ export class TaskRepository {
     return columns.some((column) => column.name === "reminder_time");
   }
 
+  private async supportsChecklist(): Promise<boolean> {
+    const columns = await this.database.getAllAsync<{ name: string }>(
+      "PRAGMA table_info(tasks)",
+    );
+    return columns.some((column) => column.name === "checklist");
+  }
+
   async list(): Promise<Task[]> {
+    const checklistColumn = (await this.supportsChecklist())
+      ? "checklist"
+      : "'[]'";
     const reminderColumn = (await this.supportsReminders())
       ? "reminder_time"
       : "NULL";
-    const rows = await this.database
-      .getAllAsync<Task>(`SELECT id, title, description,
+    const rows = await this.database.getAllAsync<
+      Omit<Task, "checklist"> & { checklist: string }
+    >(`SELECT id, title, description,
       scheduled_date AS scheduledDate, completed_at AS completedAt,
-      created_at AS createdAt, updated_at AS updatedAt, sort_order AS sortOrder, difficulty, reward_override AS rewardOverride, ${reminderColumn} AS reminderTime
+      created_at AS createdAt, updated_at AS updatedAt, sort_order AS sortOrder, difficulty, reward_override AS rewardOverride, ${reminderColumn} AS reminderTime, ${checklistColumn} AS checklist
       FROM tasks WHERE 1 = 1${await this.visibleWhere()} ORDER BY sort_order, id`);
-    return rows.map((task) => ({ ...task }));
+    return rows.map((task) => ({
+      ...task,
+      checklist: validateChecklist(JSON.parse(task.checklist)),
+    }));
   }
 
   async create(input: TaskInput): Promise<void> {
     const task = validateTask(input);
+    const hasChecklist = await this.supportsChecklist();
+    if (!hasChecklist && task.checklist?.length)
+      throw new Error("Обновите базу для использования чеклиста.");
     const hasReminders = await this.supportsReminders();
     if (!hasReminders && task.reminderTime != null)
       throw new Error("Обновите базу для использования напоминаний.");
@@ -56,8 +78,8 @@ export class TaskRepository {
     await inTransaction(this.database, (transaction) =>
       transaction.runAsync(
         `INSERT INTO tasks
-      (title, description, scheduled_date, created_at, updated_at, difficulty, reward_override${hasReminders ? ", reminder_time" : ""}, sort_order)
-      SELECT ?, ?, ?, ?, ?, ?, ?${hasReminders ? ", ?" : ""}, COALESCE(MAX(sort_order), -1) + 1 FROM tasks`,
+      (title, description, scheduled_date, created_at, updated_at, difficulty, reward_override${hasReminders ? ", reminder_time" : ""}${hasChecklist ? ", checklist" : ""}, sort_order)
+      SELECT ?, ?, ?, ?, ?, ?, ?${hasReminders ? ", ?" : ""}${hasChecklist ? ", ?" : ""}, COALESCE(MAX(sort_order), -1) + 1 FROM tasks`,
         task.title,
         task.description,
         task.scheduledDate,
@@ -66,19 +88,23 @@ export class TaskRepository {
         task.difficulty,
         task.rewardOverride ?? null,
         ...(hasReminders ? [task.reminderTime ?? null] : []),
+        ...(hasChecklist ? [JSON.stringify(task.checklist ?? [])] : []),
       ),
     );
   }
 
   async update(id: number, input: TaskInput): Promise<void> {
     const task = validateTask(input);
+    const hasChecklist = await this.supportsChecklist();
+    if (!hasChecklist && task.checklist?.length)
+      throw new Error("Обновите базу для использования чеклиста.");
     const hasReminders = await this.supportsReminders();
     if (!hasReminders && task.reminderTime != null)
       throw new Error("Обновите базу для использования напоминаний.");
     const result = await inTransaction(this.database, async (transaction) =>
       transaction.runAsync(
         `UPDATE tasks SET title = ?, description = ?,
-      scheduled_date = ?, difficulty = ?, reward_override = CASE WHEN ? THEN ? ELSE reward_override END${hasReminders ? ", reminder_time = CASE WHEN ? IS NULL THEN NULL WHEN ? THEN ? ELSE reminder_time END" : ""}, updated_at = ? WHERE id = ?${await this.visibleWhere(transaction)}`,
+      scheduled_date = ?, difficulty = ?, reward_override = CASE WHEN ? THEN ? ELSE reward_override END${hasReminders ? ", reminder_time = CASE WHEN ? IS NULL THEN NULL WHEN ? THEN ? ELSE reminder_time END" : ""}${hasChecklist ? ", checklist = CASE WHEN ? THEN ? ELSE checklist END" : ""}, updated_at = ? WHERE id = ?${await this.visibleWhere(transaction)}`,
         task.title,
         task.description,
         task.scheduledDate,
@@ -90,6 +116,12 @@ export class TaskRepository {
               task.scheduledDate,
               input.reminderTime !== undefined ? 1 : 0,
               task.reminderTime ?? null,
+            ]
+          : []),
+        ...(hasChecklist
+          ? [
+              input.checklist !== undefined ? 1 : 0,
+              JSON.stringify(task.checklist ?? []),
             ]
           : []),
         new Date().toISOString(),

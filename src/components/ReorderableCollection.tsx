@@ -23,6 +23,8 @@ import { usePullToRefresh } from "./usePullToRefresh";
 
 export type ReorderControls = {
   disabled: boolean;
+  isFirst: boolean;
+  isLast: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
   onMove: (direction: -1 | 1) => void;
@@ -108,6 +110,8 @@ function SortableRow<Item extends Identified>({
       >
         {render(item, {
           disabled,
+          isFirst: index === 0,
+          isLast: index === count - 1,
           canMoveUp: index > 0,
           canMoveDown: index < count - 1,
           onMove: (direction) => move(index, direction),

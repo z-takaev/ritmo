@@ -4,14 +4,23 @@ import { useReminders } from "../reminders/RemindersProvider";
 import { reminderTimestamp } from "../reminders/model";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Keyboard,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 import { AppIcon } from "../components/AppIcon";
 import { BottomSheet } from "../components/BottomSheet";
 import { Button, ui } from "../components/ui";
-import { chooseDate } from "../components/WeekCalendar";
 import type { RootStackParams } from "../navigation/types";
 import { formatDate, localDate } from "../tasks/dates";
+import { TaskChecklist } from "../tasks/TaskChecklist";
+import { DatePicker } from "../components/DatePicker";
+import { FormChip } from "../components/FormChip";
 import { DifficultyBadge } from "../tasks/DifficultyBadge";
 import { DifficultyPicker } from "../tasks/DifficultyPicker";
 import {
@@ -27,6 +36,7 @@ export function TaskFormScreen({
   route,
 }: NativeStackScreenProps<RootStackParams, "TaskForm">) {
   const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const reminders = useReminders();
   const [permissionBusy, setPermissionBusy] = useState(false);
   const {
@@ -42,6 +52,8 @@ export function TaskFormScreen({
   const task = tasks.find((item) => item.id === id);
   const initial = createTaskDraft(task, route.params?.initialDate);
   const [title, setTitle] = useState(initial.title);
+  const [description, setDescription] = useState(initial.description);
+  const [checklist, setChecklist] = useState(initial.checklist ?? []);
   const [date, setDate] = useState(initial.scheduledDate);
   const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty);
   const [reward, setReward] = useState(
@@ -50,6 +62,7 @@ export function TaskFormScreen({
   const [reminderTime, setReminderTime] = useState<string | null>(
     task?.reminderTime ?? null,
   );
+  const [showDate, setShowDate] = useState(false);
   const [showDifficulty, setShowDifficulty] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const saveLocked = useRef(false);
@@ -81,7 +94,8 @@ export function TaskFormScreen({
         reminderTime,
         rewardOverride: reward.trim() ? Number(reward.trim()) : null,
         title,
-        description: task?.description ?? "",
+        description,
+        checklist: checklist.filter((item) => item.title.trim()),
         scheduledDate: date,
         difficulty,
       };
@@ -113,6 +127,7 @@ export function TaskFormScreen({
       onToggle={() => {
         setShowOptions(!showOptions);
         setShowDifficulty(false);
+        setShowDate(false);
       }}
     >
       {missing ? (
@@ -140,68 +155,51 @@ export function TaskFormScreen({
             ]}
           />
           <View style={styles.fields}>
-            <View
-              style={[
-                styles.dateGroup,
-                {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Дата задачи: ${date ? formatDate(date) : "без даты"}. Изменить`}
-                disabled={disabled}
-                onPress={() => chooseDate(date ?? localDate(), setDate)}
-                style={styles.dateButton}
-              >
-                <AppIcon name="today" size={18} color={colors.accentText} />
-                <Text style={[styles.chipText, { color: colors.text }]}>
-                  {date === localDate()
-                    ? "Сегодня"
-                    : date
-                      ? formatDate(date, { day: "numeric", month: "short" })
-                      : "Без даты"}
-                </Text>
-              </Pressable>
-              {date && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Убрать дату"
-                  disabled={disabled}
-                  onPress={() => {
-                    setDate(null);
-                    setReminderTime(null);
-                  }}
-                  style={styles.clearDate}
-                >
-                  <AppIcon name="close" size={14} color={colors.secondary} />
-                </Pressable>
-              )}
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Сложность: ${difficultyLabels[difficulty]}. Изменить`}
-              accessibilityState={{ expanded: showDifficulty, disabled }}
+            <FormChip
+              accessibilityLabel={`Дата задачи: ${date ? formatDate(date) : "без даты"}. Изменить`}
+              expanded={showDate}
               disabled={disabled}
               onPress={() => {
-                setShowDifficulty(!showDifficulty);
-                setShowOptions(false);
+                Keyboard.dismiss();
+                setShowDate(!showDate);
+                setShowDifficulty(false);
               }}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
-                },
-              ]}
+            >
+              <AppIcon name="today" size={17} color={colors.accentText} />
+              <Text style={[styles.chipText, { color: colors.text }]}>
+                {date === localDate()
+                  ? "Сегодня"
+                  : date
+                    ? formatDate(date, { day: "numeric", month: "short" })
+                    : "Без даты"}
+              </Text>
+            </FormChip>
+            <FormChip
+              accessibilityLabel={`Сложность: ${difficultyLabels[difficulty]}. Изменить`}
+              expanded={showDifficulty}
+              disabled={disabled}
+              onPress={() => {
+                Keyboard.dismiss();
+                setShowDifficulty(!showDifficulty);
+                setShowDate(false);
+              }}
             >
               <View importantForAccessibility="no-hide-descendants">
-                <DifficultyBadge difficulty={difficulty} labelSize={14} />
+                <DifficultyBadge difficulty={difficulty} labelSize={13} />
               </View>
-            </Pressable>
+            </FormChip>
           </View>
+          {showDate && (
+            <DatePicker
+              value={date}
+              disabled={disabled}
+              onSelect={(value) => {
+                setDate(value);
+                if (!value) setReminderTime(null);
+                setShowDate(false);
+              }}
+            />
+          )}
           {showDifficulty && (
             <DifficultyPicker
               value={difficulty}
@@ -270,6 +268,41 @@ export function TaskFormScreen({
           )}
           {showOptions && (
             <View style={ui.stack}>
+              <View
+                style={[
+                  styles.detailBlock,
+                  {
+                    backgroundColor: colors.background,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  accessibilityRole="header"
+                  style={[styles.blockTitle, { color: colors.text }]}
+                >
+                  Краткое описание
+                </Text>
+                <TextInput
+                  accessibilityLabel="Краткое описание задачи"
+                  value={description}
+                  onChangeText={setDescription}
+                  editable={!disabled}
+                  multiline
+                  numberOfLines={3}
+                  placeholder="Добавьте детали задачи"
+                  placeholderTextColor={colors.secondary}
+                  style={[
+                    styles.descriptionInput,
+                    { color: colors.text, height: 66 * fontScale },
+                  ]}
+                />
+              </View>
+              <TaskChecklist
+                items={checklist}
+                onChange={setChecklist}
+                disabled={disabled}
+              />
               <Text style={[ui.caption, { color: colors.secondary }]}>
                 Индивидуальная награда, монет
               </Text>
@@ -322,6 +355,15 @@ export function TaskFormScreen({
   );
 }
 const styles = StyleSheet.create({
+  detailBlock: { padding: 12, borderWidth: 1, borderRadius: 12, gap: 8 },
+  blockTitle: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
+  descriptionInput: {
+    fontSize: 15,
+    lineHeight: 22,
+    padding: 0,
+    textAlignVertical: "top",
+    includeFontPadding: false,
+  },
   titleInput: {
     minHeight: 52,
     borderBottomWidth: 1,
@@ -329,36 +371,9 @@ const styles = StyleSheet.create({
     fontSize: 20,
   },
   fields: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  dateGroup: {
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  dateButton: {
-    minHeight: 48,
-    paddingHorizontal: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  clearDate: {
-    width: 48,
-    minHeight: 48,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  chip: {
-    minHeight: 48,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
   chipText: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19,
     includeFontPadding: false,
     fontWeight: "500",
   },

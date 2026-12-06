@@ -15,26 +15,27 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { AppIcon, type AppIconName } from "../components/AppIcon";
+import { AppIcon } from "../components/AppIcon";
+import { useSettings } from "../settings/SettingsProvider";
+import { navigationItems } from "./items";
 import { useTheme } from "../theme/ThemeProvider";
 import { tabIndicatorDuration, useReducedNavigationMotion } from "./motion";
 
-const icons: Record<string, AppIconName> = {
-  Tasks: "today",
-  Habits: "habits",
-  Goals: "goals",
-  Profile: "profile",
-};
 export function MainTabBar({
   state,
   descriptors,
   navigation,
 }: BottomTabBarProps) {
   const { colors } = useTheme();
+  const { bottomTabs } = useSettings();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedNavigationMotion();
   const [layouts, setLayouts] = useState<Record<string, LayoutRectangle>>({});
-  const selectedLayout = layouts[state.routes[state.index].key];
+  const activeRoute = state.routes[state.index];
+  const selectedRoute = activeRoute;
+  const selectedLayout = bottomTabs.some((name) => name === selectedRoute.name)
+    ? layouts[selectedRoute.key]
+    : undefined;
   const indicatorReady = useRef(false);
   const indicatorX = useSharedValue(0);
   const indicatorWidth = useSharedValue(0);
@@ -55,6 +56,8 @@ export function MainTabBar({
     width: indicatorWidth.get(),
     transform: [{ translateX: indicatorX.get() }],
   }));
+
+  if (!bottomTabs.length) return null;
 
   return (
     <View
@@ -88,63 +91,68 @@ export function MainTabBar({
               ]}
             />
           )}
-          {state.routes.map((route, index) => {
-            const selected = state.index === index;
-            const options = descriptors[route.key].options;
-            const color = selected ? colors.accentText : colors.text;
-            return (
-              <Pressable
-                key={route.key}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                accessibilityLabel={options.title ?? route.name}
-                onLayout={({ nativeEvent: { layout } }) => {
-                  setLayouts((previous) => {
-                    const current = previous[route.key];
-                    if (
-                      current &&
-                      current.x === layout.x &&
-                      current.y === layout.y &&
-                      current.width === layout.width &&
-                      current.height === layout.height
-                    )
-                      return previous;
-                    return { ...previous, [route.key]: layout };
-                  });
-                }}
-                style={({ pressed }) => [
-                  styles.item,
-                  {
-                    opacity: pressed ? 0.65 : 1,
-                  },
-                ]}
-                onPress={() => {
-                  const event = navigation.emit({
-                    type: "tabPress",
-                    target: route.key,
-                    canPreventDefault: true,
-                  });
-                  if (!selected && !event.defaultPrevented)
-                    navigation.navigate(route.name, route.params);
-                }}
-                onLongPress={() =>
-                  navigation.emit({ type: "tabLongPress", target: route.key })
-                }
-              >
-                <View style={styles.icon}>
-                  <AppIcon name={icons[route.name]} color={color} size={23} />
-                </View>
-                <Text
-                  style={[
-                    styles.label,
-                    { color, fontWeight: selected ? "600" : "400" },
+          {state.routes
+            .filter((route) => bottomTabs.some((name) => name === route.name))
+            .map((route) => {
+              const selected = selectedRoute.key === route.key;
+              const options = descriptors[route.key].options;
+              const color = selected ? colors.accentText : colors.text;
+              return (
+                <Pressable
+                  key={route.key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={options.title ?? route.name}
+                  onLayout={({ nativeEvent: { layout } }) => {
+                    setLayouts((previous) => {
+                      const current = previous[route.key];
+                      if (
+                        current &&
+                        current.x === layout.x &&
+                        current.y === layout.y &&
+                        current.width === layout.width &&
+                        current.height === layout.height
+                      )
+                        return previous;
+                      return { ...previous, [route.key]: layout };
+                    });
+                  }}
+                  style={({ pressed }) => [
+                    styles.item,
+                    {
+                      opacity: pressed ? 0.65 : 1,
+                    },
                   ]}
+                  onPress={() => {
+                    const event = navigation.emit({
+                      type: "tabPress",
+                      target: route.key,
+                      canPreventDefault: true,
+                    });
+                    if (
+                      activeRoute.key !== route.key &&
+                      !event.defaultPrevented
+                    )
+                      navigation.navigate(route.name, route.params);
+                  }}
+                  onLongPress={() =>
+                    navigation.emit({ type: "tabLongPress", target: route.key })
+                  }
                 >
-                  {options.title ?? route.name}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <View style={styles.icon}>
+                    <AppIcon name={navigationItems.find((item) => item.name === route.name)!.icon} color={color} size={23} />
+                  </View>
+                  <Text
+                    style={[
+                      styles.label,
+                      { color, fontWeight: selected ? "600" : "400" },
+                    ]}
+                  >
+                    {options.title ?? route.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
         </View>
       </View>
     </View>

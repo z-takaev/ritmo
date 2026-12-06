@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useTheme } from "../theme/ThemeProvider";
 import { AppIcon } from "./AppIcon";
+import { PanelBackdrop } from "./PanelBackdrop";
 
 export function BottomSheet({
   title,
@@ -33,11 +34,7 @@ export function BottomSheet({
       style={styles.overlay}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <Pressable
-        accessible={false}
-        style={[StyleSheet.absoluteFill, styles.backdrop]}
-        onPress={disabled ? undefined : onClose}
-      />
+      <PanelBackdrop onClose={disabled ? undefined : onClose} />
       <SafeAreaView
         edges={["bottom", "left", "right"]}
         accessibilityViewIsModal
@@ -96,7 +93,6 @@ export function BottomSheet({
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: "flex-end" },
-  backdrop: { backgroundColor: "rgba(0,0,0,0.4)" },
   sheet: {
     maxHeight: "85%",
     borderTopLeftRadius: 24,

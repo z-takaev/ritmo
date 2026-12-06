@@ -26,6 +26,20 @@ export function weekDates(selectedDate: string): string[] {
   return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
 }
 
+export function monthDates(value: string): string[][] {
+  const first = `${value.slice(0, 7)}-01`;
+  const last = parseDate(first);
+  last.setMonth(last.getMonth() + 1);
+  last.setDate(0);
+  const offset = (parseDate(first).getDay() + 6) % 7;
+  const start = weekDates(first)[0];
+  return Array.from(
+    { length: Math.ceil((offset + last.getDate()) / 7) },
+    (_, week) =>
+      Array.from({ length: 7 }, (_, day) => addDays(start, week * 7 + day)),
+  );
+}
+
 export function formatDate(
   value: string,
   options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' },

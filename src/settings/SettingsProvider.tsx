@@ -1,3 +1,4 @@
+import { defaultBottomTabs, type MainRouteName } from "../navigation/items";
 import { StartupScreen } from "../components/AppBoundary";
 import { hideStartupSplash } from "../components/startup";
 import { useSQLiteContext } from "expo-sqlite";
@@ -15,6 +16,8 @@ import { ThemeProvider } from "../theme/ThemeProvider";
 import { SettingsRepository, type ThemePreference } from "./repository";
 const Context = createContext<{
   theme: ThemePreference;
+  bottomTabs: MainRouteName[];
+  saveBottomTabs: (value: MainRouteName[]) => Promise<void>;
   saveTheme: (theme: ThemePreference) => Promise<void>;
 } | null>(null);
 export function SettingsProvider({ children }: PropsWithChildren) {
@@ -24,11 +27,17 @@ export function SettingsProvider({ children }: PropsWithChildren) {
     [database],
   );
   const [theme, setTheme] = useState<ThemePreference>("system");
+  const [bottomTabs, setBottomTabs] = useState<MainRouteName[]>(defaultBottomTabs);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(async () => {
     try {
-      setTheme(await repository.theme());
+      const [savedTheme, savedTabs] = await Promise.all([
+        repository.theme(),
+        repository.bottomTabs(),
+      ]);
+      setTheme(savedTheme);
+      setBottomTabs(savedTabs);
       setError(null);
     } catch {
       setError("Не удалось загрузить настройки.");
@@ -59,6 +68,11 @@ export function SettingsProvider({ children }: PropsWithChildren) {
     <Context.Provider
       value={{
         theme,
+        bottomTabs,
+        saveBottomTabs: async (value) => {
+          await repository.saveBottomTabs(value);
+          setBottomTabs(value);
+        },
         saveTheme: async (value) => {
           await repository.saveTheme(value);
           setTheme(value);

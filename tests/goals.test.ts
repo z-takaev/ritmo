@@ -97,10 +97,9 @@ test("Покупка атомарна и идемпотентна; истори�
     const history = await coins.history();
     assert.equal(history[0].label, "Телефон");
     assert.equal(history[0].amount, -80);
-    await assert.rejects(
-      goals.update(id, { ...wish, title: "Другое" }),
-      /нельзя изменять/,
-    );
+    await goals.update(id, { ...wish, title: "Другое" });
+    assert.equal((await goals.list())[0].title, "Другое");
+    assert.deepEqual(await coins.history(), history);
     await goals.remove(id);
     await goals.remove(id);
     assert.deepEqual(await goals.list(), []);

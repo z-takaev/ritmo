@@ -16,7 +16,7 @@ export type CoinOperation = {
   sourceId: number | null;
   sourceDate: string | null;
   cycle: number;
-  kind: "earn" | "reversal" | "spend" | "adjustment";
+  kind: "earn" | "reversal" | "spend" | "adjustment" | "refund";
   amount: number;
   label: string;
   createdAt: string;
@@ -161,6 +161,38 @@ export async function spend(
     -amount,
     label,
     new Date().toISOString(),
+  );
+  return true;
+}
+
+// Вызывается внутри транзакции отмены покупки. Возвращаем именно исходную сумму.
+export async function refundSpend(
+  connection: TaskConnection,
+  operationId: number,
+): Promise<boolean> {
+  const [original] = await connection.getAllAsync<CoinOperation>(
+    `SELECT ${operationColumns} FROM coin_operations WHERE id = ? AND kind = 'spend'`,
+    operationId,
+  );
+  if (!original) throw new Error("Покупка не найдена.");
+  const [existing] = await connection.getAllAsync<{ id: number }>(
+    "SELECT id FROM coin_operations WHERE reverses_id = ?",
+    operationId,
+  );
+  if (existing) return false;
+  await checkBalance(connection, -original.amount);
+  await connection.runAsync(
+    `INSERT INTO coin_operations (operation_key, source_key, source_type, source_id, source_date, cycle, kind, amount, label, created_at, reverses_id)
+    VALUES (?, ?, 'spend', ?, ?, ?, 'refund', ?, ?, ?, ?)`,
+    `refund:${original.id}`,
+    original.sourceKey,
+    original.sourceId,
+    original.sourceDate,
+    original.cycle,
+    -original.amount,
+    original.label,
+    new Date().toISOString(),
+    original.id,
   );
   return true;
 }
