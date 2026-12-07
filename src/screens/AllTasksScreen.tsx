@@ -68,6 +68,9 @@ export function AllTasksScreen() {
         onEdit={(id) => navigation.navigate("TaskForm", { taskId: id })}
       />
       <FloatingAddButton
+        onVoicePress={() =>
+          navigation.navigate("TaskForm", { startDictation: true })
+        }
         label="Создать задачу"
         disabled={busy || loading || !!error}
         onPress={() => navigation.navigate("TaskForm")}

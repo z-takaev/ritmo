@@ -34,7 +34,11 @@ export const useSideMenu = () => useContext(SideMenuContext);
 export function SideMenuProvider({
   children,
   onNavigate,
-}: PropsWithChildren<{ onNavigate: (screen: MainRouteName) => void }>) {
+  onAbout,
+}: PropsWithChildren<{
+  onNavigate: (screen: MainRouteName) => void;
+  onAbout: () => void;
+}>) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -163,15 +167,43 @@ export function SideMenuProvider({
                     }}
                     style={({ pressed }) => [
                       styles.item,
-                      { backgroundColor: pressed ? colors.accentSurface : "transparent" },
+                      {
+                        backgroundColor: pressed
+                          ? colors.accentSurface
+                          : "transparent",
+                      },
                     ]}
                   >
-                    <AppIcon name={item.icon} size={23} color={colors.accentText} />
+                    <AppIcon
+                      name={item.icon}
+                      size={23}
+                      color={colors.accentText}
+                    />
                     <Text style={[styles.itemText, { color: colors.text }]}>
                       {item.title}
                     </Text>
                   </Pressable>
                 ))}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    closeMenu();
+                    onAbout();
+                  }}
+                  style={({ pressed }) => [
+                    styles.item,
+                    {
+                      backgroundColor: pressed
+                        ? colors.accentSurface
+                        : "transparent",
+                    },
+                  ]}
+                >
+                  <AppIcon name="info" size={23} color={colors.accentText} />
+                  <Text style={[styles.itemText, { color: colors.text }]}>
+                    О приложении
+                  </Text>
+                </Pressable>
               </ScrollView>
             </Animated.View>
           </View>

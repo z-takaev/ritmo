@@ -55,7 +55,11 @@ export function GoalCard({
               color={goal.type === "wish" ? colors.coin : colors.accentText}
             />
           </View>
-          <Text style={[styles.title, { color: colors.text }]}>
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            style={[styles.title, { color: colors.text }]}
+          >
             {goal.title}
           </Text>
           <AppIcon name="expand" size={18} color={colors.secondary} />
@@ -123,11 +127,6 @@ export function GoalCard({
               >
                 {achieved ? "Разблокировано" : "Награда"}: {goal.reward}
               </Text>
-              {!!goal.condition && (
-                <Text style={[ui.caption, { color: colors.secondary }]}>
-                  {goal.condition}
-                </Text>
-              )}
             </View>
 
             <Button

@@ -1,3 +1,5 @@
+import { CalendarDayNumber } from "./CalendarDayNumber";
+import { CalendarTransition } from "./CalendarTransition";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useMemo, useRef } from "react";
 import { PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
@@ -105,50 +107,42 @@ export function WeekCalendar({
           </Pressable>
         ))}
       </View>
-      <View style={styles.days}>
-        {weekDates(selected).map((date) => (
-          <Pressable
-            key={date}
-            accessibilityRole="button"
-            accessibilityLabel={formatDate(date, {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
-            accessibilityState={{ selected: date === selected }}
-            onPress={() => onSelect(date)}
-            style={({ pressed }) => [
-              styles.day,
-              {
-                backgroundColor:
-                  date === selected ? colors.accentSurface : "transparent",
-                borderColor:
-                  date === selected ? colors.accentText : "transparent",
-                opacity: pressed ? 0.7 : 1,
-              },
-            ]}
-          >
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[styles.weekday, { color: colors.secondary }]}
-            >
-              {formatDate(date, { weekday: "short" })}
-            </Text>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[
-                styles.number,
-                { color: date === selected ? colors.accentText : colors.text },
+      <CalendarTransition period={weekDates(selected)[0]}>
+        <View style={styles.days}>
+          {weekDates(selected).map((date) => (
+            <Pressable
+              key={date}
+              accessibilityRole="button"
+              accessibilityLabel={formatDate(date, {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+              accessibilityState={{ selected: date === selected }}
+              onPress={() => onSelect(date)}
+              style={({ pressed }) => [
+                styles.day,
+                {
+                  opacity: pressed ? 0.7 : 1,
+                },
               ]}
             >
-              {parseDate(date).getDate()}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[styles.weekday, { color: colors.secondary }]}
+              >
+                {formatDate(date, { weekday: "short" })}
+              </Text>
+              <CalendarDayNumber
+                day={parseDate(date).getDate()}
+                selected={date === selected}
+              />
+            </Pressable>
+          ))}
+        </View>
+      </CalendarTransition>
     </View>
   );
 }
@@ -179,12 +173,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
     minHeight: 64,
     paddingVertical: 8,
-    borderWidth: 1,
-    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
   },
   weekday: { fontSize: 13 },
-  number: { fontSize: 20, fontWeight: "600" },
 });

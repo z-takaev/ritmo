@@ -201,6 +201,10 @@ export function ReorderableCollection<Item extends Identified>({
       <View style={styles.container}>
         <DragList<Item>
           data={visible}
+          initialNumToRender={12}
+          maxToRenderPerBatch={8}
+          windowSize={7}
+          updateCellsBatchingPeriod={32}
           // При смене позиции пересоздаём ячейку: смещение жеста не
           // должно сохраняться на её новом месте после отпускания.
           keyExtractor={(item, index) => `${item.id}:${index}`}

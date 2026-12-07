@@ -100,6 +100,8 @@ export function HabitRow({
           <View style={styles.titleRow}>
             <DifficultyBadge difficulty={habit.difficulty} showLabel={false} />
             <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
               style={[
                 ui.body,
                 { flex: 1, minWidth: 0, color: colors.text, fontWeight: "500" },

@@ -13,9 +13,15 @@ import {
 } from "react";
 import { Content, LoadState, Screen } from "../components/ui";
 import { ThemeProvider } from "../theme/ThemeProvider";
-import { SettingsRepository, type ThemePreference } from "./repository";
+import {
+  SettingsRepository,
+  type ThemePreference,
+  type AddMode,
+} from "./repository";
 const Context = createContext<{
   theme: ThemePreference;
+  addMode: AddMode;
+  saveAddMode: (value: AddMode) => Promise<void>;
   bottomTabs: MainRouteName[];
   saveBottomTabs: (value: MainRouteName[]) => Promise<void>;
   saveTheme: (theme: ThemePreference) => Promise<void>;
@@ -26,17 +32,21 @@ export function SettingsProvider({ children }: PropsWithChildren) {
     () => new SettingsRepository(database),
     [database],
   );
+  const [addMode, setAddMode] = useState<AddMode>("standard");
   const [theme, setTheme] = useState<ThemePreference>("system");
-  const [bottomTabs, setBottomTabs] = useState<MainRouteName[]>(defaultBottomTabs);
+  const [bottomTabs, setBottomTabs] =
+    useState<MainRouteName[]>(defaultBottomTabs);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(async () => {
     try {
-      const [savedTheme, savedTabs] = await Promise.all([
+      const [savedTheme, savedTabs, savedAddMode] = await Promise.all([
         repository.theme(),
         repository.bottomTabs(),
+        repository.addMode(),
       ]);
       setTheme(savedTheme);
+      setAddMode(savedAddMode);
       setBottomTabs(savedTabs);
       setError(null);
     } catch {
@@ -68,6 +78,11 @@ export function SettingsProvider({ children }: PropsWithChildren) {
     <Context.Provider
       value={{
         theme,
+        addMode,
+        saveAddMode: async (value) => {
+          await repository.saveAddMode(value);
+          setAddMode(value);
+        },
         bottomTabs,
         saveBottomTabs: async (value) => {
           await repository.saveBottomTabs(value);

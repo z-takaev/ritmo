@@ -1,3 +1,7 @@
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { RootStackParams } from "../navigation/types";
+import { useSettings } from "../settings/SettingsProvider";
 import { useEffect } from "react";
 import Animated, {
   cancelAnimation,
@@ -17,13 +21,19 @@ import { AppIcon } from "./AppIcon";
 
 export function FloatingAddButton({
   onPress,
+  onVoicePress,
   label,
   disabled,
 }: {
   onPress: () => void;
+  onVoicePress?: () => void;
   label: string;
   disabled?: boolean;
 }) {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const { addMode } = useSettings();
+  const voice = !!onVoicePress && addMode === "voice";
   const { colors } = useTheme();
   const reducedMotion = useReducedNavigationMotion();
   const focused = useIsFocused();
@@ -51,10 +61,19 @@ export function FloatingAddButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={voice ? `${label} голосом` : label}
+      accessibilityHint={
+        onVoicePress
+          ? "Удерживайте, чтобы выбрать обычный или голосовой режим"
+          : undefined
+      }
+      delayLongPress={500}
+      onLongPress={
+        onVoicePress ? () => navigation.navigate("AddMode") : undefined
+      }
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={voice ? onVoicePress : onPress}
       style={({ pressed }) => [
         styles.button,
         {
@@ -77,7 +96,11 @@ export function FloatingAddButton({
         pointerEvents="none"
         style={[styles.surface, { backgroundColor: colors.accentText }]}
       >
-        <AppIcon name="add" size={30} color={colors.background} />
+        <AppIcon
+          name={voice ? "microphone" : "add"}
+          size={voice ? 26 : 30}
+          color={colors.background}
+        />
       </View>
     </Pressable>
   );

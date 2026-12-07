@@ -171,6 +171,9 @@ export function HabitsScreen() {
         }}
       />
       <FloatingAddButton
+        onVoicePress={() =>
+          navigation.navigate("HabitForm", { startDictation: true })
+        }
         label="Создать привычку"
         disabled={busy || loading || !!error}
         onPress={() => {

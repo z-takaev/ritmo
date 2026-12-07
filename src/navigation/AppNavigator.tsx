@@ -1,6 +1,12 @@
+import { AboutScreen } from "../screens/AboutScreen";
+import { AddModeScreen } from "../screens/AddModeScreen";
+import { TaskDateProvider } from "./TaskDateProvider";
 import { SideMenuProvider } from "./SideMenu";
 import { MainHeader } from "./MainHeader";
-import { PanelBackdropProvider, PanelScreen } from "../components/PanelBackdrop";
+import {
+  PanelBackdropProvider,
+  PanelScreen,
+} from "../components/PanelBackdrop";
 import { memo } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -54,47 +60,52 @@ function MainTabs() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   return (
-    <SideMenuProvider
-      onNavigate={(screen) => navigation.navigate("Main", { screen })}
-    >
-      <Tab.Navigator
-        initialRouteName="Tasks"
-        tabBar={(props) => <MainTabBar {...props} />}
-        screenOptions={{
-          headerShown: true,
-          animation: reducedMotion ? "none" : "shift",
-          transitionSpec: {
-            animation: "timing",
-            config: {
-              duration: reducedMotion ? 0 : navigationDuration,
-              easing: navigationEasing,
-            },
-          },
-          sceneStyleInterpolator: ({ current }) => ({
-            sceneStyle: {
-              transform: [
-                {
-                  translateX: current.progress.interpolate({
-                    inputRange: [-1, 0, 1],
-                    outputRange: reducedMotion ? [0, 0, 0] : [-width, 0, width],
-                  }),
-                },
-              ],
-            },
-          }),
-          header: () => <MainHeader />,
-        }}
+    <TaskDateProvider>
+      <SideMenuProvider
+        onAbout={() => navigation.navigate("About")}
+        onNavigate={(screen) => navigation.navigate("Main", { screen })}
       >
-        {navigationItems.map((item) => (
-          <Tab.Screen
-            key={item.name}
-            name={item.name}
-            component={mainScreens[item.name]}
-            options={{ title: item.title }}
-          />
-        ))}
-      </Tab.Navigator>
-    </SideMenuProvider>
+        <Tab.Navigator
+          initialRouteName="Tasks"
+          tabBar={(props) => <MainTabBar {...props} />}
+          screenOptions={{
+            headerShown: true,
+            animation: reducedMotion ? "none" : "shift",
+            transitionSpec: {
+              animation: "timing",
+              config: {
+                duration: reducedMotion ? 0 : navigationDuration,
+                easing: navigationEasing,
+              },
+            },
+            sceneStyleInterpolator: ({ current }) => ({
+              sceneStyle: {
+                transform: [
+                  {
+                    translateX: current.progress.interpolate({
+                      inputRange: [-1, 0, 1],
+                      outputRange: reducedMotion
+                        ? [0, 0, 0]
+                        : [-width, 0, width],
+                    }),
+                  },
+                ],
+              },
+            }),
+            header: ({ route }) => <MainHeader section={route.name} />,
+          }}
+        >
+          {navigationItems.map((item) => (
+            <Tab.Screen
+              key={item.name}
+              name={item.name}
+              component={mainScreens[item.name]}
+              options={{ title: item.title }}
+            />
+          ))}
+        </Tab.Navigator>
+      </SideMenuProvider>
+    </TaskDateProvider>
   );
 }
 
@@ -120,7 +131,9 @@ export const AppNavigator = memo(function AppNavigator() {
         <Stack.Navigator
           screenLayout={({ children, route, navigation }) => {
             const routes = navigation.getState().routes;
-            const index = routes.findIndex((screen) => screen.key === route.key);
+            const index = routes.findIndex(
+              (screen) => screen.key === route.key,
+            );
             return (
               <PanelScreen
                 screenKey={route.key}
@@ -142,6 +155,21 @@ export const AppNavigator = memo(function AppNavigator() {
             name="Main"
             component={MainTabs}
             options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="About"
+            component={AboutScreen}
+            options={{ title: "О приложении" }}
+          />
+          <Stack.Screen
+            name="AddMode"
+            component={AddModeScreen}
+            options={{
+              presentation: "transparentModal",
+              animation: reducedMotion ? "none" : "fade",
+              headerShown: false,
+              contentStyle: { backgroundColor: "transparent" },
+            }}
           />
           <Stack.Screen
             name="TaskForm"

@@ -1,3 +1,4 @@
+import { useAutoDictation } from "../speech/useAutoDictation";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useState } from "react";
 import {
@@ -61,6 +62,9 @@ export function HabitFormScreen({
   const unavailable = id !== undefined && !habit;
   const formBusy = busy || loading || !!loadError || unavailable;
   const disabled = formBusy || dictation.active;
+  const autoDictation =
+    id === undefined && route.params?.startDictation === true;
+  useAutoDictation(autoDictation, !formBusy, dictation, title);
   const save = async () => {
     if (disabled) return;
     setError(null);
@@ -103,7 +107,7 @@ export function HabitFormScreen({
             dictation={dictation}
             entityName="привычки"
             accessibilityLabel="Название привычки"
-            autoFocus={id === undefined}
+            autoFocus={id === undefined && !autoDictation}
             value={title}
             onChangeText={setTitle}
             disabled={formBusy}

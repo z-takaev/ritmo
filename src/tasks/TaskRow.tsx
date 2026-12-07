@@ -107,6 +107,8 @@ export function TaskRow({
         >
           <View style={styles.titleRow}>
             <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
               style={[
                 ui.body,
                 styles.title,

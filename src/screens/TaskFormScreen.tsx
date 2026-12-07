@@ -1,3 +1,4 @@
+import { useAutoDictation } from "../speech/useAutoDictation";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { Switch } from "react-native";
 import { useReminders } from "../reminders/RemindersProvider";
@@ -83,6 +84,9 @@ export function TaskFormScreen({
   const formBusy =
     saving || permissionBusy || busy || loading || !!loadError || missing;
   const disabled = formBusy || dictation.active;
+  const autoDictation =
+    id === undefined && route.params?.startDictation === true;
+  useAutoDictation(autoDictation, !formBusy, dictation, title);
   const save = async () => {
     if (disabled || saveLocked.current) return;
     saveLocked.current = true;
@@ -156,7 +160,7 @@ export function TaskFormScreen({
         <>
           <DictationTitleInput
             dictation={dictation}
-            autoFocus={id === undefined}
+            autoFocus={id === undefined && !autoDictation}
             accessibilityLabel="Название задачи, обязательное поле"
             value={title}
             onChangeText={setTitle}

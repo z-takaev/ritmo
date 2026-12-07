@@ -1,3 +1,5 @@
+import { CalendarDayNumber } from "./CalendarDayNumber";
+import { CalendarTransition } from "./CalendarTransition";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -82,52 +84,34 @@ export function DatePicker({
           </Text>
         ))}
       </View>
-      {monthDates(month).map((week) => (
-        <View key={week[0]} style={styles.week}>
-          {week.map((date) => (
-            <Pressable
-              key={date}
-              accessibilityRole="button"
-              accessibilityLabel={formatDate(date, {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-              accessibilityState={{ selected: date === value, disabled }}
-              disabled={disabled}
-              onPress={() => onSelect(date)}
-              style={styles.dayTouch}
-            >
-              <View
-                style={[
-                  styles.day,
-                  {
-                    backgroundColor:
-                      date === value ? colors.accentSurface : "transparent",
-                  },
-                ]}
+      <CalendarTransition period={month}>
+        {monthDates(month).map((week) => (
+          <View key={week[0]} style={styles.week}>
+            {week.map((date) => (
+              <Pressable
+                key={date}
+                accessibilityRole="button"
+                accessibilityLabel={formatDate(date, {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}
+                accessibilityState={{ selected: date === value, disabled }}
+                disabled={disabled}
+                onPress={() => onSelect(date)}
+                style={styles.dayTouch}
               >
-                <Text
-                  style={[
-                    ui.caption,
-                    {
-                      color:
-                        date === value
-                          ? colors.accentText
-                          : date.slice(0, 7) === month.slice(0, 7)
-                            ? colors.text
-                            : colors.secondary,
-                      fontWeight: date === value ? "700" : "400",
-                    },
-                  ]}
-                >
-                  {parseDate(date).getDate()}
-                </Text>
-              </View>
-            </Pressable>
-          ))}
-        </View>
-      ))}
+                <CalendarDayNumber
+                  day={parseDate(date).getDate()}
+                  selected={date === value}
+                  compact
+                  muted={date.slice(0, 7) !== month.slice(0, 7)}
+                />
+              </Pressable>
+            ))}
+          </View>
+        ))}
+      </CalendarTransition>
       <Button
         label={clearLabel}
         selected={value === null}
@@ -162,14 +146,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  day: {
-    minWidth: 30,
-    minHeight: 32,
-    padding: 4,
-    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
   },

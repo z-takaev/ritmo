@@ -2,6 +2,9 @@
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 export type AppIconName =
+  | "text"
+  | "check"
+  | "info"
   | "menu"
   | "search"
   | "microphone"
@@ -43,6 +46,18 @@ export function AppIcon({
       strokeLinejoin="round"
       accessible={false}
     >
+      {name === "text" && (
+        <>
+          <Path d="M4 5h16M12 5v15M8 20h8M4 5v3M20 5v3" />
+        </>
+      )}
+      {name === "check" && <Path d="m5 12 4 4L19 6" />}
+      {name === "info" && (
+        <>
+          <Circle cx={12} cy={12} r={9} />
+          <Path d="M12 11v6M12 7h.01" />
+        </>
+      )}
       {name === "today" && (
         <>
           <Rect x={3.5} y={5} width={17} height={16} rx={4} />
