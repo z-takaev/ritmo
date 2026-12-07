@@ -16,6 +16,7 @@ const deletionOrder: BackupTable[] = [
   "goals",
   "habits",
   "tasks",
+  "projects",
   "coin_rates",
   "app_settings",
   "app_metadata",
@@ -56,10 +57,26 @@ export class BackupRepository {
   exportData(): Promise<BackupData> {
     return inTransaction(this.database, async (connection) => {
       const data = {} as BackupData;
-      for (const table of tables)
-        data[table] = await connection.getAllAsync(
-          `SELECT ${tableColumns[table].join(", ")} FROM ${table} ORDER BY ${table === "sqlite_sequence" ? "name" : tableColumns[table][0]}`,
+      const hasProjects =
+        (
+          await connection.getAllAsync(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'",
+          )
+        ).length > 0;
+      for (const table of tables) {
+        if (table === "projects" && !hasProjects) {
+          data.projects = [];
+          continue;
+        }
+        const columns = tableColumns[table].map((column) =>
+          table === "tasks" && column === "project_id" && !hasProjects
+            ? "NULL AS project_id"
+            : column,
         );
+        data[table] = await connection.getAllAsync(
+          `SELECT ${columns.join(", ")} FROM ${table} ORDER BY ${table === "sqlite_sequence" ? "name" : tableColumns[table][0]}`,
+        );
+      }
       validateBackupData(data);
       await checkConsistency(connection);
       return data;

@@ -52,7 +52,9 @@ export function TasksScreen() {
               label="Создать задачу"
               disabled={disabled}
               onPress={() =>
-                navigation.navigate("TaskForm", { initialDate: selectedDate })
+                navigation.navigate("TaskForm", {
+                  initialDate: selectedDate,
+                })
               }
             />
           ) : (
@@ -71,7 +73,9 @@ export function TasksScreen() {
         label="Создать задачу"
         disabled={disabled}
         onPress={() =>
-          navigation.navigate("TaskForm", { initialDate: selectedDate })
+          navigation.navigate("TaskForm", {
+            initialDate: selectedDate,
+          })
         }
       />
     </Screen>

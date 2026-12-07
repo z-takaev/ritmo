@@ -32,6 +32,7 @@ export function validateChecklist(value: unknown): ChecklistItem[] {
 }
 
 export type TaskInput = {
+  projectId?: number | null;
   checklist?: ChecklistItem[];
   title: string;
   description: string;
@@ -65,6 +66,7 @@ export function createTaskDraft(
   today = localDate(),
 ): TaskInput & { difficulty: Difficulty } {
   return {
+    ...(task?.projectId === undefined ? {} : { projectId: task.projectId }),
     title: task?.title ?? "",
     description: task?.description ?? "",
     ...(task?.checklist === undefined
@@ -81,6 +83,11 @@ export function validateTask(
   const title = input.title.trim();
   if (!title) throw new Error("Введите название задачи.");
   if (input.scheduledDate !== null) parseDate(input.scheduledDate);
+  if (
+    input.projectId != null &&
+    (!Number.isSafeInteger(input.projectId) || input.projectId < 1)
+  )
+    throw new Error("Некорректный проект задачи.");
   const difficulty = input.difficulty ?? "medium";
   if (
     input.rewardOverride !== undefined &&

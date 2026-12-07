@@ -11,7 +11,15 @@ export type RootStackParams = {
   CoinSettings: undefined;
   HabitForm: { habitId?: number; startDictation?: boolean } | undefined;
   HabitDetail: { habitId: number };
+  ProjectDetail: { projectId: number };
+  ProjectForm: { projectId?: number; selectionKey?: string } | undefined;
   TaskForm:
-    | { taskId?: number; initialDate?: string; startDictation?: boolean }
+    | {
+        taskId?: number;
+        initialDate?: string;
+        startDictation?: boolean;
+        projectId?: number | null;
+        selectedProjectId?: number;
+      }
     | undefined;
 };

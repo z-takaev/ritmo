@@ -270,6 +270,21 @@ export const migrations: readonly Migration[] = [
     DROP TABLE saved_goal_purchases;
     CREATE INDEX goal_purchase_goal ON goal_purchases(goal_id);`,
   },
+  {
+    version: 15,
+    sql: `CREATE TABLE projects (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+      color TEXT NOT NULL CHECK (length(color) = 7 AND substr(color, 1, 1) = '#' AND substr(color, 2) NOT GLOB '*[^0-9A-Fa-f]*'),
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+    CREATE INDEX projects_sort_order ON projects(sort_order, id);
+    ALTER TABLE tasks ADD COLUMN project_id INTEGER REFERENCES projects(id);
+    CREATE INDEX tasks_project ON tasks(project_id);`,
+  },
 ];
 
 export const SCHEMA_VERSION = migrations.at(-1)?.version ?? 0;

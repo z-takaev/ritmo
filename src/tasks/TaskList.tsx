@@ -1,3 +1,6 @@
+import { Text, View } from "react-native";
+import { useTheme } from "../theme/ThemeProvider";
+import { ui } from "../components/ui";
 import { useCoins } from "../coins/CoinsProvider";
 import type { ReactElement } from "react";
 import { ReorderableCollection } from "../components/ReorderableCollection";
@@ -11,14 +14,19 @@ export function TaskList({
   header,
   empty,
   onEdit,
+  showProject = true,
+  groupByCompletion = false,
 }: {
   tasks: Task[];
   today: string;
   header: ReactElement;
   empty: ReactElement;
   onEdit: (id: number) => void;
+  showProject?: boolean;
+  groupByCompletion?: boolean;
 }) {
   const coins = useCoins();
+  const { colors } = useTheme();
   const { busy, reorder, reload } = useTasks();
   return (
     <ReorderableCollection
@@ -28,20 +36,39 @@ export function TaskList({
       items={tasks}
       busy={busy}
       onReorder={reorder}
+      reorderGroup={
+        groupByCompletion
+          ? (task) => (task.completedAt ? "completed" : "active")
+          : undefined
+      }
       header={header}
       empty={empty}
       renderRow={(task, controls) => (
-        <TaskRow
-          task={task}
-          isFirst={controls.isFirst}
-          isLast={controls.isLast}
-          today={today}
-          onEdit={() => onEdit(task.id)}
-          interactionDisabled={controls.disabled}
-          canMoveUp={controls.canMoveUp}
-          canMoveDown={controls.canMoveDown}
-          onMove={controls.onMove}
-        />
+        <View>
+          {groupByCompletion && controls.isFirst && task.completedAt && (
+            <Text
+              accessibilityRole="header"
+              style={[
+                ui.caption,
+                { color: colors.secondary, paddingVertical: 12 },
+              ]}
+            >
+              Выполненные
+            </Text>
+          )}
+          <TaskRow
+            showProject={showProject}
+            task={task}
+            isFirst={controls.isFirst}
+            isLast={controls.isLast}
+            today={today}
+            onEdit={() => onEdit(task.id)}
+            interactionDisabled={controls.disabled}
+            canMoveUp={controls.canMoveUp}
+            canMoveDown={controls.canMoveDown}
+            onMove={controls.onMove}
+          />
+        </View>
       )}
     />
   );

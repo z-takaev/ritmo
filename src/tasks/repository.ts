@@ -47,7 +47,30 @@ export class TaskRepository {
     return columns.some((column) => column.name === "checklist");
   }
 
+  private async supportsProjects(): Promise<boolean> {
+    const columns = await this.database.getAllAsync<{ name: string }>(
+      "PRAGMA table_info(tasks)",
+    );
+    return columns.some((column) => column.name === "project_id");
+  }
+
+  private async checkProject(
+    connection: TaskConnection,
+    projectId: number | null | undefined,
+  ): Promise<void> {
+    if (projectId == null) return;
+    const projects = await connection.getAllAsync(
+      "SELECT id FROM projects WHERE id = ? AND deleted_at IS NULL",
+      projectId,
+    );
+    if (!projects.length)
+      throw new Error("Проект недоступен. Выберите другой проект.");
+  }
+
   async list(): Promise<Task[]> {
+    const projectColumn = (await this.supportsProjects())
+      ? "project_id"
+      : "NULL";
     const checklistColumn = (await this.supportsChecklist())
       ? "checklist"
       : "'[]'";
@@ -56,7 +79,7 @@ export class TaskRepository {
       : "NULL";
     const rows = await this.database.getAllAsync<
       Omit<Task, "checklist"> & { checklist: string }
-    >(`SELECT id, title, description,
+    >(`SELECT id, title, description, ${projectColumn} AS projectId,
       scheduled_date AS scheduledDate, completed_at AS completedAt,
       created_at AS createdAt, updated_at AS updatedAt, sort_order AS sortOrder, difficulty, reward_override AS rewardOverride, ${reminderColumn} AS reminderTime, ${checklistColumn} AS checklist
       FROM tasks WHERE 1 = 1${await this.visibleWhere()} ORDER BY sort_order, id`);
@@ -68,6 +91,9 @@ export class TaskRepository {
 
   async create(input: TaskInput): Promise<void> {
     const task = validateTask(input);
+    const hasProjects = await this.supportsProjects();
+    if (!hasProjects && task.projectId != null)
+      throw new Error("Обновите базу для использования проектов.");
     const hasChecklist = await this.supportsChecklist();
     if (!hasChecklist && task.checklist?.length)
       throw new Error("Обновите базу для использования чеклиста.");
@@ -75,11 +101,12 @@ export class TaskRepository {
     if (!hasReminders && task.reminderTime != null)
       throw new Error("Обновите базу для использования напоминаний.");
     const now = new Date().toISOString();
-    await inTransaction(this.database, (transaction) =>
-      transaction.runAsync(
+    await inTransaction(this.database, async (transaction) => {
+      await this.checkProject(transaction, task.projectId);
+      return transaction.runAsync(
         `INSERT INTO tasks
-      (title, description, scheduled_date, created_at, updated_at, difficulty, reward_override${hasReminders ? ", reminder_time" : ""}${hasChecklist ? ", checklist" : ""}, sort_order)
-      SELECT ?, ?, ?, ?, ?, ?, ?${hasReminders ? ", ?" : ""}${hasChecklist ? ", ?" : ""}, COALESCE(MAX(sort_order), -1) + 1 FROM tasks`,
+      (title, description, scheduled_date, created_at, updated_at, difficulty, reward_override${hasReminders ? ", reminder_time" : ""}${hasChecklist ? ", checklist" : ""}${hasProjects ? ", project_id" : ""}, sort_order)
+      SELECT ?, ?, ?, ?, ?, ?, ?${hasReminders ? ", ?" : ""}${hasChecklist ? ", ?" : ""}${hasProjects ? ", ?" : ""}, COALESCE(MAX(sort_order), -1) + 1 FROM tasks`,
         task.title,
         task.description,
         task.scheduledDate,
@@ -89,22 +116,27 @@ export class TaskRepository {
         task.rewardOverride ?? null,
         ...(hasReminders ? [task.reminderTime ?? null] : []),
         ...(hasChecklist ? [JSON.stringify(task.checklist ?? [])] : []),
-      ),
-    );
+        ...(hasProjects ? [task.projectId ?? null] : []),
+      );
+    });
   }
 
   async update(id: number, input: TaskInput): Promise<void> {
     const task = validateTask(input);
+    const hasProjects = await this.supportsProjects();
+    if (!hasProjects && task.projectId != null)
+      throw new Error("Обновите базу для использования проектов.");
     const hasChecklist = await this.supportsChecklist();
     if (!hasChecklist && task.checklist?.length)
       throw new Error("Обновите базу для использования чеклиста.");
     const hasReminders = await this.supportsReminders();
     if (!hasReminders && task.reminderTime != null)
       throw new Error("Обновите базу для использования напоминаний.");
-    const result = await inTransaction(this.database, async (transaction) =>
-      transaction.runAsync(
+    const result = await inTransaction(this.database, async (transaction) => {
+      await this.checkProject(transaction, task.projectId);
+      return transaction.runAsync(
         `UPDATE tasks SET title = ?, description = ?,
-      scheduled_date = ?, difficulty = ?, reward_override = CASE WHEN ? THEN ? ELSE reward_override END${hasReminders ? ", reminder_time = CASE WHEN ? IS NULL THEN NULL WHEN ? THEN ? ELSE reminder_time END" : ""}${hasChecklist ? ", checklist = CASE WHEN ? THEN ? ELSE checklist END" : ""}, updated_at = ? WHERE id = ?${await this.visibleWhere(transaction)}`,
+      scheduled_date = ?, difficulty = ?, reward_override = CASE WHEN ? THEN ? ELSE reward_override END${hasReminders ? ", reminder_time = CASE WHEN ? IS NULL THEN NULL WHEN ? THEN ? ELSE reminder_time END" : ""}${hasChecklist ? ", checklist = CASE WHEN ? THEN ? ELSE checklist END" : ""}${hasProjects ? ", project_id = CASE WHEN ? THEN ? ELSE project_id END" : ""}, updated_at = ? WHERE id = ?${await this.visibleWhere(transaction)}`,
         task.title,
         task.description,
         task.scheduledDate,
@@ -124,10 +156,13 @@ export class TaskRepository {
               JSON.stringify(task.checklist ?? []),
             ]
           : []),
+        ...(hasProjects
+          ? [input.projectId !== undefined ? 1 : 0, task.projectId ?? null]
+          : []),
         new Date().toISOString(),
         id,
-      ),
-    );
+      );
+    });
     if (!result.changes) throw new Error("Задача не найдена.");
   }
 

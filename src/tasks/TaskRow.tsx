@@ -1,3 +1,5 @@
+import { useProjects } from "../projects/ProjectsProvider";
+import { ProjectBadge } from "../projects/ProjectBadge";
 import { useDragActivation } from "../components/DragActivation";
 import { useMemo } from "react";
 import { SwipeToDelete } from "../components/SwipeToDelete";
@@ -16,6 +18,7 @@ import { DifficultyBadge } from "./DifficultyBadge";
 
 export function TaskRow({
   task,
+  showProject = true,
   today,
   onEdit,
   interactionDisabled = false,
@@ -26,6 +29,7 @@ export function TaskRow({
   canMoveDown = false,
 }: {
   task: Task;
+  showProject?: boolean;
   today: string;
   onEdit: () => void;
   interactionDisabled?: boolean;
@@ -36,6 +40,8 @@ export function TaskRow({
   canMoveDown?: boolean;
 }) {
   const { colors } = useTheme();
+  const { projects } = useProjects();
+  const project = projects.find((item) => item.id === task.projectId);
   const dragActivation = useDragActivation();
   const { busy, setCompleted, remove } = useTasks();
   const disabled = busy || interactionDisabled;
@@ -91,7 +97,7 @@ export function TaskRow({
         <Pressable
           {...dragActivation}
           accessibilityRole="button"
-          accessibilityLabel={`Редактировать задачу: ${task.title}. Сложность: ${difficultyLabels[task.difficulty]}${task.reminderTime ? `. Напоминание в ${task.reminderTime}` : ""}`}
+          accessibilityLabel={`Редактировать задачу: ${task.title}. Сложность: ${difficultyLabels[task.difficulty]}${task.reminderTime ? `. Напоминание в ${task.reminderTime}` : ""}${project ? `. Проект: ${project.title}` : ""}`}
           disabled={disabled}
           {...reorderAccessibility({
             canMoveUp,
@@ -123,6 +129,9 @@ export function TaskRow({
             <DifficultyBadge difficulty={task.difficulty} showLabel={false} />
           </View>
           <View style={styles.metadata}>
+            {showProject && project && (
+              <ProjectBadge title={project.title} color={project.color} />
+            )}
             {!!task.checklist?.length && (
               <Text style={[styles.metadataText, { color: colors.secondary }]}>
                 ✓ {task.checklist.filter((item) => item.completed).length}/

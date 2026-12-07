@@ -1,9 +1,10 @@
 export const navigationItems = [
   { name: "Tasks", title: "Сегодня", icon: "today" },
+  { name: "Projects", title: "Проекты", icon: "projects" },
   { name: "Habits", title: "Привычки", icon: "habits" },
   { name: "Goals", title: "Цели", icon: "goals" },
   { name: "Profile", title: "Профиль", icon: "profile" },
-  { name: "AllTasks", title: "Входящие", icon: "tasks" },
+  { name: "AllTasks", title: "Все задачи", icon: "tasks" },
   { name: "Settings", title: "Настройки", icon: "settings" },
 ] as const;
 
@@ -14,11 +15,18 @@ export const sideMenuItems = [
 
 export type MainRouteName = (typeof navigationItems)[number]["name"];
 export type RootTabs = Record<MainRouteName, undefined>;
-export const defaultBottomTabs: MainRouteName[] = ["Tasks", "Habits", "Goals", "Profile"];
+export const defaultBottomTabs: MainRouteName[] = [
+  "Tasks",
+  "Habits",
+  "Goals",
+  "Profile",
+];
 export const maxBottomTabs = 4;
 export const bottomTabsMetadataKey = "bottom_tabs";
 
-export function validateBottomTabs(value: unknown): asserts value is MainRouteName[] {
+export function validateBottomTabs(
+  value: unknown,
+): asserts value is MainRouteName[] {
   if (
     !Array.isArray(value) ||
     value.length > maxBottomTabs ||

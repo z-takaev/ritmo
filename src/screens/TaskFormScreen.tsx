@@ -1,12 +1,15 @@
+import { ProjectOptions } from "../projects/ProjectPicker";
+import { useProjects } from "../projects/ProjectsProvider";
 import { useAutoDictation } from "../speech/useAutoDictation";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { Switch } from "react-native";
 import { useReminders } from "../reminders/RemindersProvider";
 import { reminderTimestamp } from "../reminders/model";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Keyboard,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -16,7 +19,7 @@ import {
 
 import { AppIcon } from "../components/AppIcon";
 import { BottomSheet } from "../components/BottomSheet";
-import { Button, ui } from "../components/ui";
+import { Button, LoadState, ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
 import { formatDate, localDate } from "../tasks/dates";
 import { TaskChecklist } from "../tasks/TaskChecklist";
@@ -58,6 +61,14 @@ export function TaskFormScreen({
   const id = route.params?.taskId;
   const task = tasks.find((item) => item.id === id);
   const initial = createTaskDraft(task, route.params?.initialDate);
+  const projects = useProjects();
+  const [projectId, setProjectId] = useState<number | null>(
+    task?.projectId ?? route.params?.projectId ?? null,
+  );
+  useEffect(() => {
+    if (route.params?.selectedProjectId !== undefined)
+      setProjectId(route.params.selectedProjectId);
+  }, [route.params?.selectedProjectId]);
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description);
   const [descriptionFocused, setDescriptionFocused] = useState(false);
@@ -76,13 +87,25 @@ export function TaskFormScreen({
   );
   const [showDate, setShowDate] = useState(false);
   const [showDifficulty, setShowDifficulty] = useState(false);
+  const [showProject, setShowProject] = useState(false);
+  const selectedProject = projects.projects.find(
+    (item) => item.id === projectId,
+  );
   const [showOptions, setShowOptions] = useState(false);
   const saveLocked = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const missing = id !== undefined && !task;
   const formBusy =
-    saving || permissionBusy || busy || loading || !!loadError || missing;
+    saving ||
+    permissionBusy ||
+    busy ||
+    loading ||
+    !!loadError ||
+    missing ||
+    projects.busy ||
+    projects.loading ||
+    !!projects.error;
   const disabled = formBusy || dictation.active;
   const autoDictation =
     id === undefined && route.params?.startDictation === true;
@@ -107,6 +130,7 @@ export function TaskFormScreen({
         await reminders.requestPermission();
       }
       const input = {
+        projectId,
         reminderTime,
         rewardOverride: reward.trim() ? Number(reward.trim()) : null,
         title,
@@ -150,6 +174,7 @@ export function TaskFormScreen({
         setShowOptions(!showOptions);
         setShowDifficulty(false);
         setShowDate(false);
+        setShowProject(false);
       }}
     >
       {missing ? (
@@ -171,7 +196,13 @@ export function TaskFormScreen({
             }}
           />
           <DictationStatus dictation={dictation} />
-          <View style={styles.fields}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={{ flexGrow: 0 }}
+            contentContainerStyle={styles.fields}
+          >
             <FormChip
               accessibilityLabel={`Дата задачи: ${date ? formatDate(date) : "без даты"}. Изменить`}
               expanded={showDate}
@@ -180,6 +211,7 @@ export function TaskFormScreen({
                 Keyboard.dismiss();
                 setShowDate(!showDate);
                 setShowDifficulty(false);
+                setShowProject(false);
               }}
             >
               <AppIcon name="today" size={17} color={colors.accentText} />
@@ -199,13 +231,62 @@ export function TaskFormScreen({
                 Keyboard.dismiss();
                 setShowDifficulty(!showDifficulty);
                 setShowDate(false);
+                setShowProject(false);
               }}
             >
               <View importantForAccessibility="no-hide-descendants">
                 <DifficultyBadge difficulty={difficulty} labelSize={13} />
               </View>
             </FormChip>
-          </View>
+            <View style={{ maxWidth: 160 }}>
+              <FormChip
+                accessibilityLabel={`Проект: ${selectedProject?.title ?? "Без проекта"}. Выбрать`}
+                expanded={showProject}
+                disabled={disabled}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setShowProject(!showProject);
+                  setShowDate(false);
+                  setShowDifficulty(false);
+                }}
+              >
+                <AppIcon
+                  name="projects"
+                  size={17}
+                  color={selectedProject?.color ?? colors.accentText}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.chipText,
+                    { color: colors.text, flexShrink: 1 },
+                  ]}
+                >
+                  {selectedProject?.title ?? "Проект"}
+                </Text>
+              </FormChip>
+            </View>
+          </ScrollView>
+          <LoadState
+            loading={projects.loading}
+            error={projects.error}
+            retry={() => void projects.reload()}
+          />
+          {showProject && (
+            <ProjectOptions
+              value={projectId}
+              disabled={disabled}
+              onChange={(value) => {
+                if (value !== "all") setProjectId(value);
+                setShowProject(false);
+              }}
+              onCreate={() => {
+                Keyboard.dismiss();
+                setShowProject(false);
+                navigation.navigate("ProjectForm", { selectionKey: route.key });
+              }}
+            />
+          )}
           {showDate && (
             <DatePicker
               value={date}
@@ -398,7 +479,7 @@ const styles = StyleSheet.create({
     textAlignVertical: "top",
     includeFontPadding: false,
   },
-  fields: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  fields: { flexDirection: "row", alignItems: "center", gap: 8 },
   chipText: {
     fontSize: 13,
     lineHeight: 19,

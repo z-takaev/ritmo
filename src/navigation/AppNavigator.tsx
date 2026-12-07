@@ -1,3 +1,6 @@
+import { ProjectsScreen } from "../screens/ProjectsScreen";
+import { ProjectDetailScreen } from "../screens/ProjectDetailScreen";
+import { ProjectFormScreen } from "../screens/ProjectFormScreen";
 import { AboutScreen } from "../screens/AboutScreen";
 import { AddModeScreen } from "../screens/AddModeScreen";
 import { TaskDateProvider } from "./TaskDateProvider";
@@ -47,6 +50,7 @@ const Stack = createNativeStackNavigator<RootStackParams>();
 
 const mainScreens = {
   Tasks: TasksScreen,
+  Projects: ProjectsScreen,
   Habits: HabitsScreen,
   Goals: GoalsScreen,
   Profile: ProfileScreen,
@@ -155,6 +159,21 @@ export const AppNavigator = memo(function AppNavigator() {
             name="Main"
             component={MainTabs}
             options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="ProjectDetail"
+            component={ProjectDetailScreen}
+            options={{ title: "Проект" }}
+          />
+          <Stack.Screen
+            name="ProjectForm"
+            component={ProjectFormScreen}
+            options={{
+              presentation: "transparentModal",
+              animation: reducedMotion ? "none" : "slide_from_bottom",
+              headerShown: false,
+              contentStyle: { backgroundColor: "transparent" },
+            }}
           />
           <Stack.Screen
             name="About"

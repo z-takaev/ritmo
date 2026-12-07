@@ -1,3 +1,6 @@
+import { ProjectPicker } from "../projects/ProjectPicker";
+import { tasksByProject, type ProjectFilter } from "../projects/model";
+import { useProjects } from "../projects/ProjectsProvider";
 import { OrbitEmptyState } from "../components/OrbitEmptyState";
 import { FloatingAddButton } from "../components/FloatingAddButton";
 import { useNavigation } from "@react-navigation/native";
@@ -18,9 +21,17 @@ export function AllTasksScreen() {
   const [filter, setFilter] = useState<TaskFilter>("all");
   const { tasks, loading, error, busy, reload } = useTasks();
   const today = useToday();
+  const projects = useProjects();
+  const [projectFilter, setProjectFilter] = useState<ProjectFilter>("all");
+  const selectedProject =
+    typeof projectFilter === "number" &&
+    !projects.projects.some((item) => item.id === projectFilter)
+      ? "all"
+      : projectFilter;
+  const initialProject = selectedProject === "all" ? null : selectedProject;
   const filtered = useMemo(
-    () => filterTasks(tasks, filter, today),
-    [tasks, filter, today],
+    () => filterTasks(tasksByProject(tasks, selectedProject), filter, today),
+    [tasks, filter, today, selectedProject],
   );
   return (
     <Screen top={false}>
@@ -30,6 +41,11 @@ export function AllTasksScreen() {
         today={today}
         header={
           <View style={ui.stack}>
+            <ProjectPicker
+              value={selectedProject}
+              onChange={setProjectFilter}
+              allowAll
+            />
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -59,7 +75,9 @@ export function AllTasksScreen() {
               description="Добавь задачу или выбери другой фильтр."
               label="Создать задачу"
               disabled={busy || loading || !!error}
-              onPress={() => navigation.navigate("TaskForm")}
+              onPress={() =>
+                navigation.navigate("TaskForm", { projectId: initialProject })
+              }
             />
           ) : (
             <View />
@@ -69,11 +87,16 @@ export function AllTasksScreen() {
       />
       <FloatingAddButton
         onVoicePress={() =>
-          navigation.navigate("TaskForm", { startDictation: true })
+          navigation.navigate("TaskForm", {
+            startDictation: true,
+            projectId: initialProject,
+          })
         }
         label="Создать задачу"
         disabled={busy || loading || !!error}
-        onPress={() => navigation.navigate("TaskForm")}
+        onPress={() =>
+          navigation.navigate("TaskForm", { projectId: initialProject })
+        }
       />
     </Screen>
   );

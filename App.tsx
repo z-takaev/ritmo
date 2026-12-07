@@ -1,3 +1,4 @@
+import { ProjectsProvider, useProjects } from "./src/projects/ProjectsProvider";
 import { FeedbackProvider } from "./src/components/FeedbackProvider";
 import { View } from "react-native";
 import { StartupScreen } from "./src/components/AppBoundary";
@@ -29,7 +30,14 @@ function Application() {
   const habits = useHabits();
   const goals = useGoals();
   const coins = useCoins();
-  if (tasks.loading || habits.loading || goals.loading || coins.loading)
+  const projects = useProjects();
+  if (
+    tasks.loading ||
+    habits.loading ||
+    goals.loading ||
+    coins.loading ||
+    projects.loading
+  )
     return <StartupScreen />;
   return (
     <View style={{ flex: 1 }} onLayout={hideStartupSplash}>
@@ -52,13 +60,15 @@ export default function App() {
                     <FeedbackProvider>
                       <CompletionAudioProvider>
                         <TasksProvider>
-                          <HabitsProvider>
-                            <GoalsProvider>
-                              <RemindersProvider>
-                                <Application />
-                              </RemindersProvider>
-                            </GoalsProvider>
-                          </HabitsProvider>
+                          <ProjectsProvider>
+                            <HabitsProvider>
+                              <GoalsProvider>
+                                <RemindersProvider>
+                                  <Application />
+                                </RemindersProvider>
+                              </GoalsProvider>
+                            </HabitsProvider>
+                          </ProjectsProvider>
                         </TasksProvider>
                       </CompletionAudioProvider>
                     </FeedbackProvider>

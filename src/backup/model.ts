@@ -8,8 +8,18 @@ export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 export const tableColumns = {
   app_metadata: ["key", "value"],
   app_settings: ["id", "theme"],
+  projects: [
+    "id",
+    "title",
+    "color",
+    "sort_order",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+  ],
   tasks: [
     "id",
+    "project_id",
     "title",
     "description",
     "checklist",
@@ -101,6 +111,7 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 const numeric = new Set([
   "id",
+  "project_id",
   "habit_id",
   "goal_id",
   "operation_id",
@@ -225,7 +236,7 @@ export function validateBackupData(
   if (
     data.sqlite_sequence.some(
       (row) =>
-        !["tasks", "habits", "goals", "coin_operations"].includes(
+        !["tasks", "projects", "habits", "goals", "coin_operations"].includes(
           String(row.name),
         ) ||
         typeof row.seq !== "number" ||
@@ -237,6 +248,7 @@ export function validateBackupData(
     invalid();
   for (const table of [
     "tasks",
+    "projects",
     "habits",
     "goals",
     "coin_operations",
@@ -317,7 +329,27 @@ export function validateBackupData(
       invalid();
   for (const goal of data.goals)
     if (goal.type === "goal" && goal.deleted_at === null) invalid();
+  for (const project of data.projects) {
+    if (
+      typeof project.title !== "string" ||
+      !project.title.trim() ||
+      typeof project.color !== "string" ||
+      !/^#[0-9a-f]{6}$/i.test(project.color)
+    )
+      invalid();
+  }
+  const activeProjects = new Set(
+    data.projects
+      .filter((project) => project.deleted_at === null)
+      .map((project) => project.id),
+  );
   for (const task of data.tasks) {
+    if (
+      task.project_id !== null &&
+      (!Number.isSafeInteger(task.project_id) ||
+        !activeProjects.has(task.project_id))
+    )
+      invalid();
     if (task.reminder_time !== null && task.scheduled_date === null) invalid();
     if (typeof task.checklist !== "string") invalid();
   }
@@ -369,7 +401,9 @@ export async function decodeBackup(
   if (payload.app !== "ritmo") invalid();
   if (
     payload.version !== BACKUP_VERSION ||
-    ![9, 10, 11, 12, 13, SCHEMA_VERSION].includes(Number(payload.schemaVersion))
+    ![9, 10, 11, 12, 13, 14, SCHEMA_VERSION].includes(
+      Number(payload.schemaVersion),
+    )
   )
     throw new Error(
       "Версия резервной копии не поддерживается. Используйте ту же версию Ritmo.",
@@ -439,9 +473,18 @@ export async function decodeBackup(
       if (!record(row)) invalid();
       return { ...row, checklist: row.checklist ?? "[]" };
     });
+    payload.schemaVersion = 13;
+  }
+  if (payload.schemaVersion === 13) payload.schemaVersion = 14;
+  if (payload.schemaVersion === 14 && record(payload.data)) {
+    if (!Array.isArray(payload.data.tasks)) invalid();
+    payload.data.tasks = payload.data.tasks.map((row: unknown) => {
+      if (!record(row)) invalid();
+      return { ...row, project_id: row.project_id ?? null };
+    });
+    payload.data.projects ??= [];
     payload.schemaVersion = SCHEMA_VERSION;
   }
-  if (payload.schemaVersion === 13) payload.schemaVersion = SCHEMA_VERSION;
   validateBackupData(payload.data);
   return payload as BackupPayload;
 }
