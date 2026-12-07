@@ -2,7 +2,7 @@
   "name": "ritmo",
   "description": "Локальное Android-приложение для личной продуктивности",
   "license": "GPL-3.0-or-later",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "main": "index.ts",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

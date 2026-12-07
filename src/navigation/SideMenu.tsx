@@ -28,7 +28,7 @@ import { useReducedNavigationMotion } from "./motion";
 
 import { sideMenuItems, type MainRouteName } from "./items";
 
-const SideMenuContext = createContext<() => void>(() => {});
+const SideMenuContext = createContext<(section?: string) => void>(() => {});
 export const useSideMenu = () => useContext(SideMenuContext);
 
 export function SideMenuProvider({
@@ -48,7 +48,9 @@ export function SideMenuProvider({
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState(false);
   const progress = useRef(new Animated.Value(0)).current;
-  const openMenu = useCallback(() => {
+  const [activeSection, setActiveSection] = useState<string>();
+  const openMenu = useCallback((section?: string) => {
+    setActiveSection(section);
     setVisible(true);
     setOpen(true);
   }, []);
@@ -161,6 +163,9 @@ export function SideMenuProvider({
                   <Pressable
                     key={item.name}
                     accessibilityRole="button"
+                    accessibilityState={{
+                      selected: activeSection === item.name,
+                    }}
                     onPress={() => {
                       closeMenu();
                       onNavigate(item.name);
@@ -168,9 +173,10 @@ export function SideMenuProvider({
                     style={({ pressed }) => [
                       styles.item,
                       {
-                        backgroundColor: pressed
-                          ? colors.accentSurface
-                          : "transparent",
+                        backgroundColor:
+                          pressed || activeSection === item.name
+                            ? colors.accentSurface
+                            : "transparent",
                       },
                     ]}
                   >

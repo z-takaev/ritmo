@@ -18,15 +18,11 @@ export function BottomSheet({
   title,
   onClose,
   disabled,
-  expanded,
-  onToggle,
   children,
 }: PropsWithChildren<{
   title: string;
   onClose: () => void;
   disabled?: boolean;
-  expanded?: boolean;
-  onToggle?: () => void;
 }>) {
   const { colors } = useTheme();
   return (
@@ -56,24 +52,6 @@ export function BottomSheet({
             >
               {title}
             </Text>
-            {onToggle && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  expanded ? "Свернуть параметры" : "Развернуть параметры"
-                }
-                accessibilityState={{ expanded, disabled }}
-                disabled={disabled}
-                onPress={onToggle}
-                style={styles.iconButton}
-              >
-                <AppIcon
-                  name={expanded ? "collapse" : "expand"}
-                  color={colors.secondary}
-                  size={22}
-                />
-              </Pressable>
-            )}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Закрыть форму"

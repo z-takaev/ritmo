@@ -3,10 +3,9 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
-import { useState } from "react";
+import { TextField } from "../components/controls";
 import { AppIcon } from "../components/AppIcon";
 import { Button, ui } from "../components/ui";
 import { useTheme } from "../theme/ThemeProvider";
@@ -36,45 +35,28 @@ export function DictationTitleInput({
   onSubmitEditing?: () => void;
   entityName?: "задачи" | "привычки";
 }) {
-  const { colors } = useTheme();
-  const [focused, setFocused] = useState(false);
-  const highlighted =
-    focused || (dictation.active && dictation.field === "title");
   return (
-    <View
-      style={[
-        styles.titleRow,
-        {
-          backgroundColor: colors.background,
-          borderColor: highlighted ? colors.accentText : colors.border,
-        },
-      ]}
-    >
-      <TextInput
-        autoFocus={autoFocus}
-        accessibilityLabel={accessibilityLabel}
-        value={value}
-        onChangeText={onChangeText}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        editable={!disabled && !dictation.active}
-        autoCapitalize="sentences"
-        placeholder={placeholder}
-        placeholderTextColor={colors.secondary}
-        selectionColor={colors.accentText}
-        underlineColorAndroid="transparent"
-        returnKeyType="done"
-        onSubmitEditing={onSubmitEditing}
-        style={[styles.titleInput, { color: colors.text }]}
-      />
-      <DictationButton
-        dictation={dictation}
-        field="title"
-        value={value}
-        disabled={disabled}
-        entityName={entityName}
-      />
-    </View>
+    <TextField
+      autoFocus={autoFocus}
+      accessibilityLabel={accessibilityLabel}
+      value={value}
+      onChangeText={onChangeText}
+      editable={!disabled && !dictation.active}
+      autoCapitalize="sentences"
+      placeholder={placeholder}
+      returnKeyType="done"
+      onSubmitEditing={onSubmitEditing}
+      highlighted={dictation.active && dictation.field === "title"}
+      trailing={
+        <DictationButton
+          dictation={dictation}
+          field="title"
+          value={value}
+          disabled={disabled}
+          entityName={entityName}
+        />
+      }
+    />
   );
 }
 
@@ -249,26 +231,6 @@ export function DictationStatus({ dictation }: { dictation: Dictation }) {
 }
 
 const styles = StyleSheet.create({
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: 56,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderRadius: 12,
-  },
-  titleInput: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 48,
-    paddingVertical: 10,
-    paddingHorizontal: 0,
-    fontSize: 16,
-    lineHeight: 22,
-    includeFontPadding: false,
-    textAlignVertical: "center",
-  },
   microphone: {
     width: 48,
     minHeight: 48,

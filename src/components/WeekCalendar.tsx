@@ -12,7 +12,7 @@ import {
   weekDates,
 } from "../tasks/dates";
 import { useTheme } from "../theme/ThemeProvider";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { IconButton } from "./controls";
 import { Button, ui } from "./ui";
 
 export function chooseDate(value: string, onSelect: (date: string) => void) {
@@ -80,31 +80,12 @@ export function WeekCalendar({
           onPress={() => onSelect(today)}
         />
         {([-1, 1] as const).map((direction) => (
-          <Pressable
+          <IconButton
             key={direction}
-            accessibilityRole="button"
-            accessibilityLabel={
-              direction === -1 ? "Предыдущая неделя" : "Следующая неделя"
-            }
+            icon={direction === -1 ? "previous" : "next"}
+            label={direction === -1 ? "Предыдущая неделя" : "Следующая неделя"}
             onPress={() => onSelect(shiftCalendarBlock(selected, direction))}
-            style={({ pressed }) => [
-              styles.arrow,
-              { opacity: pressed ? 0.6 : 1 },
-            ]}
-          >
-            <View
-              style={[
-                styles.arrowSurface,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <Ionicons
-                name={direction === -1 ? "chevron-back" : "chevron-forward"}
-                size={16}
-                color={colors.secondary}
-              />
-            </View>
-          </Pressable>
+          />
         ))}
       </View>
       <CalendarTransition period={weekDates(selected)[0]}>
@@ -152,20 +133,6 @@ const styles = StyleSheet.create({
   heading: { flex: 1, minWidth: 0, minHeight: 48, justifyContent: "center" },
   headingText: { fontSize: 14, fontWeight: "600", textTransform: "capitalize" },
   toolbarButton: { paddingHorizontal: 8 },
-  arrow: {
-    width: 48,
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  arrowSurface: {
-    width: 32,
-    height: 30,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   days: { flexDirection: "row", alignItems: "stretch", gap: 2 },
   day: {
     flex: 1,

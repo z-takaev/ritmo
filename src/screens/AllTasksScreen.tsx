@@ -6,9 +6,10 @@ import { FloatingAddButton } from "../components/FloatingAddButton";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useMemo, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
-import { Button, LoadState, Screen, ui } from "../components/ui";
+import { ChoiceGroup } from "../components/controls";
+import { LoadState, Screen, ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
 import { filterTasks, taskFilters, type TaskFilter } from "../tasks/model";
 import { TaskList } from "../tasks/TaskList";
@@ -46,21 +47,13 @@ export function AllTasksScreen() {
               onChange={setProjectFilter}
               allowAll
             />
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ flexGrow: 0 }}
-              contentContainerStyle={ui.row}
-            >
-              {taskFilters.map((item) => (
-                <Button
-                  key={item.value}
-                  label={item.label}
-                  selected={item.value === filter}
-                  onPress={() => setFilter(item.value)}
-                />
-              ))}
-            </ScrollView>
+            <ChoiceGroup
+              scrollable
+              label="Фильтр задач"
+              options={taskFilters}
+              value={filter}
+              onChange={setFilter}
+            />
             <LoadState
               loading={loading}
               error={error}

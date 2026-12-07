@@ -1,7 +1,15 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { AppIcon } from "../components/AppIcon";
-import { Button, LoadState, ui } from "../components/ui";
+import { FormChip } from "../components/FormChip";
+import { LoadState, ui } from "../components/ui";
 import { useTheme } from "../theme/ThemeProvider";
 import { useProjects } from "./ProjectsProvider";
 import type { ProjectFilter } from "./model";
@@ -10,7 +18,6 @@ type ProjectOptionsProps = {
   value: ProjectFilter;
   onChange: (value: ProjectFilter) => void;
   allowAll?: boolean;
-  onCreate?: () => void;
   disabled?: boolean;
 };
 
@@ -18,10 +25,10 @@ export function ProjectOptions({
   value,
   onChange,
   allowAll = false,
-  onCreate,
   disabled = false,
 }: ProjectOptionsProps) {
   const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const { projects, loading, error, reload } = useProjects();
   const options = [
     ...(allowAll
@@ -41,12 +48,7 @@ export function ProjectOptions({
     })),
   ];
   return (
-    <View
-      style={[
-        styles.options,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-      ]}
-    >
+    <View style={styles.options}>
       <LoadState loading={loading} error={error} retry={() => void reload()} />
       {!loading && !error && (
         <>
@@ -55,51 +57,41 @@ export function ProjectOptions({
             keyboardShouldPersistTaps="handled"
             style={{ maxHeight: 240 }}
           >
-            {options.map((item) => {
-              const selected = item.value === value;
-              return (
-                <Pressable
-                  key={String(item.value)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: selected, selected, disabled }}
-                  disabled={disabled}
-                  accessibilityLabel={item.title}
-                  onPress={() => onChange(item.value)}
-                  style={({ pressed }) => [
-                    styles.option,
-                    {
-                      backgroundColor: selected
-                        ? colors.accentSurface
-                        : "transparent",
-                      opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
-                    },
-                  ]}
-                >
-                  <AppIcon
-                    name={item.value === "all" ? "tasks" : "projects"}
-                    color={item.color}
-                    size={19}
-                  />
-                  <Text
-                    numberOfLines={1}
-                    style={[styles.optionTitle, { color: colors.text }]}
+            <View style={styles.optionBlocks}>
+              {options.map((item) => {
+                const selected = item.value === value;
+                return (
+                  <View
+                    key={String(item.value)}
+                    style={[
+                      styles.optionBlock,
+                      fontScale > 1.3 && { flexBasis: "100%" },
+                    ]}
                   >
-                    {item.title}
-                  </Text>
-                  {selected && (
-                    <AppIcon name="check" size={18} color={colors.accentText} />
-                  )}
-                </Pressable>
-              );
-            })}
+                    <FormChip
+                      accessibilityRole="radio"
+                      selected={selected}
+                      disabled={disabled}
+                      accessibilityLabel={item.title}
+                      onPress={() => onChange(item.value)}
+                    >
+                      <AppIcon
+                        name={item.value === "all" ? "tasks" : "projects"}
+                        color={item.color}
+                        size={17}
+                      />
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.optionTitle, { color: colors.text }]}
+                      >
+                        {item.title}
+                      </Text>
+                    </FormChip>
+                  </View>
+                );
+              })}
+            </View>
           </ScrollView>
-          {onCreate && (
-            <Button
-              label="Создать проект"
-              disabled={disabled}
-              onPress={onCreate}
-            />
-          )}
           {!projects.length && (
             <Text
               style={[
@@ -120,7 +112,6 @@ export function ProjectPicker({
   value,
   onChange,
   allowAll = false,
-  onCreate,
   disabled = false,
 }: ProjectOptionsProps) {
   const { colors } = useTheme();
@@ -181,14 +172,6 @@ export function ProjectPicker({
             onChange(next);
             setExpanded(false);
           }}
-          onCreate={
-            onCreate
-              ? () => {
-                  setExpanded(false);
-                  onCreate();
-                }
-              : undefined
-          }
         />
       )}
     </View>
@@ -214,20 +197,20 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     includeFontPadding: false,
   },
-  options: { borderWidth: 1, borderRadius: 12, padding: 6, gap: 4 },
-  option: {
-    minHeight: 48,
-    padding: 10,
-    gap: 10,
+  options: { gap: 4 },
+  optionBlocks: {
     flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 8,
+    flexWrap: "wrap",
+    columnGap: 8,
+    rowGap: 0,
   },
+  optionBlock: { flexBasis: "48%", maxWidth: "100%" },
   optionTitle: {
-    flex: 1,
+    flexShrink: 1,
     minWidth: 0,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19,
+    fontWeight: "500",
     includeFontPadding: false,
   },
 });

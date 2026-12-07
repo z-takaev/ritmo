@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing } from "../theme/tokens";
+import { control, radius, spacing, typography } from "../theme/tokens";
 
 type ButtonProps = {
   label: string;
@@ -25,6 +25,8 @@ type ButtonProps = {
   disabled?: boolean;
   selected?: boolean;
   tone?: "primary" | "secondary" | "danger" | "plain";
+  size?: "compact" | "form";
+  accessibilityRole?: "button" | "radio";
   style?: StyleProp<ViewStyle>;
 };
 
@@ -38,6 +40,8 @@ export function Button({
   disabled,
   selected,
   tone = "secondary",
+  size = "compact",
+  accessibilityRole = "button",
   style,
 }: ButtonProps) {
   const { colors } = useTheme();
@@ -61,9 +65,13 @@ export function Button({
           : colors.accentText;
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled, selected }}
+      accessibilityState={{
+        disabled,
+        selected,
+        ...(accessibilityRole === "radio" ? { checked: selected } : {}),
+      }}
       disabled={disabled}
       onPress={onPress}
       onLongPress={onLongPress}
@@ -71,12 +79,15 @@ export function Button({
       delayLongPress={delayLongPress}
       style={({ pressed }) => [
         ui.buttonTouch,
-        { opacity: disabled && tone === "primary" ? 0.5 : pressed ? 0.7 : 1 },
+        { opacity: disabled ? 0.5 : pressed ? 0.7 : 1 },
+        size === "form" && { flexGrow: 1 },
       ]}
     >
       <View
         style={[
           ui.button,
+          size === "form" && { minHeight: control.touch },
+          tone === "plain" && { paddingHorizontal: spacing.sm },
           {
             backgroundColor,
             borderColor: tone === "secondary" ? colors.border : "transparent",
@@ -210,13 +221,14 @@ export const ui = StyleSheet.create({
     gap: spacing.sm,
     flexWrap: "wrap",
   },
-  title: { fontSize: 28, fontWeight: "700", letterSpacing: -0.5 },
-  sectionTitle: { fontSize: 18, fontWeight: "600" },
-  body: { fontSize: 16, lineHeight: 24 },
-  caption: { fontSize: 14, lineHeight: 21 },
+  iconActions: { flexDirection: "row", alignItems: "center", gap: 0 },
+  title: typography.title,
+  sectionTitle: typography.section,
+  body: typography.body,
+  caption: typography.caption,
   panel: {
     padding: spacing.lg,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     borderWidth: 1,
     gap: spacing.md,
   },
@@ -230,7 +242,7 @@ export const ui = StyleSheet.create({
   button: {
     borderWidth: 1,
     borderColor: "transparent",
-    minHeight: 34,
+    minHeight: control.button,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: 8,
@@ -238,9 +250,7 @@ export const ui = StyleSheet.create({
     justifyContent: "center",
   },
   buttonLabel: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "500",
+    ...typography.control,
     textAlign: "center",
     includeFontPadding: false,
   },
@@ -250,7 +260,7 @@ export const ui = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    fontSize: 16,
+    ...typography.field,
     textAlignVertical: "center",
   },
 });

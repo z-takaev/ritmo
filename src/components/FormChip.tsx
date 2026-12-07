@@ -1,5 +1,6 @@
 import type { PropsWithChildren } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { control, spacing } from "../theme/tokens";
 import { useTheme } from "../theme/ThemeProvider";
 
 export function FormChip({
@@ -9,19 +10,27 @@ export function FormChip({
   disabled,
   selected,
   expanded,
+  accessibilityRole = "button",
 }: PropsWithChildren<{
   accessibilityLabel: string;
   onPress: () => void;
   disabled?: boolean;
   selected?: boolean;
   expanded?: boolean;
+  accessibilityRole?: "button" | "radio" | "checkbox";
 }>) {
   const { colors } = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole}
+      aria-checked={accessibilityRole !== "button" ? selected : undefined}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled, selected, expanded }}
+      accessibilityState={{
+        disabled,
+        selected,
+        expanded,
+        ...(accessibilityRole !== "button" ? { checked: selected } : {}),
+      }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -36,7 +45,8 @@ export function FormChip({
             backgroundColor: selected
               ? colors.accentSurface
               : colors.background,
-            borderColor: selected ? colors.accentText : colors.border,
+            borderColor:
+              selected || expanded ? colors.accentText : colors.border,
           },
         ]}
       >
@@ -47,12 +57,16 @@ export function FormChip({
 }
 
 const styles = StyleSheet.create({
-  touch: { minHeight: 48, minWidth: 48, justifyContent: "center" },
+  touch: {
+    minHeight: control.touch,
+    minWidth: control.touch,
+    justifyContent: "center",
+  },
   surface: {
-    minHeight: 38,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
+    minHeight: control.compact,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: control.radius,
     borderWidth: 1,
     flexDirection: "row",
     alignItems: "center",

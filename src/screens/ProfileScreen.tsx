@@ -1,6 +1,7 @@
-import { type PropsWithChildren, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { AppIcon } from "../components/AppIcon";
+import { ChoiceGroup, IconButton, Section } from "../components/controls";
 import { Button, Content, LoadState, Screen, ui } from "../components/ui";
 import { ActivityChart } from "../statistics/ActivityChart";
 import { periodFor, shiftPeriod, type PeriodKind } from "../statistics/model";
@@ -33,23 +34,22 @@ export function ProfileScreen() {
     <Screen top={false}>
       <Content onRefresh={reload} contentStyle={styles.content}>
         <Section title="Ваш ритм">
-          <View style={ui.row}>
-            {(["week", "month"] as const).map((value) => (
-              <Button
-                key={value}
-                label={value === "week" ? "Неделя" : "Месяц"}
-                selected={kind === value}
-                onPress={() => {
-                  setKind(value);
-                  setSelected(null);
-                }}
-              />
-            ))}
-          </View>
+          <ChoiceGroup
+            label="Период статистики"
+            options={[
+              { value: "week", label: "Неделя" },
+              { value: "month", label: "Месяц" },
+            ]}
+            value={kind}
+            onChange={(value) => {
+              setKind(value);
+              setSelected(null);
+            }}
+          />
           <View style={styles.period}>
-            <Button
-              label="‹"
-              accessibilityLabel="Предыдущий период"
+            <IconButton
+              icon="previous"
+              label="Предыдущий период"
               onPress={() =>
                 setSelected(shiftPeriod(selected ?? today, kind, -1))
               }
@@ -59,9 +59,9 @@ export function ProfileScreen() {
             >
               {dateRange(period.from, period.to)}
             </Text>
-            <Button
-              label="›"
-              accessibilityLabel="Следующий период"
+            <IconButton
+              icon="next"
+              label="Следующий период"
               disabled={period.to >= today}
               onPress={() =>
                 setSelected(shiftPeriod(selected ?? today, kind, 1))
@@ -83,24 +83,26 @@ export function ProfileScreen() {
         />
         {!loading && !error && (
           <>
-            <View style={styles.metrics}>
-              <Metric
-                label="Задач выполнено"
-                value={number(current.taskCompletions)}
-              />
-              <Metric
-                label="Выполнений привычек"
-                value={number(current.doneHabits)}
-              />
-              <Metric
-                label="Активных дней"
-                value={`${current.activeDays} из ${profile.elapsedDays}`}
-              />
-              <Metric
-                label="Выполнений в день"
-                value={number(profile.dailyAverage)}
-              />
-            </View>
+            <Section title="За период">
+              <View style={styles.metrics}>
+                <Metric
+                  label="Задач выполнено"
+                  value={number(current.taskCompletions)}
+                />
+                <Metric
+                  label="Выполнений привычек"
+                  value={number(current.doneHabits)}
+                />
+                <Metric
+                  label="Активных дней"
+                  value={`${current.activeDays} из ${profile.elapsedDays}`}
+                />
+                <Metric
+                  label="Выполнений в день"
+                  value={number(profile.dailyAverage)}
+                />
+              </View>
+            </Section>
             <Section
               title="Активность по дням"
               subtitle={`Всего выполнений: ${number(profile.completions)}`}
@@ -184,47 +186,10 @@ export function ProfileScreen() {
   );
 }
 
-function Section({
-  title,
-  subtitle,
-  children,
-}: PropsWithChildren<{ title: string; subtitle?: string }>) {
-  const { colors } = useTheme();
-  return (
-    <View
-      style={[
-        ui.panel,
-        styles.section,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-      ]}
-    >
-      <View style={{ gap: 4 }}>
-        <Text
-          accessibilityRole="header"
-          style={[styles.sectionTitle, { color: colors.text }]}
-        >
-          {title}
-        </Text>
-        {subtitle && (
-          <Text style={[ui.caption, { color: colors.secondary }]}>
-            {subtitle}
-          </Text>
-        )}
-      </View>
-      {children}
-    </View>
-  );
-}
-
 function Metric({ label, value }: { label: string; value: string }) {
   const { colors } = useTheme();
   return (
-    <View
-      style={[
-        styles.metric,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-      ]}
-    >
+    <View style={[styles.metric]}>
       <Text style={[styles.metricValue, { color: colors.text }]}>{value}</Text>
       <Text style={[ui.caption, { color: colors.secondary }]}>{label}</Text>
     </View>
@@ -233,8 +198,6 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   content: { gap: 16 },
-  section: { padding: 14, gap: 14, borderRadius: 16 },
-  sectionTitle: { fontSize: 17, lineHeight: 23, fontWeight: "600" },
   period: { flexDirection: "row", alignItems: "center", gap: 8 },
   periodLabel: { flex: 1, textAlign: "center" },
   metrics: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -242,10 +205,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: "45%",
     minWidth: 120,
-    padding: 14,
-    borderWidth: 1,
-    borderRadius: 16,
-    gap: 8,
+    paddingVertical: 8,
+    gap: 4,
   },
   metricValue: { fontSize: 25, lineHeight: 32, fontWeight: "700" },
   highlight: { padding: 12, borderRadius: 12, gap: 4 },

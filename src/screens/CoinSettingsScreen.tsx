@@ -1,12 +1,13 @@
-import { useState } from 'react';
-import { Alert, Text, TextInput, View } from 'react-native';
+import { useState } from "react";
+import { Alert, Text, View } from "react-native";
 
-import { useCoins } from '../coins/CoinsProvider';
-import type { CoinRates } from '../coins/ledger';
-import { Button, Content, LoadState, Screen, ui } from '../components/ui';
-import { DifficultyBadge } from '../tasks/DifficultyBadge';
-import type { Difficulty } from '../tasks/model';
-import { useTheme } from '../theme/ThemeProvider';
+import { TextField } from "../components/controls";
+import { useCoins } from "../coins/CoinsProvider";
+import type { CoinRates } from "../coins/ledger";
+import { Button, Content, LoadState, Screen, ui } from "../components/ui";
+import { DifficultyBadge } from "../tasks/DifficultyBadge";
+import type { Difficulty } from "../tasks/model";
+import { useTheme } from "../theme/ThemeProvider";
 
 function RatesForm({ initial }: { initial: CoinRates }) {
   const { colors } = useTheme();
@@ -24,7 +25,7 @@ function RatesForm({ initial }: { initial: CoinRates }) {
     try {
       if (Object.values(values).some((value) => !/^\d+$/.test(value.trim())))
         throw new Error(
-          'Укажите целое неотрицательное число для каждого уровня.',
+          "Укажите целое неотрицательное число для каждого уровня.",
         );
       setSaving(true);
       await saveRates({
@@ -33,12 +34,12 @@ function RatesForm({ initial }: { initial: CoinRates }) {
         high: Number(values.high),
       });
       Alert.alert(
-        'Сохранено',
-        'Новые тарифы применяются к следующим выполнениям.',
+        "Сохранено",
+        "Новые тарифы применяются к следующим выполнениям.",
       );
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : 'Не удалось сохранить тарифы.',
+        error instanceof Error ? error.message : "Не удалось сохранить тарифы.",
       );
     } finally {
       setSaving(false);
@@ -49,30 +50,22 @@ function RatesForm({ initial }: { initial: CoinRates }) {
       <Text style={[ui.body, { color: colors.secondary }]}>
         Монеты за выполнение. Изменение тарифа не меняет прошлые операции.
       </Text>
-      {(['low', 'medium', 'high'] as Difficulty[]).map((difficulty) => (
+      {(["low", "medium", "high"] as Difficulty[]).map((difficulty) => (
         <View
           key={difficulty}
-          style={[ui.row, { justifyContent: 'space-between' }]}
+          style={[ui.row, { justifyContent: "space-between" }]}
         >
           <DifficultyBadge difficulty={difficulty} />
-          <TextInput
-            accessibilityLabel={`Тариф ${difficulty === 'low' ? 'низкой' : difficulty === 'medium' ? 'средней' : 'высокой'} сложности`}
+          <TextField
+            accessibilityLabel={`Тариф ${difficulty === "low" ? "низкой" : difficulty === "medium" ? "средней" : "высокой"} сложности`}
             keyboardType="number-pad"
             value={values[difficulty]}
             editable={!saving}
             onChangeText={(value) =>
               setValues((previous) => ({ ...previous, [difficulty]: value }))
             }
-            style={[
-              ui.input,
-              {
-                color: colors.text,
-                borderColor: colors.border,
-                backgroundColor: colors.surface,
-                width: 104,
-                textAlign: 'right',
-              },
-            ]}
+            containerStyle={{ width: 104 }}
+            style={{ textAlign: "right" }}
           />
         </View>
       ))}
@@ -85,8 +78,9 @@ function RatesForm({ initial }: { initial: CoinRates }) {
         </Text>
       )}
       <Button
-        label={saving ? 'Сохраняем…' : 'Сохранить тарифы'}
+        label={saving ? "Сохраняем…" : "Сохранить тарифы"}
         tone="primary"
+        size="form"
         disabled={saving}
         onPress={() => void save()}
       />

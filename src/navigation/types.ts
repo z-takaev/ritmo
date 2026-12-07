@@ -12,14 +12,13 @@ export type RootStackParams = {
   HabitForm: { habitId?: number; startDictation?: boolean } | undefined;
   HabitDetail: { habitId: number };
   ProjectDetail: { projectId: number };
-  ProjectForm: { projectId?: number; selectionKey?: string } | undefined;
+  ProjectForm: { projectId?: number } | undefined;
   TaskForm:
     | {
         taskId?: number;
         initialDate?: string;
         startDictation?: boolean;
         projectId?: number | null;
-        selectedProjectId?: number;
       }
     | undefined;
 };

@@ -2,6 +2,10 @@
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 export type AppIconName =
+  | "edit"
+  | "trash"
+  | "previous"
+  | "next"
   | "projects"
   | "text"
   | "check"
@@ -47,6 +51,14 @@ export function AppIcon({
       strokeLinejoin="round"
       accessible={false}
     >
+      {name === "edit" && (
+        <Path d="m15 4 5 5M4 20l5-1L21 7a2.1 2.1 0 0 0-5-5L4 14Z" />
+      )}
+      {name === "trash" && (
+        <Path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
+      )}
+      {name === "previous" && <Path d="m14 6-6 6 6 6" />}
+      {name === "next" && <Path d="m10 6 6 6-6 6" />}
       {name === "projects" && (
         <Path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
       )}
@@ -138,7 +150,7 @@ export function AppIcon({
       )}
       {name === "bell" && (
         <>
-          <Path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5l-2 3ZM10 21h4" />
+          <Path d="M3 18h18l-3-4V9a6 6 0 0 0-12 0v5l-3 4ZM10 22h4" />
         </>
       )}
       {name === "streak" && (

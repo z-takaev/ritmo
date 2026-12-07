@@ -43,3 +43,27 @@ const dark: ThemeColors = {
 };
 
 export const palettes = { light, dark };
+
+export const control = {
+  touch: 48,
+  compact: 38,
+  button: 34,
+  icon: 20,
+  radius: 10,
+  rowRadius: 14,
+} as const;
+
+export const typography = {
+  title: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: "700",
+    letterSpacing: -0.5,
+  },
+  section: { fontSize: 17, lineHeight: 23, fontWeight: "600" },
+  body: { fontSize: 16, lineHeight: 24 },
+  field: { fontSize: 16, lineHeight: 22 },
+  caption: { fontSize: 14, lineHeight: 20 },
+  control: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
+  chip: { fontSize: 13, lineHeight: 19, fontWeight: "500" },
+} as const;

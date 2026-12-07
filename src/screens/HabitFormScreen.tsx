@@ -1,16 +1,10 @@
+import { FormChip } from "../components/FormChip";
 import { useAutoDictation } from "../speech/useAutoDictation";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useState } from "react";
-import {
-  Switch,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { IconButton, SwitchRow, TextField } from "../components/controls";
 import { BottomSheet } from "../components/BottomSheet";
 import { Button, ui } from "../components/ui";
 import { useHabits } from "../habits/HabitsProvider";
@@ -38,6 +32,7 @@ export function HabitFormScreen({
     error: loadError,
     create,
     update,
+    remove,
   } = useHabits();
   const id = route.params?.habitId;
   const habit = habits.find((item) => item.id === id);
@@ -94,8 +89,6 @@ export function HabitFormScreen({
       title={id === undefined ? "Новая привычка" : "Изменить привычку"}
       onClose={() => navigation.goBack()}
       disabled={busy}
-      expanded={expanded}
-      onToggle={() => setExpanded(!expanded)}
     >
       {unavailable ? (
         <Text style={[ui.body, { color: colors.danger }]}>
@@ -114,36 +107,22 @@ export function HabitFormScreen({
             placeholder="Что хочется делать регулярно?"
           />
           <DictationStatus dictation={dictation} />
-          <View style={[ui.row, { justifyContent: "space-between" }]}>
-            <Text style={[ui.body, { color: colors.text, flex: 1 }]}>
-              Многоразовая привычка
-            </Text>
-            <Switch
-              accessibilityLabel="Многоразовая привычка"
-              value={repeatable}
-              onValueChange={setRepeatable}
-              disabled={disabled}
-              trackColor={{ true: colors.accent }}
-            />
-          </View>
+          <SwitchRow
+            label="Многоразовая привычка"
+            value={repeatable}
+            onValueChange={setRepeatable}
+            disabled={disabled}
+          />
           <Text style={[ui.caption, { color: colors.secondary }]}>
             Дни недели
           </Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.days}
-            style={{ flexGrow: 0 }}
-          >
+          <View style={styles.days}>
             {weekdays.map((day) => (
-              <Pressable
+              <FormChip
                 key={day.value}
-                accessibilityRole="button"
                 accessibilityLabel={day.label}
-                accessibilityState={{
-                  selected: days.includes(day.value),
-                  disabled,
-                }}
+                accessibilityRole="checkbox"
+                selected={days.includes(day.value)}
                 disabled={disabled}
                 onPress={() =>
                   setDays((previous) =>
@@ -152,17 +131,6 @@ export function HabitFormScreen({
                       : [...previous, day.value],
                   )
                 }
-                style={[
-                  styles.day,
-                  {
-                    borderColor: days.includes(day.value)
-                      ? colors.accentText
-                      : colors.border,
-                    backgroundColor: days.includes(day.value)
-                      ? colors.accentSurface
-                      : colors.background,
-                  },
-                ]}
               >
                 <Text
                   style={{
@@ -174,9 +142,9 @@ export function HabitFormScreen({
                 >
                   {day.label}
                 </Text>
-              </Pressable>
+              </FormChip>
             ))}
-          </ScrollView>
+          </View>
           {habit && (
             <Text style={[ui.caption, { color: colors.secondary }]}>
               Изменения расписания действуют с завтрашнего дня.
@@ -187,23 +155,22 @@ export function HabitFormScreen({
             disabled={disabled}
             onChange={setDifficulty}
           />
+          <SwitchRow
+            label="Дополнительно"
+            value={expanded}
+            disabled={disabled}
+            onValueChange={setExpanded}
+          />
           {expanded && (
             <View style={ui.stack}>
-              <Text style={[ui.caption, { color: colors.secondary }]}>
-                Индивидуальная награда, монет
-              </Text>
-              <TextInput
-                accessibilityLabel="Индивидуальная награда в монетах, необязательно"
+              <TextField
+                label="Индивидуальная награда, монет"
+                accessibilityLabel="Индивидуальная награда привычки"
                 value={reward}
                 onChangeText={setReward}
                 keyboardType="number-pad"
                 editable={!disabled}
                 placeholder="По тарифу сложности"
-                placeholderTextColor={colors.secondary}
-                style={[
-                  ui.input,
-                  { color: colors.text, borderColor: colors.border },
-                ]}
               />
             </View>
           )}
@@ -215,32 +182,39 @@ export function HabitFormScreen({
               {error || loadError}
             </Text>
           )}
-          <Button
-            label={
-              busy
-                ? "Сохраняем…"
-                : id === undefined
-                  ? "Добавить привычку"
-                  : "Сохранить"
-            }
-            tone="primary"
-            disabled={disabled || !title.trim() || !days.length}
-            onPress={() => void save()}
-          />
+          <View style={ui.row}>
+            <Button
+              label={
+                busy
+                  ? "Сохраняем…"
+                  : id === undefined
+                    ? "Добавить привычку"
+                    : "Сохранить"
+              }
+              tone="primary"
+              size="form"
+              disabled={disabled || !title.trim() || !days.length}
+              onPress={() => void save()}
+            />
+            {habit && (
+              <IconButton
+                icon="trash"
+                label="Удалить привычку"
+                tone="danger"
+                disabled={disabled}
+                onPress={() => {
+                  void remove(habit.id)
+                    .then(() => navigation.goBack())
+                    .catch(() => setError("Не удалось удалить привычку."));
+                }}
+              />
+            )}
+          </View>
         </>
       )}
     </BottomSheet>
   );
 }
 const styles = StyleSheet.create({
-  days: { gap: 4 },
-  day: {
-    minWidth: 48,
-    minHeight: 48,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 8,
-  },
+  days: { flexDirection: "row", flexWrap: "wrap", columnGap: 8, rowGap: 0 },
 });

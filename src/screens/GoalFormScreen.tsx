@@ -4,8 +4,14 @@ import { AppIcon } from "../components/AppIcon";
 import { formatDate } from "../tasks/dates";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useRef, useState } from "react";
-import { Keyboard, Switch, Text, TextInput, View } from "react-native";
+import { Keyboard, Text, View } from "react-native";
 import { BottomSheet } from "../components/BottomSheet";
+import {
+  ChoiceGroup,
+  IconButton,
+  SwitchRow,
+  TextField,
+} from "../components/controls";
 import { Button, ui } from "../components/ui";
 import { useGoals } from "../goals/GoalsProvider";
 import {
@@ -87,17 +93,13 @@ export function GoalFormScreen({
     onChangeText: (value: string) => void,
     numeric = false,
   ) => (
-    <View style={{ gap: 4 }}>
-      <Text style={[ui.caption, { color: colors.secondary }]}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={onChangeText}
-        editable={!disabled}
-        keyboardType={numeric ? "number-pad" : "default"}
-        style={[ui.input, { color: colors.text, borderColor: colors.border }]}
-      />
-    </View>
+    <TextField
+      label={label}
+      value={value}
+      onChangeText={onChangeText}
+      editable={!disabled}
+      keyboardType={numeric ? "number-pad" : "default"}
+    />
   );
   return (
     <BottomSheet
@@ -106,17 +108,16 @@ export function GoalFormScreen({
       onClose={() => navigation.goBack()}
     >
       {id === undefined && (
-        <View style={ui.row}>
-          {creatableGoalTypes.map((value) => (
-            <Button
-              key={value}
-              label={goalTypeLabels[value]}
-              selected={type === value}
-              disabled={disabled}
-              onPress={() => setType(value)}
-            />
-          ))}
-        </View>
+        <ChoiceGroup
+          label="Тип цели"
+          options={creatableGoalTypes.map((value) => ({
+            value,
+            label: goalTypeLabels[value],
+          }))}
+          value={type}
+          onChange={setType}
+          disabled={disabled}
+        />
       )}
       {id !== undefined && (
         <Text style={[ui.caption, { color: colors.secondary }]}>
@@ -128,18 +129,12 @@ export function GoalFormScreen({
       {type === "reward" && field("Награда за достижение", reward, setReward)}
       {type === "wish" && field("Цена в монетах", price, setPrice, true)}
       {type === "wish" && (
-        <View style={ui.row}>
-          <Text style={[ui.body, { color: colors.text, flex: 1 }]}>
-            Многоразовая награда
-          </Text>
-          <Switch
-            accessibilityLabel="Многоразовая награда"
-            value={repeatable}
-            disabled={disabled || !!goal?.purchasedAt}
-            onValueChange={setRepeatable}
-            trackColor={{ true: colors.accent }}
-          />
-        </View>
+        <SwitchRow
+          label="Многоразовая награда"
+          value={repeatable}
+          disabled={disabled || !!goal?.purchasedAt}
+          onValueChange={setRepeatable}
+        />
       )}
       <View style={{ gap: 4 }}>
         <View style={ui.row}>
@@ -195,20 +190,24 @@ export function GoalFormScreen({
           {error ?? loadError ?? "Цель недоступна."}
         </Text>
       )}
-      <Button
-        label="Сохранить"
-        tone="primary"
-        disabled={disabled}
-        onPress={save}
-      />
-      {goal && (
+      <View style={ui.row}>
         <Button
-          label="Удалить цель"
-          tone="danger"
-          disabled={disabled}
-          onPress={() => void perform(() => remove(goal.id))}
+          label={saving ? "Сохраняем…" : "Сохранить"}
+          tone="primary"
+          size="form"
+          disabled={disabled || !title.trim()}
+          onPress={save}
         />
-      )}
+        {goal && (
+          <IconButton
+            icon="trash"
+            label="Удалить цель"
+            tone="danger"
+            disabled={disabled}
+            onPress={() => void perform(() => remove(goal.id))}
+          />
+        )}
+      </View>
     </BottomSheet>
   );
 }

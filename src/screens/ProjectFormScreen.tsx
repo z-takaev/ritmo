@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
-import { CommonActions } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Text, TextInput } from "react-native";
+import { Text, View } from "react-native";
 import { BottomSheet } from "../components/BottomSheet";
+import { IconButton, TextField } from "../components/controls";
 import { Button, LoadState, ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
 import { ColorPicker } from "../projects/ColorPicker";
@@ -44,14 +44,7 @@ export function ProjectFormScreen({
     setError(null);
     try {
       if (id !== undefined) await update(id, { title, color });
-      else {
-        const createdId = await create({ title, color });
-        if (route.params?.selectionKey)
-          navigation.dispatch({
-            ...CommonActions.setParams({ selectedProjectId: createdId }),
-            source: route.params.selectionKey,
-          });
-      }
+      else await create({ title, color });
       navigation.goBack();
     } catch (reason) {
       setError(
@@ -81,18 +74,13 @@ export function ProjectFormScreen({
         </Text>
       ) : (
         <>
-          <TextInput
+          <TextField
             autoFocus={id === undefined}
             accessibilityLabel="Название проекта, обязательное поле"
             value={title}
             onChangeText={setTitle}
             editable={!disabled}
             placeholder="Название проекта"
-            placeholderTextColor={colors.secondary}
-            style={[
-              ui.input,
-              { color: colors.text, borderColor: colors.border },
-            ]}
             onSubmitEditing={() => {
               if (title.trim()) void save();
             }}
@@ -107,43 +95,47 @@ export function ProjectFormScreen({
               {error}
             </Text>
           )}
-          <Button
-            label={
-              saving
-                ? "Сохраняем…"
-                : id === undefined
-                  ? "Создать проект"
-                  : "Сохранить"
-            }
-            tone="primary"
-            disabled={disabled || !title.trim()}
-            onPress={() => void save()}
-          />
-          {id !== undefined && (
+          <View style={ui.row}>
             <Button
-              label="Удалить проект, сохранив задачи"
-              tone="danger"
-              disabled={disabled}
-              onPress={() => {
-                if (locked.current) return;
-                locked.current = true;
-                setSaving(true);
-                void remove(id)
-                  .then(() => navigation.goBack())
-                  .catch((reason: unknown) =>
-                    setError(
-                      reason instanceof Error
-                        ? reason.message
-                        : "Не удалось удалить проект.",
-                    ),
-                  )
-                  .finally(() => {
-                    locked.current = false;
-                    setSaving(false);
-                  });
-              }}
+              size="form"
+              label={
+                saving
+                  ? "Сохраняем…"
+                  : id === undefined
+                    ? "Создать проект"
+                    : "Сохранить"
+              }
+              tone="primary"
+              disabled={disabled || !title.trim()}
+              onPress={() => void save()}
             />
-          )}
+            {id !== undefined && (
+              <IconButton
+                icon="trash"
+                label="Удалить проект, сохранив задачи"
+                tone="danger"
+                disabled={disabled}
+                onPress={() => {
+                  if (locked.current) return;
+                  locked.current = true;
+                  setSaving(true);
+                  void remove(id)
+                    .then(() => navigation.goBack())
+                    .catch((reason: unknown) =>
+                      setError(
+                        reason instanceof Error
+                          ? reason.message
+                          : "Не удалось удалить проект.",
+                      ),
+                    )
+                    .finally(() => {
+                      locked.current = false;
+                      setSaving(false);
+                    });
+                }}
+              />
+            )}
+          </View>
         </>
       )}
     </BottomSheet>

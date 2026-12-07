@@ -2,10 +2,11 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useMemo, useState } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { Button, Content, EmptyState, Screen, ui } from "../components/ui";
+import { IconButton, Section } from "../components/controls";
+import { Content, EmptyState, Screen, ui } from "../components/ui";
 import { WeekCalendar } from "../components/WeekCalendar";
 import { ActivityGrid } from "../habits/ActivityGrid";
-import { HabitRow } from "../habits/HabitRow";
+import { HabitCompletionControl } from "../habits/HabitRow";
 import { useHabits } from "../habits/HabitsProvider";
 import { habitStats, scheduleFor, weekdays } from "../habits/model";
 import type { RootStackParams } from "../navigation/types";
@@ -47,53 +48,55 @@ export function HabitDetailScreen({
   return (
     <Screen bottom>
       <Content>
-        <Text
-          accessibilityRole="header"
-          style={[ui.title, { color: colors.text }]}
-        >
-          {habit.title}
-        </Text>
+        <View style={[ui.row, { flexWrap: "nowrap" }]}>
+          <Text
+            accessibilityRole="header"
+            style={[ui.title, { color: colors.text, flex: 1 }]}
+          >
+            {habit.title}
+          </Text>
+          <View style={ui.iconActions}>
+            <IconButton
+              icon="edit"
+              label="Изменить привычку"
+              disabled={busy}
+              onPress={() =>
+                navigation.navigate("HabitForm", { habitId: habit.id })
+              }
+            />
+            <IconButton
+              icon="trash"
+              label="Удалить привычку"
+              tone="danger"
+              disabled={busy}
+              onPress={deleteHabit}
+            />
+          </View>
+        </View>
         <Text style={[ui.body, { color: colors.secondary }]}>
           {weekdays
             .filter((day) => days.includes(day.value))
             .map((day) => day.label)
             .join(" · ")}
         </Text>
-        <View
-          style={[
-            ui.panel,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[ui.sectionTitle, { color: colors.text }]}>Серии</Text>
-          <Text style={[ui.body, { color: colors.secondary }]}>
-            Текущая серия: {stats.current}
-          </Text>
-          <Text style={[ui.body, { color: colors.secondary }]}>
-            Лучшая серия: {stats.best}
-          </Text>
-        </View>
+        <Section title="Серии">
+          <View style={[ui.row, { justifyContent: "space-between" }]}>
+            <Text style={[ui.caption, { color: colors.secondary }]}>
+              Сейчас: {stats.current}
+            </Text>
+            <Text style={[ui.caption, { color: colors.secondary }]}>
+              Рекорд: {stats.best}
+            </Text>
+          </View>
+        </Section>
         <ActivityGrid habit={habit} today={today} />
         <WeekCalendar selected={date} today={today} onSelect={setDate} />
-        <HabitRow
-          habit={habit}
-          date={date}
-          today={today}
-          onOpen={() => navigation.navigate("HabitForm", { habitId: habit.id })}
-        />
-        <Button
-          label="Изменить привычку"
-          disabled={busy}
-          onPress={() =>
-            navigation.navigate("HabitForm", { habitId: habit.id })
-          }
-        />
-        <Button
-          label="Удалить привычку"
-          tone="danger"
-          disabled={busy}
-          onPress={deleteHabit}
-        />
+        <View style={[ui.row, { justifyContent: "space-between" }]}>
+          <Text style={[ui.caption, { color: colors.secondary, flex: 1 }]}>
+            Выполнение за выбранный день
+          </Text>
+          <HabitCompletionControl habit={habit} date={date} today={today} />
+        </View>
       </Content>
     </Screen>
   );

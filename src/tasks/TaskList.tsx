@@ -15,7 +15,9 @@ export function TaskList({
   empty,
   onEdit,
   showProject = true,
+  showDate = true,
   groupByCompletion = false,
+  showCompletionHeading = true,
 }: {
   tasks: Task[];
   today: string;
@@ -23,7 +25,9 @@ export function TaskList({
   empty: ReactElement;
   onEdit: (id: number) => void;
   showProject?: boolean;
+  showDate?: boolean;
   groupByCompletion?: boolean;
+  showCompletionHeading?: boolean;
 }) {
   const coins = useCoins();
   const { colors } = useTheme();
@@ -45,19 +49,23 @@ export function TaskList({
       empty={empty}
       renderRow={(task, controls) => (
         <View>
-          {groupByCompletion && controls.isFirst && task.completedAt && (
-            <Text
-              accessibilityRole="header"
-              style={[
-                ui.caption,
-                { color: colors.secondary, paddingVertical: 12 },
-              ]}
-            >
-              Выполненные
-            </Text>
-          )}
+          {groupByCompletion &&
+            showCompletionHeading &&
+            controls.isFirst &&
+            task.completedAt && (
+              <Text
+                accessibilityRole="header"
+                style={[
+                  ui.caption,
+                  { color: colors.secondary, paddingVertical: 12 },
+                ]}
+              >
+                Выполненные
+              </Text>
+            )}
           <TaskRow
             showProject={showProject}
+            showDate={showDate}
             task={task}
             isFirst={controls.isFirst}
             isLast={controls.isLast}

@@ -43,6 +43,7 @@ export function TasksScreen() {
       <TaskList
         tasks={loading || error ? [] : planned}
         today={today}
+        showDate={false}
         header={header}
         empty={
           !loading && !error ? (

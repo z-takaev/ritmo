@@ -2,14 +2,12 @@ import { ProjectOptions } from "../projects/ProjectPicker";
 import { useProjects } from "../projects/ProjectsProvider";
 import { useAutoDictation } from "../speech/useAutoDictation";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { Switch } from "react-native";
 import { useReminders } from "../reminders/RemindersProvider";
 import { reminderTimestamp } from "../reminders/model";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Keyboard,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -19,6 +17,7 @@ import {
 
 import { AppIcon } from "../components/AppIcon";
 import { BottomSheet } from "../components/BottomSheet";
+import { SwitchRow, IconButton, TextField } from "../components/controls";
 import { Button, LoadState, ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
 import { formatDate, localDate } from "../tasks/dates";
@@ -65,10 +64,6 @@ export function TaskFormScreen({
   const [projectId, setProjectId] = useState<number | null>(
     task?.projectId ?? route.params?.projectId ?? null,
   );
-  useEffect(() => {
-    if (route.params?.selectedProjectId !== undefined)
-      setProjectId(route.params.selectedProjectId);
-  }, [route.params?.selectedProjectId]);
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description);
   const [descriptionFocused, setDescriptionFocused] = useState(false);
@@ -79,6 +74,7 @@ export function TaskFormScreen({
   const [checklist, setChecklist] = useState(initial.checklist ?? []);
   const [date, setDate] = useState(initial.scheduledDate);
   const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty);
+  const [difficultyChosen, setDifficultyChosen] = useState(id !== undefined);
   const [reward, setReward] = useState(
     task?.rewardOverride == null ? "" : String(task.rewardOverride),
   );
@@ -91,7 +87,9 @@ export function TaskFormScreen({
   const selectedProject = projects.projects.find(
     (item) => item.id === projectId,
   );
-  const [showOptions, setShowOptions] = useState(false);
+  const [showOptions, setShowOptions] = useState(
+    !!initial.description || !!initial.checklist?.length,
+  );
   const saveLocked = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -163,19 +161,6 @@ export function TaskFormScreen({
       title={id === undefined ? "Новая задача" : "Изменить задачу"}
       onClose={() => navigation.goBack()}
       disabled={busy || saving || permissionBusy}
-      expanded={showOptions}
-      onToggle={() => {
-        if (
-          showOptions &&
-          dictation.field === "description" &&
-          dictation.active
-        )
-          void dictation.cancel();
-        setShowOptions(!showOptions);
-        setShowDifficulty(false);
-        setShowDate(false);
-        setShowProject(false);
-      }}
     >
       {missing ? (
         <Text style={[ui.body, { color: colors.danger }]}>
@@ -196,13 +181,7 @@ export function TaskFormScreen({
             }}
           />
           <DictationStatus dictation={dictation} />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            style={{ flexGrow: 0 }}
-            contentContainerStyle={styles.fields}
-          >
+          <View style={styles.fields}>
             <FormChip
               accessibilityLabel={`Дата задачи: ${date ? formatDate(date) : "без даты"}. Изменить`}
               expanded={showDate}
@@ -235,7 +214,11 @@ export function TaskFormScreen({
               }}
             >
               <View importantForAccessibility="no-hide-descendants">
-                <DifficultyBadge difficulty={difficulty} labelSize={13} />
+                <DifficultyBadge
+                  difficulty={difficulty}
+                  labelSize={13}
+                  showLabel={difficultyChosen}
+                />
               </View>
             </FormChip>
             <View style={{ maxWidth: 160 }}>
@@ -255,18 +238,61 @@ export function TaskFormScreen({
                   size={17}
                   color={selectedProject?.color ?? colors.accentText}
                 />
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.chipText,
-                    { color: colors.text, flexShrink: 1 },
-                  ]}
-                >
-                  {selectedProject?.title ?? "Проект"}
-                </Text>
+                {(id !== undefined || selectedProject) && (
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.chipText,
+                      { color: colors.text, flexShrink: 1 },
+                    ]}
+                  >
+                    {selectedProject?.title ?? "Проект"}
+                  </Text>
+                )}
               </FormChip>
             </View>
-          </ScrollView>
+            <FormChip
+              accessibilityLabel={`Напоминание: ${reminderTime ?? "Выключено"}`}
+              accessibilityRole="checkbox"
+              selected={reminderTime !== null}
+              disabled={disabled || !!task?.completedAt || !date}
+              onPress={() => {
+                Keyboard.dismiss();
+                setShowDate(false);
+                setShowDifficulty(false);
+                setShowProject(false);
+                if (reminderTime) {
+                  setReminderTime(null);
+                  return;
+                }
+                setError(null);
+                setPermissionBusy(true);
+                void reminders
+                  .requestPermission()
+                  .then(() => {
+                    const next = new Date(Date.now() + 60 * 60 * 1000);
+                    setReminderTime(
+                      `${String(next.getHours()).padStart(2, "0")}:${String(next.getMinutes()).padStart(2, "0")}`,
+                    );
+                  })
+                  .catch((reason: unknown) =>
+                    setError(
+                      reason instanceof Error
+                        ? reason.message
+                        : "Не удалось включить напоминание.",
+                    ),
+                  )
+                  .finally(() => setPermissionBusy(false));
+              }}
+            >
+              <AppIcon name="bell" size={17} color={colors.accentText} />
+              {(id !== undefined || reminderTime) && (
+                <Text style={[styles.chipText, { color: colors.text }]}>
+                  {reminderTime ?? "Напомнить"}
+                </Text>
+              )}
+            </FormChip>
+          </View>
           <LoadState
             loading={projects.loading}
             error={projects.error}
@@ -279,11 +305,6 @@ export function TaskFormScreen({
               onChange={(value) => {
                 if (value !== "all") setProjectId(value);
                 setShowProject(false);
-              }}
-              onCreate={() => {
-                Keyboard.dismiss();
-                setShowProject(false);
-                navigation.navigate("ProjectForm", { selectionKey: route.key });
               }}
             />
           )}
@@ -304,43 +325,11 @@ export function TaskFormScreen({
               disabled={disabled}
               onChange={(value) => {
                 setDifficulty(value);
+                setDifficultyChosen(true);
                 setShowDifficulty(false);
               }}
             />
           )}
-          <View style={[ui.row, { justifyContent: "space-between" }]}>
-            <Text style={[ui.caption, { color: colors.text }]}>
-              Напомнить о задаче
-            </Text>
-            <Switch
-              accessibilityLabel="Напомнить о задаче"
-              value={reminderTime !== null}
-              disabled={disabled || !!task?.completedAt || !date}
-              onValueChange={(enabled) => {
-                if (!enabled) {
-                  setReminderTime(null);
-                  return;
-                }
-                setPermissionBusy(true);
-                void reminders
-                  .requestPermission()
-                  .then(() => {
-                    const next = new Date(Date.now() + 60 * 60 * 1000);
-                    setReminderTime(
-                      `${String(next.getHours()).padStart(2, "0")}:${String(next.getMinutes()).padStart(2, "0")}`,
-                    );
-                  })
-                  .catch((error: unknown) =>
-                    setError(
-                      error instanceof Error
-                        ? error.message
-                        : "Не удалось включить напоминание.",
-                    ),
-                  )
-                  .finally(() => setPermissionBusy(false));
-              }}
-            />
-          </View>
           {reminderTime && (
             <Button
               label={`Время: ${reminderTime}`}
@@ -364,6 +353,20 @@ export function TaskFormScreen({
               }}
             />
           )}
+          <SwitchRow
+            label="Дополнительно"
+            value={showOptions}
+            disabled={formBusy}
+            onValueChange={(expanded) => {
+              if (
+                !expanded &&
+                dictation.field === "description" &&
+                dictation.active
+              )
+                void dictation.cancel();
+              setShowOptions(expanded);
+            }}
+          />
           {showOptions && (
             <View style={ui.stack}>
               <View
@@ -417,30 +420,15 @@ export function TaskFormScreen({
                 onChange={setChecklist}
                 disabled={disabled}
               />
-              <Text style={[ui.caption, { color: colors.secondary }]}>
-                Индивидуальная награда, монет
-              </Text>
-              <TextInput
+              <TextField
+                label="Индивидуальная награда, монет"
                 accessibilityLabel="Индивидуальная награда задачи"
                 value={reward}
                 onChangeText={setReward}
                 keyboardType="number-pad"
                 editable={!disabled}
                 placeholder="По тарифу сложности"
-                placeholderTextColor={colors.secondary}
-                style={[
-                  ui.input,
-                  { color: colors.text, borderColor: colors.border },
-                ]}
               />
-              {task && (
-                <Button
-                  label="Удалить задачу"
-                  tone="danger"
-                  disabled={disabled}
-                  onPress={deleteTask}
-                />
-              )}
             </View>
           )}
           {(error || loadError) && (
@@ -451,18 +439,30 @@ export function TaskFormScreen({
               {error || loadError}
             </Text>
           )}
-          <Button
-            label={
-              busy
-                ? "Сохраняем…"
-                : id === undefined
-                  ? "Добавить задачу"
-                  : "Сохранить"
-            }
-            tone="primary"
-            disabled={disabled || !title.trim()}
-            onPress={() => void save()}
-          />
+          <View style={ui.row}>
+            <Button
+              label={
+                saving || busy
+                  ? "Сохраняем…"
+                  : id === undefined
+                    ? "Добавить задачу"
+                    : "Сохранить"
+              }
+              tone="primary"
+              size="form"
+              disabled={disabled || !title.trim()}
+              onPress={() => void save()}
+            />
+            {task && (
+              <IconButton
+                icon="trash"
+                label="Удалить задачу"
+                tone="danger"
+                disabled={disabled}
+                onPress={deleteTask}
+              />
+            )}
+          </View>
         </>
       )}
     </BottomSheet>
@@ -479,7 +479,13 @@ const styles = StyleSheet.create({
     textAlignVertical: "top",
     includeFontPadding: false,
   },
-  fields: { flexDirection: "row", alignItems: "center", gap: 8 },
+  fields: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: 8,
+    rowGap: 0,
+  },
   chipText: {
     fontSize: 13,
     lineHeight: 19,

@@ -23,7 +23,7 @@ export function MainHeader({ section }: { section: string }) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Открыть меню"
-          onPress={openMenu}
+          onPress={() => openMenu(section)}
           style={styles.menu}
         >
           <AppIcon name="menu" size={24} color={colors.text} />

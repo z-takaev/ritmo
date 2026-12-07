@@ -8,6 +8,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { reorderAccessibility } from "../components/ReorderableCollection";
+import { ListRow } from "../components/controls";
 import { ui } from "../components/ui";
 import { DifficultyBadge } from "../tasks/DifficultyBadge";
 import { useTheme } from "../theme/ThemeProvider";
@@ -45,25 +46,11 @@ export function HabitRow({
 }) {
   const { colors } = useTheme();
   const dragActivation = useDragActivation();
-  const { busy, setCompleted, setCount, remove } = useHabits();
-  const count = completionCount(habit, date);
-  const done = isCompleted(habit, date);
+  const { busy, remove } = useHabits();
   const streak = useMemo(
     () => habitStats(habit, today).current,
     [habit, today],
   );
-  const planned = isScheduled(habit, date);
-  const disabled = busy || interactionDisabled || date > today || !planned;
-  const changeCount = (delta: -1 | 1) => {
-    if (disabled || (delta === -1 && count === 0)) return;
-    void setCount(habit.id, date, count + delta, count, randomUUID()).catch(
-      (error: unknown) =>
-        Alert.alert(
-          "Не удалось сохранить",
-          error instanceof Error ? error.message : "Повторите попытку.",
-        ),
-    );
-  };
   return (
     <SwipeToDelete
       isFirst={isFirst}
@@ -76,8 +63,7 @@ export function HabitRow({
         )
       }
     >
-      <View
-        accessible={false}
+      <ListRow
         style={[
           styles.row,
           { backgroundColor: colors.surface, borderColor: colors.border },
@@ -119,98 +105,138 @@ export function HabitRow({
           </View>
         </Pressable>
 
-        {!habit.repeatable && (
-          <Pressable
-            {...dragActivation}
-            accessibilityRole="checkbox"
-            accessibilityLabel={`${done ? "Отменить" : "Отметить"} привычку: ${habit.title}`}
-            accessibilityState={{ checked: done, disabled }}
-            disabled={disabled}
-            style={styles.check}
-            onPress={() =>
-              void setCompleted(habit.id, date, !done).catch((error) =>
-                Alert.alert(
-                  "Не удалось сохранить",
-                  error instanceof Error ? error.message : "Повторите попытку.",
-                ),
-              )
-            }
-          >
-            <Ionicons
-              name={done ? "checkmark-circle" : "ellipse-outline"}
-              size={23}
-              color={
-                disabled && !done
-                  ? colors.border
-                  : done
-                    ? colors.accent
-                    : colors.secondary
-              }
-              accessible={false}
-            />
-          </Pressable>
-        )}
-
-        {habit.repeatable && (
-          <View style={styles.counter}>
-            <Pressable
-              {...dragActivation}
-              accessibilityRole="button"
-              accessibilityLabel={`Убрать одно выполнение: ${habit.title}`}
-              accessibilityState={{ disabled: disabled || count === 0 }}
-              disabled={disabled || count === 0}
-              style={styles.check}
-              onPress={() => changeCount(-1)}
-            >
-              <View
-                style={[
-                  styles.stepSurface,
-                  {
-                    backgroundColor: colors.accentSurface,
-                    borderColor: colors.accentSurface,
-                    opacity: disabled || count === 0 ? 0.4 : 1,
-                  },
-                ]}
-              >
-                <AppIcon name="minus" size={20} color={colors.accentText} />
-              </View>
-            </Pressable>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              accessibilityLabel={`Выполнений за день: ${count}`}
-              style={[styles.count, { color: colors.text }]}
-            >
-              {count}
-            </Text>
-            <Pressable
-              {...dragActivation}
-              accessibilityRole="button"
-              accessibilityLabel={`Добавить выполнение: ${habit.title}`}
-              accessibilityState={{ disabled }}
-              disabled={disabled}
-              style={styles.check}
-              onPress={() => changeCount(1)}
-            >
-              <View
-                style={[
-                  styles.stepSurface,
-                  {
-                    backgroundColor: colors.accentSurface,
-                    borderColor: colors.accentSurface,
-                    opacity: disabled ? 0.45 : 1,
-                  },
-                ]}
-              >
-                <AppIcon name="add" size={20} color={colors.accentText} />
-              </View>
-            </Pressable>
-          </View>
-        )}
-      </View>
+        <HabitCompletionControl
+          habit={habit}
+          date={date}
+          today={today}
+          interactionDisabled={interactionDisabled}
+        />
+      </ListRow>
     </SwipeToDelete>
   );
 }
+export function HabitCompletionControl({
+  habit,
+  date,
+  today,
+  interactionDisabled = false,
+}: {
+  habit: Habit;
+  date: string;
+  today: string;
+  interactionDisabled?: boolean;
+}) {
+  const { colors } = useTheme();
+  const dragActivation = useDragActivation();
+  const { busy, setCompleted, setCount } = useHabits();
+  const count = completionCount(habit, date);
+  const done = isCompleted(habit, date);
+  const planned = isScheduled(habit, date);
+  const disabled = busy || interactionDisabled || date > today || !planned;
+  const changeCount = (delta: -1 | 1) => {
+    if (disabled || (delta === -1 && count === 0)) return;
+    void setCount(habit.id, date, count + delta, count, randomUUID()).catch(
+      (error: unknown) =>
+        Alert.alert(
+          "Не удалось сохранить",
+          error instanceof Error ? error.message : "Повторите попытку.",
+        ),
+    );
+  };
+  return (
+    <>
+      {!habit.repeatable && (
+        <Pressable
+          {...dragActivation}
+          accessibilityRole="checkbox"
+          accessibilityLabel={`${done ? "Отменить" : "Отметить"} привычку: ${habit.title}`}
+          accessibilityState={{ checked: done, disabled }}
+          disabled={disabled}
+          style={styles.check}
+          onPress={() =>
+            void setCompleted(habit.id, date, !done).catch((error) =>
+              Alert.alert(
+                "Не удалось сохранить",
+                error instanceof Error ? error.message : "Повторите попытку.",
+              ),
+            )
+          }
+        >
+          <Ionicons
+            name={done ? "checkmark-circle" : "ellipse-outline"}
+            size={23}
+            color={
+              disabled && !done
+                ? colors.border
+                : done
+                  ? colors.accent
+                  : colors.secondary
+            }
+            accessible={false}
+          />
+        </Pressable>
+      )}
+
+      {habit.repeatable && (
+        <View style={styles.counter}>
+          <Pressable
+            {...dragActivation}
+            accessibilityRole="button"
+            accessibilityLabel={`Убрать одно выполнение: ${habit.title}`}
+            accessibilityState={{ disabled: disabled || count === 0 }}
+            disabled={disabled || count === 0}
+            style={styles.check}
+            onPress={() => changeCount(-1)}
+          >
+            <View
+              style={[
+                styles.stepSurface,
+                {
+                  backgroundColor: colors.accentSurface,
+                  borderColor: colors.accentSurface,
+                  opacity: disabled || count === 0 ? 0.4 : 1,
+                },
+              ]}
+            >
+              <AppIcon name="minus" size={20} color={colors.accentText} />
+            </View>
+          </Pressable>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            accessibilityLabel={`Выполнений за день: ${count}`}
+            style={[styles.count, { color: colors.text }]}
+          >
+            {count}
+          </Text>
+          <Pressable
+            {...dragActivation}
+            accessibilityRole="button"
+            accessibilityLabel={`Добавить выполнение: ${habit.title}`}
+            accessibilityState={{ disabled }}
+            disabled={disabled}
+            style={styles.check}
+            onPress={() => changeCount(1)}
+          >
+            <View
+              style={[
+                styles.stepSurface,
+                {
+                  backgroundColor: colors.accentSurface,
+                  borderColor: colors.accentSurface,
+                  opacity: disabled ? 0.45 : 1,
+                },
+              ]}
+            >
+              <AppIcon name="add" size={20} color={colors.accentText} />
+            </View>
+          </Pressable>
+        </View>
+      )}
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",

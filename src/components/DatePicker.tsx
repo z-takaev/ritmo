@@ -1,6 +1,6 @@
 import { CalendarDayNumber } from "./CalendarDayNumber";
 import { CalendarTransition } from "./CalendarTransition";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { IconButton } from "./controls";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -55,26 +55,17 @@ export function DatePicker({
           {formatDate(month, { month: "long", year: "numeric" })}
         </Text>
         {([-1, 1] as const).map((direction) => (
-          <Pressable
+          <IconButton
             key={direction}
-            accessibilityRole="button"
-            accessibilityLabel={
-              direction === -1 ? "Предыдущий месяц" : "Следующий месяц"
-            }
+            icon={direction === -1 ? "previous" : "next"}
+            label={direction === -1 ? "Предыдущий месяц" : "Следующий месяц"}
             disabled={disabled}
             onPress={() => {
               const next = parseDate(month);
               next.setMonth(next.getMonth() + direction);
               setMonth(localDate(next));
             }}
-            style={styles.arrow}
-          >
-            <Ionicons
-              name={direction === -1 ? "chevron-back" : "chevron-forward"}
-              size={18}
-              color={colors.accentText}
-            />
-          </Pressable>
+          />
         ))}
       </View>
       <View style={styles.week}>
@@ -133,12 +124,6 @@ const styles = StyleSheet.create({
     textTransform: "capitalize",
     fontWeight: "600",
     paddingLeft: 4,
-  },
-  arrow: {
-    width: 48,
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
   },
   week: { flexDirection: "row" },
   weekday: { flex: 1, textAlign: "center", fontSize: 12, paddingVertical: 4 },

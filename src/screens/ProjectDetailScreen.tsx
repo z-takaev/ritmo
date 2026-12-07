@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { FloatingAddButton } from "../components/FloatingAddButton";
 import { OrbitEmptyState } from "../components/OrbitEmptyState";
+import { DisclosureRow, IconButton, ChoiceGroup } from "../components/controls";
 import { Button, LoadState, Screen, ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
 import { ProjectBadge } from "../projects/ProjectBadge";
@@ -57,6 +58,7 @@ export function ProjectDetailScreen({
         today={today}
         showProject={false}
         groupByCompletion
+        showCompletionHeading={false}
         onEdit={(id) => navigation.navigate("TaskForm", { taskId: id })}
         header={
           <View style={ui.stack}>
@@ -74,8 +76,9 @@ export function ProjectDetailScreen({
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <ProjectBadge title={project.title} color={project.color} />
                   </View>
-                  <Button
-                    label="Изменить"
+                  <IconButton
+                    icon="edit"
+                    label="Изменить проект"
                     disabled={disabled}
                     onPress={() =>
                       navigation.navigate("ProjectForm", {
@@ -84,23 +87,20 @@ export function ProjectDetailScreen({
                     }
                   />
                 </View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={ui.row}
-                >
-                  {taskFilters.map((item) => (
-                    <Button
-                      key={item.value}
-                      label={item.value === "all" ? "Все даты" : item.label}
-                      selected={filter === item.value}
-                      onPress={() => setFilter(item.value)}
-                    />
-                  ))}
-                </ScrollView>
+                <ChoiceGroup
+                  scrollable
+                  label="Фильтр задач"
+                  options={taskFilters.map((item) => ({
+                    ...item,
+                    label: item.value === "all" ? "Все даты" : item.label,
+                  }))}
+                  value={filter}
+                  onChange={setFilter}
+                />
                 {!onlyCompleted && completed.length > 0 && (
-                  <Button
-                    label={`${showCompleted ? "Скрыть выполненные" : "Показать выполненные"} · ${completed.length}`}
+                  <DisclosureRow
+                    label={`Выполненные · ${completed.length}`}
+                    expanded={showCompleted}
                     onPress={() => setShowCompleted(!showCompleted)}
                   />
                 )}

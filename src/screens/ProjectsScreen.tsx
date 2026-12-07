@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Pressable, Text, View } from "react-native";
+import { IconButton, ListRow } from "../components/controls";
 import { AppIcon } from "../components/AppIcon";
 import { useDragActivation } from "../components/DragActivation";
 import { FloatingAddButton } from "../components/FloatingAddButton";
@@ -34,8 +35,10 @@ function ProjectRow({
   const { colors } = useTheme();
   const drag = useDragActivation();
   return (
-    <View
+    <ListRow
       style={{
+        paddingHorizontal: 0,
+        paddingVertical: 0,
         flexDirection: "row",
         alignItems: "center",
         backgroundColor: colors.surface,
@@ -73,21 +76,13 @@ function ProjectRow({
         </Text>
         <Text style={[ui.caption, { color: colors.secondary }]}>{count}</Text>
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Изменить проект: ${project.title}`}
+      <IconButton
+        icon="edit"
+        label={`Изменить проект: ${project.title}`}
         disabled={controls.disabled}
         onPress={onEdit}
-        style={{
-          minWidth: 48,
-          minHeight: 48,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <AppIcon name="settings" size={19} color={colors.secondary} />
-      </Pressable>
-    </View>
+      />
+    </ListRow>
   );
 }
 export function ProjectsScreen() {

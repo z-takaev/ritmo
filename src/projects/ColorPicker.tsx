@@ -1,8 +1,8 @@
+import { TextField } from "../components/controls";
 import { useId, useState } from "react";
 import {
   Pressable,
   Text,
-  TextInput,
   View,
   type GestureResponderEvent,
 } from "react-native";
@@ -202,7 +202,7 @@ export function ColorPicker({
                 borderColor: colors.border,
               }}
             />
-            <TextInput
+            <TextField
               value={hex}
               accessibilityLabel="Свой цвет в формате #RRGGBB"
               autoCapitalize="characters"
@@ -211,10 +211,7 @@ export function ColorPicker({
               maxLength={7}
               placeholder="#RRGGBB"
               placeholderTextColor={colors.secondary}
-              style={[
-                ui.input,
-                { flex: 1, color: colors.text, borderColor: colors.border },
-              ]}
+              containerStyle={{ flex: 1 }}
               onChangeText={(text) => {
                 setHex(text);
                 if (/^#[0-9a-f]{6}$/i.test(text)) {

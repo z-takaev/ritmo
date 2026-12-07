@@ -7,6 +7,7 @@ import { AppIcon } from "../components/AppIcon";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { ListRow } from "../components/controls";
 import { ui } from "../components/ui";
 import { reorderAccessibility } from "../components/ReorderableCollection";
 import { useTheme } from "../theme/ThemeProvider";
@@ -19,6 +20,7 @@ import { DifficultyBadge } from "./DifficultyBadge";
 export function TaskRow({
   task,
   showProject = true,
+  showDate = true,
   today,
   onEdit,
   interactionDisabled = false,
@@ -30,6 +32,7 @@ export function TaskRow({
 }: {
   task: Task;
   showProject?: boolean;
+  showDate?: boolean;
   today: string;
   onEdit: () => void;
   interactionDisabled?: boolean;
@@ -67,10 +70,7 @@ export function TaskRow({
         )
       }
     >
-      <View
-        accessible={false}
-        style={[styles.row, { borderColor: colors.border }]}
-      >
+      <ListRow style={styles.row}>
         <Pressable
           {...dragActivation}
           accessibilityRole="checkbox"
@@ -128,44 +128,53 @@ export function TaskRow({
             </Text>
             <DifficultyBadge difficulty={task.difficulty} showLabel={false} />
           </View>
-          <View style={styles.metadata}>
-            {showProject && project && (
-              <ProjectBadge title={project.title} color={project.color} />
-            )}
-            {!!task.checklist?.length && (
-              <Text style={[styles.metadataText, { color: colors.secondary }]}>
-                ✓ {task.checklist.filter((item) => item.completed).length}/
-                {task.checklist.length}
-              </Text>
-            )}
-            <Text
-              style={[
-                ui.caption,
-                styles.metadataText,
-                { color: overdue ? colors.danger : colors.secondary },
-              ]}
-            >
-              {task.scheduledDate
-                ? `${overdue ? "Просрочена · " : ""}${scheduledDateLabel}`
-                : "Без даты"}
-            </Text>
-            {task.reminderTime && (
-              <View
-                accessible
-                accessibilityLabel={`Напоминание в ${task.reminderTime}`}
-                style={styles.reminder}
-              >
-                <AppIcon name="bell" size={16} color={colors.secondary} />
+          {(showDate ||
+            (showProject && project) ||
+            !!task.checklist?.length ||
+            task.reminderTime) && (
+            <View style={styles.metadata}>
+              {showProject && project && (
+                <ProjectBadge title={project.title} color={project.color} />
+              )}
+              {!!task.checklist?.length && (
                 <Text
                   style={[styles.metadataText, { color: colors.secondary }]}
                 >
-                  {task.reminderTime}
+                  ✓ {task.checklist.filter((item) => item.completed).length}/
+                  {task.checklist.length}
                 </Text>
-              </View>
-            )}
-          </View>
+              )}
+              {showDate && (
+                <Text
+                  style={[
+                    ui.caption,
+                    styles.metadataText,
+                    { color: overdue ? colors.danger : colors.secondary },
+                  ]}
+                >
+                  {task.scheduledDate
+                    ? `${overdue ? "Просрочена · " : ""}${scheduledDateLabel}`
+                    : "Без даты"}
+                </Text>
+              )}
+              {task.reminderTime && (
+                <View
+                  accessible
+                  accessibilityLabel={`Напоминание в ${task.reminderTime}`}
+                  style={styles.reminder}
+                >
+                  <AppIcon name="bell" size={16} color={colors.secondary} />
+                  <Text
+                    style={[styles.metadataText, { color: colors.secondary }]}
+                  >
+                    {task.reminderTime}
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
         </Pressable>
-      </View>
+      </ListRow>
     </SwipeToDelete>
   );
 }
@@ -174,16 +183,19 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     paddingVertical: spacing.xs,
+    paddingLeft: 0,
     paddingRight: spacing.sm,
     alignItems: "center",
   },
   checkbox: {
+    alignSelf: "center",
     minWidth: 48,
     minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
   },
   details: {
+    justifyContent: "center",
     flex: 1,
     minWidth: 0,
     minHeight: 48,
