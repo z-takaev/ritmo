@@ -20,6 +20,8 @@ export function SwipeToDelete({
   disabled,
   onDelete,
   backgroundColor,
+  actionIcon = "trash-outline",
+  deleteOnSwipe = false,
   isFirst = false,
   isLast = false,
 }: PropsWithChildren<{
@@ -27,6 +29,8 @@ export function SwipeToDelete({
   disabled: boolean;
   onDelete: () => void;
   backgroundColor?: string;
+  deleteOnSwipe?: boolean;
+  actionIcon?: "trash-outline" | "close-outline";
   isFirst?: boolean;
   isLast?: boolean;
 }>) {
@@ -61,6 +65,13 @@ export function SwipeToDelete({
         );
       })
       .onEnd((event) => {
+        if (deleteOnSwipe && event.translationX < -72) {
+          settled.value = 0;
+          offset.value = withTiming(0, { duration });
+          runOnJS(setOpen)(false);
+          runOnJS(onDelete)();
+          return;
+        }
         const shouldOpen =
           offset.value + event.velocityX * 0.06 < -ACTION_WIDTH / 2;
         settled.value = shouldOpen ? -ACTION_WIDTH : 0;
@@ -73,7 +84,15 @@ export function SwipeToDelete({
         }
       });
     return pan;
-  }, [gestureDisabled, duration, offset, start, settled]);
+  }, [
+    gestureDisabled,
+    duration,
+    offset,
+    start,
+    settled,
+    deleteOnSwipe,
+    onDelete,
+  ]);
   const contentStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: offset.value }],
   }));
@@ -111,7 +130,7 @@ export function SwipeToDelete({
             ]}
           >
             <Ionicons
-              name="trash-outline"
+              name={actionIcon}
               size={23}
               color="#FFFFFF"
               accessible={false}

@@ -1,3 +1,4 @@
+import { NotificationsProvider } from "./src/notifications/NotificationsProvider";
 import { ProjectsProvider, useProjects } from "./src/projects/ProjectsProvider";
 import { FeedbackProvider } from "./src/components/FeedbackProvider";
 import { View } from "react-native";
@@ -64,7 +65,9 @@ export default function App() {
                             <HabitsProvider>
                               <GoalsProvider>
                                 <RemindersProvider>
-                                  <Application />
+                                  <NotificationsProvider>
+                                    <Application />
+                                  </NotificationsProvider>
                                 </RemindersProvider>
                               </GoalsProvider>
                             </HabitsProvider>

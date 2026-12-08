@@ -1,0 +1,10 @@
+Purchasing Sound Effect — Spring Spring (2023-04-10)
+Source: https://opengameart.org/content/purchasing-sound-effect
+Original WAV: https://opengameart.org/sites/default/files/snd_purchase_0.wav
+License: CC0 1.0 Universal — Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Original recording retained in scripts/audio-sources/coin-jingle.wav.
+Ritmo reward-wallet.wav edits: mono downmix; crop 0.600–1.040 s;
+resample 96000→44100 Hz; remove low-frequency rumble; soften high frequencies
+and peaks; normalize; fade edges. Attribution is provided for provenance.

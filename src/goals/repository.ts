@@ -104,17 +104,20 @@ export class GoalRepository {
       );
     });
   }
-  async setProgress(id: number, progress: number): Promise<void> {
-    await inTransaction(this.database, async (connection) => {
+  // true — только новый переход в выполненное состояние, после фиксации транзакции.
+  async setProgress(id: number, progress: number): Promise<boolean> {
+    return inTransaction(this.database, async (connection) => {
       const goal = await find(connection, id);
       if (goal.type === "wish") throw new Error("Награда доступна за монеты.");
       validateGoal({ ...goal, progress });
+      if (goal.progress === progress) return false;
       await connection.runAsync(
         "UPDATE goals SET progress = ?, updated_at = ? WHERE id = ?",
         progress,
         new Date().toISOString(),
         id,
       );
+      return progress === goal.target;
     });
   }
   async purchase(

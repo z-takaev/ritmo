@@ -1,3 +1,4 @@
+import { SoundSettings } from "../audio/SoundSettings";
 import { AppIcon } from "../components/AppIcon";
 import { NavigationEditor } from "../settings/NavigationEditor";
 import {
@@ -176,6 +177,7 @@ export function SettingsScreen({
             </>
           )}
         </Section>
+        <SoundSettings disabled={busy || dragging} />
         <Section title="Напоминания">
           {reminders.error && (
             <Text

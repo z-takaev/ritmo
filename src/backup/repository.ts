@@ -20,6 +20,7 @@ const deletionOrder: BackupTable[] = [
   "coin_rates",
   "app_settings",
   "app_metadata",
+  "notifications",
   "sqlite_sequence",
 ];
 async function checkConsistency(connection: TaskConnection): Promise<void> {
@@ -63,7 +64,17 @@ export class BackupRepository {
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'",
           )
         ).length > 0;
+      const hasNotifications =
+        (
+          await connection.getAllAsync(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'notifications'",
+          )
+        ).length > 0;
       for (const table of tables) {
+        if (table === "notifications" && !hasNotifications) {
+          data.notifications = [];
+          continue;
+        }
         if (table === "projects" && !hasProjects) {
           data.projects = [];
           continue;
@@ -108,6 +119,8 @@ export class BackupRepository {
       for (const table of deletionOrder)
         await connection.runAsync(`DELETE FROM ${table}`);
       for (const table of tables) {
+        if (table === "notifications")
+          await connection.runAsync("DELETE FROM notifications");
         if (table === "sqlite_sequence")
           await connection.runAsync("DELETE FROM sqlite_sequence");
         const columns = tableColumns[table];

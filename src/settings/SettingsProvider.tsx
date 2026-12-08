@@ -1,3 +1,4 @@
+import type { CompletionSoundId, RewardSoundId } from "../audio/model";
 import {
   defaultSideMenu,
   type SideMenuRouteName,
@@ -24,6 +25,10 @@ import {
   type AddMode,
 } from "./repository";
 const Context = createContext<{
+  rewardSound: RewardSoundId;
+  saveRewardSound: (value: RewardSoundId) => Promise<void>;
+  completionSound: CompletionSoundId;
+  saveCompletionSound: (value: CompletionSoundId) => Promise<void>;
   theme: ThemePreference;
   addMode: AddMode;
   saveAddMode: (value: AddMode) => Promise<void>;
@@ -39,6 +44,9 @@ export function SettingsProvider({ children }: PropsWithChildren) {
     () => new SettingsRepository(database),
     [database],
   );
+  const [rewardSound, setRewardSound] = useState<RewardSoundId>("purchase");
+  const [completionSound, setCompletionSound] =
+    useState<CompletionSoundId>("classic");
   const [addMode, setAddMode] = useState<AddMode>("standard");
   const [theme, setTheme] = useState<ThemePreference>("system");
   const [bottomTabs, setBottomTabs] =
@@ -49,13 +57,23 @@ export function SettingsProvider({ children }: PropsWithChildren) {
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(async () => {
     try {
-      const [savedTheme, savedTabs, savedAddMode, savedSideMenu] =
-        await Promise.all([
-          repository.theme(),
-          repository.bottomTabs(),
-          repository.addMode(),
-          repository.sideMenu(),
-        ]);
+      const [
+        savedTheme,
+        savedTabs,
+        savedAddMode,
+        savedSideMenu,
+        savedSound,
+        savedRewardSound,
+      ] = await Promise.all([
+        repository.theme(),
+        repository.bottomTabs(),
+        repository.addMode(),
+        repository.sideMenu(),
+        repository.completionSound(),
+        repository.rewardSound(),
+      ]);
+      setRewardSound(savedRewardSound);
+      setCompletionSound(savedSound);
       setSideMenu(savedSideMenu);
       setTheme(savedTheme);
       setAddMode(savedAddMode);
@@ -90,6 +108,16 @@ export function SettingsProvider({ children }: PropsWithChildren) {
     <Context.Provider
       value={{
         theme,
+        rewardSound,
+        saveRewardSound: async (value) => {
+          await repository.saveRewardSound(value);
+          setRewardSound(value);
+        },
+        completionSound,
+        saveCompletionSound: async (value) => {
+          await repository.saveCompletionSound(value);
+          setCompletionSound(value);
+        },
         addMode,
         saveAddMode: async (value) => {
           await repository.saveAddMode(value);

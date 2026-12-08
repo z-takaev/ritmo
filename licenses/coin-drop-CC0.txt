@@ -1,0 +1,10 @@
+Coin Drop — Vinrax (2014-08-25)
+Source: https://opengameart.org/content/coin-drop
+Original WAV: https://opengameart.org/sites/default/files/coin_drop.wav
+License: CC0 1.0 Universal — Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Original recording retained in scripts/audio-sources/coin-drop.wav.
+Ritmo purchase-coins.wav edits: mono downmix; crop 0.455–0.875 s;
+remove low-frequency rumble; soften high frequencies; normalize; fade edges.
+Used for reward purchases and goal completion. Attribution is provided for provenance.

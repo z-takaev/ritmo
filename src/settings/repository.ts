@@ -1,4 +1,12 @@
 import {
+  rewardSoundMetadataKey,
+  validateRewardSound,
+  type RewardSoundId,
+  completionSoundMetadataKey,
+  validateCompletionSound,
+  type CompletionSoundId,
+} from "../audio/model";
+import {
   defaultSideMenu,
   sideMenuMetadataKey,
   validateSideMenu,
@@ -19,6 +27,44 @@ export function validateAddMode(value: unknown): asserts value is AddMode {
 export type ThemePreference = "system" | "light" | "dark";
 export class SettingsRepository {
   constructor(private readonly database: TaskDatabase) {}
+  async rewardSound(): Promise<RewardSoundId> {
+    const [row] = await this.database.getAllAsync<{ value: string }>(
+      "SELECT value FROM app_metadata WHERE key = ?",
+      rewardSoundMetadataKey,
+    );
+    const value: unknown = row ? JSON.parse(row.value) : "purchase";
+    validateRewardSound(value);
+    return value;
+  }
+  async saveRewardSound(value: RewardSoundId): Promise<void> {
+    validateRewardSound(value);
+    await inTransaction(this.database, (transaction) =>
+      transaction.runAsync(
+        "INSERT INTO app_metadata VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        rewardSoundMetadataKey,
+        JSON.stringify(value),
+      ),
+    );
+  }
+  async completionSound(): Promise<CompletionSoundId> {
+    const [row] = await this.database.getAllAsync<{ value: string }>(
+      "SELECT value FROM app_metadata WHERE key = ?",
+      completionSoundMetadataKey,
+    );
+    const value: unknown = row ? JSON.parse(row.value) : "classic";
+    validateCompletionSound(value);
+    return value;
+  }
+  async saveCompletionSound(value: CompletionSoundId): Promise<void> {
+    validateCompletionSound(value);
+    await inTransaction(this.database, (transaction) =>
+      transaction.runAsync(
+        "INSERT INTO app_metadata VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        completionSoundMetadataKey,
+        JSON.stringify(value),
+      ),
+    );
+  }
   async addMode(): Promise<AddMode> {
     const [row] = await this.database.getAllAsync<{ value: string }>(
       "SELECT value FROM app_metadata WHERE key = ?",

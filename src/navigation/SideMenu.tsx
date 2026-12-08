@@ -1,3 +1,4 @@
+import { useNotifications } from "../notifications/NotificationsProvider";
 import { useSettings } from "../settings/SettingsProvider";
 import { BlurTargetView } from "expo-blur";
 import {
@@ -38,11 +39,16 @@ export function SideMenuProvider({
   children,
   onNavigate,
   onAbout,
+  onSearch,
+  onNotifications,
 }: PropsWithChildren<{
   onNavigate: (screen: MainRouteName) => void;
   onAbout: () => void;
+  onSearch: () => void;
+  onNotifications: () => void;
 }>) {
   const { colors } = useTheme();
+  const { unread } = useNotifications();
   const { sideMenu } = useSettings();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -167,18 +173,47 @@ export function SideMenuProvider({
                 </Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Уведомления, скоро"
-                  accessibilityState={{ disabled: true }}
-                  disabled
+                  accessibilityLabel={
+                    unread
+                      ? `Уведомления, непросмотренных: ${unread}`
+                      : "Уведомления"
+                  }
+                  onPress={() => {
+                    closeMenu();
+                    onNotifications();
+                  }}
                   style={styles.iconButton}
                 >
-                  <AppIcon name="bell" size={22} color={colors.secondary} />
+                  <View style={{ width: 22, height: 22 }}>
+                    <AppIcon
+                      name="bell"
+                      size={22}
+                      color={unread ? colors.accentText : colors.secondary}
+                    />
+                    {unread > 0 && (
+                      <View
+                        style={{
+                          position: "absolute",
+                          top: -1,
+                          right: -1,
+                          width: 7,
+                          height: 7,
+                          borderRadius: 4,
+                          backgroundColor: colors.accentText,
+                          borderWidth: 1,
+                          borderColor: colors.surface,
+                        }}
+                      />
+                    )}
+                  </View>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Поиск, скоро"
-                  accessibilityState={{ disabled: true }}
-                  disabled
+                  accessibilityLabel="Поиск"
+                  onPress={() => {
+                    closeMenu();
+                    onSearch();
+                  }}
                   style={styles.iconButton}
                 >
                   <AppIcon name="search" size={22} color={colors.secondary} />

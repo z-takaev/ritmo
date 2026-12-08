@@ -6,7 +6,7 @@ import { AppIcon } from "../components/AppIcon";
 import { IconButton } from "../components/controls";
 import { Button, ui } from "../components/ui";
 import { useTheme } from "../theme/ThemeProvider";
-import { type Goal, isAchieved } from "./model";
+import { type Goal, isAchieved, isCompletedGoal } from "./model";
 
 type Props = {
   controls?: ReorderControls;
@@ -29,10 +29,7 @@ export function GoalCard({
   const { colors } = useTheme();
   const dragActivation = useDragActivation();
   const achieved = isAchieved(goal);
-  const fulfilled =
-    goal.type === "wish"
-      ? !!goal.purchasedAt || goal.purchaseCount > 0
-      : achieved;
+  const fulfilled = isCompletedGoal(goal);
   return (
     <View
       accessible={false}
@@ -40,7 +37,7 @@ export function GoalCard({
         styles.card,
         {
           backgroundColor: colors.surface,
-          borderColor: fulfilled ? colors.accentText : colors.border,
+          borderColor: colors.border,
         },
       ]}
     >
@@ -58,15 +55,9 @@ export function GoalCard({
             style={[styles.icon, { backgroundColor: colors.accentSurface }]}
           >
             <AppIcon
-              name={
-                fulfilled ? "check" : goal.type === "wish" ? "gift" : "goals"
-              }
+              name={goal.type === "wish" ? "gift" : "goals"}
               size={20}
-              color={
-                !fulfilled && goal.type === "wish"
-                  ? colors.coin
-                  : colors.accentText
-              }
+              color={goal.type === "wish" ? colors.coin : colors.accentText}
             />
           </View>
           <Text
@@ -132,12 +123,11 @@ export function GoalCard({
                 disabled || (!(goal.purchasedAt && !goal.repeatable) && !canBuy)
               }
               onPress={onBuy}
-              selected={!!goal.purchasedAt && !goal.repeatable}
               tone={
                 goal.purchasedAt && !goal.repeatable
                   ? "secondary"
                   : canBuy && !disabled
-                    ? "primary"
+                    ? "goal"
                     : "secondary"
               }
             />
@@ -147,12 +137,7 @@ export function GoalCard({
         <>
           <View style={styles.actions}>
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-              <Text
-                style={[
-                  ui.caption,
-                  { color: achieved ? colors.accentText : colors.secondary },
-                ]}
-              >
+              <Text style={[ui.caption, { color: colors.secondary }]}>
                 Награда: {goal.reward}
               </Text>
             </View>
@@ -160,8 +145,7 @@ export function GoalCard({
             <Button
               {...dragActivation}
               label={achieved ? "Отменить" : "Выполнить"}
-              tone={achieved || disabled ? "secondary" : "primary"}
-              selected={achieved}
+              tone={achieved || disabled ? "secondary" : "goal"}
               accessibilityLabel={`${achieved ? "Отменить выполнение цели" : "Выполнить цель"}: ${goal.title}`}
               disabled={disabled}
               onPress={() => onCompleted(!achieved)}

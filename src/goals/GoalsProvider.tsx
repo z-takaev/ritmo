@@ -1,3 +1,4 @@
+import { useFeedbackAudio } from "../tasks/CompletionAudioProvider";
 import { useOptimisticItems } from "../components/useOptimisticItems";
 import { restoreInOrder } from "../components/optimisticCollection";
 import { useFeedback } from "../components/FeedbackProvider";
@@ -37,6 +38,7 @@ const GoalsContext = createContext<GoalsContextValue | null>(null);
 
 export function GoalsProvider({ children }: PropsWithChildren) {
   const today = useToday();
+  const { reward: playRewardSound } = useFeedbackAudio();
   const database = useSQLiteContext();
   const feedback = useFeedback();
   const repository = useMemo(() => new GoalRepository(database), [database]);
@@ -112,10 +114,14 @@ export function GoalsProvider({ children }: PropsWithChildren) {
       create: (input) => mutate(() => repository.create(input)),
       update: (id, input) => mutate(() => repository.update(id, input)),
       setProgress: (id, progress) =>
-        mutate(() => repository.setProgress(id, progress)),
+        mutate(async () => {
+          const completed = await repository.setProgress(id, progress);
+          if (completed) playRewardSound();
+        }),
       purchase: (id, price, requestKey) =>
         mutate(async () => {
-          await repository.purchase(id, price, requestKey);
+          const changed = await repository.purchase(id, price, requestKey);
+          if (changed) playRewardSound();
         }, "all"),
       cancelPurchase: (id, operationId) =>
         mutate(async () => {
@@ -158,6 +164,7 @@ export function GoalsProvider({ children }: PropsWithChildren) {
       reload,
       mutate,
       repository,
+      playRewardSound,
       feedback,
       collectionState,
       change,

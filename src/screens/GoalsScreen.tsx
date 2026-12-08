@@ -1,3 +1,5 @@
+import { useMemo, useState } from "react";
+import { DisclosureRow } from "../components/controls";
 import { OrbitEmptyState } from "../components/OrbitEmptyState";
 import { useToday } from "../tasks/useToday";
 import { ReorderableCollection } from "../components/ReorderableCollection";
@@ -10,8 +12,10 @@ import { useCoins } from "../coins/CoinsProvider";
 import { FloatingAddButton } from "../components/FloatingAddButton";
 import { LoadState, Screen } from "../components/ui";
 import { useGoals } from "../goals/GoalsProvider";
-import { type Goal } from "../goals/model";
+import { type Goal, isCompletedGoal } from "../goals/model";
 import type { RootStackParams } from "../navigation/types";
+
+type GoalListItem = Goal | { id: -1; section: true };
 
 export function GoalsScreen() {
   const navigation =
@@ -29,6 +33,22 @@ export function GoalsScreen() {
   } = useGoals();
   const coins = useCoins();
   const today = useToday();
+  const [showCompleted, setShowCompleted] = useState(false);
+  const available = useMemo(
+    () => goals.filter((goal) => !goal.deadline || goal.deadline >= today),
+    [goals, today],
+  );
+  const active = available.filter((goal) => !isCompletedGoal(goal));
+  const completed = available.filter(isCompletedGoal);
+  const items: GoalListItem[] = [
+    ...active,
+    ...(completed.length
+      ? [
+          { id: -1 as const, section: true as const },
+          ...(showCompleted ? completed : []),
+        ]
+      : []),
+  ];
   const run = async (operation: () => Promise<void>) => {
     try {
       await operation();
@@ -53,32 +73,22 @@ export function GoalsScreen() {
       return;
     }
     const requestKey = randomUUID();
-    Alert.alert(
-      "Купить награду?",
-      `${goal.title}\nСписать ${goal.price} монет?`,
-      [
-        { text: "Отмена", style: "cancel" },
-        {
-          text: "Купить",
-          onPress: () =>
-            void run(() => purchase(goal.id, goal.price, requestKey)),
-        },
-      ],
-    );
+    void run(() => purchase(goal.id, goal.price, requestKey));
   };
   return (
     <Screen top={false}>
-      <ReorderableCollection
+      <ReorderableCollection<GoalListItem>
         onRefresh={async () => {
           await Promise.all([reload(), coins.reload()]);
         }}
-        items={
-          loading || error
-            ? []
-            : goals.filter((goal) => !goal.deadline || goal.deadline >= today)
-        }
+        items={loading || error ? [] : items}
         busy={busy}
-        onReorder={reorder}
+        onReorder={(ids) =>
+          reorder(ids.filter((id) => active.some((goal) => goal.id === id)))
+        }
+        reorderGroup={(item) =>
+          "section" in item || isCompletedGoal(item) ? null : "active"
+        }
         header={
           <View style={{ gap: 16 }}>
             <LoadState
@@ -101,21 +111,35 @@ export function GoalsScreen() {
             <View />
           )
         }
-        renderRow={(goal, controls) => (
-          <GoalCard
-            goal={goal}
-            disabled={busy || controls.disabled}
-            controls={controls}
-            canBuy={
-              !coins.loading && !coins.error && coins.balance >= goal.price
-            }
-            onOpen={() => navigation.navigate("GoalForm", { goalId: goal.id })}
-            onBuy={() => buy(goal)}
-            onCompleted={(completed) =>
-              void run(() => setProgress(goal.id, completed ? goal.target : 0))
-            }
-          />
-        )}
+        renderRow={(goal, controls) =>
+          "section" in goal ? (
+            <View style={{ marginTop: active.length ? 16 : 0, gap: 8 }}>
+              <DisclosureRow
+                label={`Завершённые · ${completed.length}`}
+                expanded={showCompleted}
+                onPress={() => setShowCompleted(!showCompleted)}
+              />
+            </View>
+          ) : (
+            <GoalCard
+              goal={goal}
+              disabled={busy || controls.disabled}
+              controls={isCompletedGoal(goal) ? undefined : controls}
+              canBuy={
+                !coins.loading && !coins.error && coins.balance >= goal.price
+              }
+              onOpen={() =>
+                navigation.navigate("GoalForm", { goalId: goal.id })
+              }
+              onBuy={() => buy(goal)}
+              onCompleted={(completed) =>
+                void run(() =>
+                  setProgress(goal.id, completed ? goal.target : 0),
+                )
+              }
+            />
+          )
+        }
       />
       <FloatingAddButton
         label="Создать цель"

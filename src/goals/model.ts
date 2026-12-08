@@ -27,6 +27,11 @@ export type Goal = GoalInput & {
 export function isAchieved(goal: GoalInput): boolean {
   return goal.type !== "wish" && goal.progress === goal.target;
 }
+export function isCompletedGoal(goal: Goal): boolean {
+  return goal.type === "wish"
+    ? !goal.repeatable && (goal.purchasedAt !== null || goal.purchaseCount > 0)
+    : isAchieved(goal);
+}
 export function validateGoal(input: GoalInput): GoalInput {
   if (input.deadline != null) parseDate(input.deadline);
   if (!Object.hasOwn(goalTypeLabels, input.type))

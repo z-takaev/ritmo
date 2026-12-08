@@ -1,3 +1,9 @@
+import {
+  rewardSoundMetadataKey,
+  validateRewardSound,
+  completionSoundMetadataKey,
+  validateCompletionSound,
+} from "../audio/model";
 import { addModeMetadataKey, validateAddMode } from "../settings/repository";
 import {
   sideMenuMetadataKey,
@@ -95,6 +101,16 @@ export const tableColumns = {
     "deadline",
   ],
   goal_purchases: ["goal_id", "operation_id"],
+  notifications: [
+    "event_key",
+    "title",
+    "message",
+    "entity_type",
+    "entity_id",
+    "created_at",
+    "read_at",
+    "deleted_at",
+  ],
   sqlite_sequence: ["name", "seq"],
 } as const;
 export type BackupTable = keyof typeof tableColumns;
@@ -116,6 +132,7 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 const numeric = new Set([
   "id",
+  "entity_id",
   "project_id",
   "habit_id",
   "goal_id",
@@ -214,6 +231,20 @@ export function validateBackupData(
   }
   const data = value as BackupData;
   for (const row of data.app_metadata) {
+    if (row.key === rewardSoundMetadataKey) {
+      try {
+        validateRewardSound(JSON.parse(String(row.value)));
+      } catch {
+        invalid();
+      }
+    }
+    if (row.key === completionSoundMetadataKey) {
+      try {
+        validateCompletionSound(JSON.parse(String(row.value)));
+      } catch {
+        invalid();
+      }
+    }
     if (row.key === addModeMetadataKey) {
       try {
         validateAddMode(JSON.parse(String(row.value)));
@@ -413,7 +444,7 @@ export async function decodeBackup(
   if (payload.app !== "ritmo") invalid();
   if (
     payload.version !== BACKUP_VERSION ||
-    ![9, 10, 11, 12, 13, 14, SCHEMA_VERSION].includes(
+    ![9, 10, 11, 12, 13, 14, 15, SCHEMA_VERSION].includes(
       Number(payload.schemaVersion),
     )
   )
@@ -495,6 +526,10 @@ export async function decodeBackup(
       return { ...row, project_id: row.project_id ?? null };
     });
     payload.data.projects ??= [];
+    payload.schemaVersion = 15;
+  }
+  if (payload.schemaVersion === 15 && record(payload.data)) {
+    payload.data.notifications ??= [];
     payload.schemaVersion = SCHEMA_VERSION;
   }
   validateBackupData(payload.data);

@@ -24,7 +24,7 @@ type ButtonProps = {
   delayLongPress?: number;
   disabled?: boolean;
   selected?: boolean;
-  tone?: "primary" | "secondary" | "danger" | "plain";
+  tone?: "primary" | "secondary" | "danger" | "plain" | "goal";
   size?: "compact" | "form";
   accessibilityRole?: "button" | "radio";
   style?: StyleProp<ViewStyle>;
@@ -46,23 +46,27 @@ export function Button({
 }: ButtonProps) {
   const { colors } = useTheme();
   const backgroundColor =
-    tone === "primary"
-      ? colors.accentText
-      : tone === "danger"
-        ? colors.dangerSurface
-        : tone === "plain"
-          ? "transparent"
-          : selected
-            ? colors.accentSurface
-            : "transparent";
+    tone === "goal"
+      ? colors.goalActionBackground
+      : tone === "primary"
+        ? colors.accentText
+        : tone === "danger"
+          ? colors.dangerSurface
+          : tone === "plain"
+            ? "transparent"
+            : selected
+              ? colors.accentSurface
+              : "transparent";
   const color =
-    tone === "primary"
-      ? colors.background
-      : tone === "danger"
-        ? colors.danger
-        : disabled
-          ? colors.secondary
-          : colors.accentText;
+    tone === "goal"
+      ? colors.goalActionText
+      : tone === "primary"
+        ? colors.background
+        : tone === "danger"
+          ? colors.danger
+          : disabled
+            ? colors.secondary
+            : colors.accentText;
   return (
     <Pressable
       accessibilityRole={accessibilityRole}

@@ -1,3 +1,6 @@
+import { SearchScreen } from "../screens/SearchScreen";
+import { NotificationsScreen } from "../screens/NotificationsScreen";
+import { IconButton } from "../components/controls";
 import { ProjectsScreen } from "../screens/ProjectsScreen";
 import { ProjectDetailScreen } from "../screens/ProjectDetailScreen";
 import { ProjectFormScreen } from "../screens/ProjectFormScreen";
@@ -66,6 +69,8 @@ function MainTabs() {
   return (
     <TaskDateProvider>
       <SideMenuProvider
+        onSearch={() => navigation.navigate("Search")}
+        onNotifications={() => navigation.navigate("Notifications")}
         onAbout={() => navigation.navigate("About")}
         onNavigate={(screen) => navigation.navigate("Main", { screen })}
       >
@@ -147,18 +152,39 @@ export const AppNavigator = memo(function AppNavigator() {
               </PanelScreen>
             );
           }}
-          screenOptions={{
+          screenOptions={({ navigation, route }) => ({
+            headerRight:
+              route.name === "Search" || route.name === "Notifications"
+                ? undefined
+                : () => (
+                    <IconButton
+                      icon="search"
+                      label="Поиск"
+                      tone="plain"
+                      onPress={() => navigation.navigate("Search")}
+                    />
+                  ),
             headerStyle: { backgroundColor: colors.surface },
             headerTintColor: colors.text,
             contentStyle: { backgroundColor: colors.background },
             animation: reducedMotion ? "none" : "slide_from_right",
             animationDuration: navigationDuration,
-          }}
+          })}
         >
           <Stack.Screen
             name="Main"
             component={MainTabs}
             options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="Search"
+            component={SearchScreen}
+            options={{ title: "Поиск" }}
+          />
+          <Stack.Screen
+            name="Notifications"
+            component={NotificationsScreen}
+            options={{ title: "Уведомления" }}
           />
           <Stack.Screen
             name="ProjectDetail"

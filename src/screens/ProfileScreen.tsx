@@ -90,12 +90,12 @@ export function ProfileScreen() {
             <View style={styles.metrics}>
               <Metric
                 icon="tasks"
-                label="Задач выполнено"
+                label="Задачи"
                 value={number(current.taskCompletions)}
               />
               <Metric
                 icon="habits"
-                label="Привычек выполнено"
+                label="Привычки"
                 value={number(current.doneHabits)}
               />
             </View>
@@ -172,6 +172,8 @@ function Metric({
   const { colors } = useTheme();
   return (
     <View
+      accessible
+      accessibilityLabel={`${label === "Задачи" ? "Задач выполнено" : "Выполнений привычек"}: ${value}`}
       style={[
         styles.metric,
         { backgroundColor: colors.surface, borderColor: colors.border },
@@ -190,7 +192,7 @@ function Metric({
         >
           {value}
         </Text>
-        <AppIcon name={icon} size={20} color={colors.accentText} />
+        <AppIcon name={icon} size={18} color={colors.accentText} />
       </View>
       <Text style={[ui.caption, { color: colors.secondary }]}>{label}</Text>
     </View>
@@ -202,17 +204,18 @@ const styles = StyleSheet.create({
   periodPicker: { gap: 4 },
   period: { flexDirection: "row", alignItems: "center", gap: 8 },
   periodLabel: { flex: 1, textAlign: "center" },
-  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   metric: {
     flexGrow: 1,
     flexBasis: "45%",
     minWidth: 120,
-    padding: 16,
-    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
     borderWidth: 1,
-    gap: 8,
+    gap: 4,
   },
-  metricValue: { fontSize: 25, lineHeight: 32, fontWeight: "700" },
+  metricValue: { fontSize: 22, lineHeight: 28, fontWeight: "700" },
   label: { fontSize: 14, lineHeight: 21, fontWeight: "600" },
   habit: { gap: 8, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   streakValues: {

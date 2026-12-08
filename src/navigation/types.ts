@@ -3,6 +3,8 @@ import type { RootTabs } from "./items";
 
 export type RootStackParams = {
   Main: NavigatorScreenParams<RootTabs> | undefined;
+  Search: undefined;
+  Notifications: undefined;
   Settings: undefined;
   About: undefined;
   AddMode: undefined;

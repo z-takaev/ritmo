@@ -1,3 +1,4 @@
+import { notificationsMigration } from "../notifications/migration";
 import type { SQLiteDatabase } from "expo-sqlite";
 
 export const DATABASE_NAME = "ritmo.db";
@@ -285,6 +286,7 @@ export const migrations: readonly Migration[] = [
     ALTER TABLE tasks ADD COLUMN project_id INTEGER REFERENCES projects(id);
     CREATE INDEX tasks_project ON tasks(project_id);`,
   },
+  { version: 16, sql: notificationsMigration },
 ];
 
 export const SCHEMA_VERSION = migrations.at(-1)?.version ?? 0;
