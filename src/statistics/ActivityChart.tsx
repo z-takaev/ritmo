@@ -1,4 +1,5 @@
-import { Text, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { PanResponder, Pressable, Text, View } from "react-native";
 import { ui } from "../components/ui";
 import { formatDate } from "../tasks/dates";
 import { useTheme } from "../theme/ThemeProvider";
@@ -6,15 +7,38 @@ import { useTheme } from "../theme/ThemeProvider";
 export function ActivityChart({
   days,
   today,
+  onShift,
 }: {
   days: { date: string; tasks: number; habits: number }[];
   today: string;
+  onShift?: (direction: -1 | 1) => void;
 }) {
   const { colors } = useTheme();
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const selectedDay = days.find((day) => day.date === selectedDate);
+  const shift = useRef(onShift);
+  shift.current = onShift;
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          Math.abs(gesture.dx) > 16 &&
+          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+        onPanResponderRelease: (_, gesture) => {
+          if (
+            Math.abs(gesture.dx) >= 40 &&
+            Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5
+          )
+            shift.current?.(gesture.dx < 0 ? 1 : -1);
+        },
+        onPanResponderTerminationRequest: () => true,
+      }),
+    [],
+  );
   const maximum = Math.max(1, ...days.map((day) => day.tasks + day.habits));
   const weekly = days.length === 7;
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 8 }} {...swipe.panHandlers}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
         {(
           [
@@ -49,9 +73,15 @@ export function ActivityChart({
         }}
       >
         {days.map((day) => (
-          <View
+          <Pressable
             key={day.date}
-            accessible
+            accessibilityRole="button"
+            accessibilityState={{
+              selected: day.date === selectedDate,
+              disabled: day.date > today,
+            }}
+            disabled={day.date > today}
+            onPress={() => setSelectedDate(day.date)}
             accessibilityLabel={`${formatDate(day.date)}: ${day.date > today ? "будущий день" : `задачи: ${day.tasks}, привычки: ${day.habits}`}`}
             style={{
               flex: 1,
@@ -66,7 +96,12 @@ export function ActivityChart({
                 height: Math.max(2, ((day.tasks + day.habits) / maximum) * 96),
                 backgroundColor: colors.border,
                 borderRadius: 3,
-                opacity: day.tasks + day.habits ? 1 : 0.25,
+                opacity:
+                  day.date === selectedDate || day.tasks + day.habits
+                    ? 1
+                    : 0.25,
+                borderWidth: day.date === selectedDate ? 1 : 0,
+                borderColor: colors.text,
                 overflow: "hidden",
                 justifyContent: "flex-end",
               }}
@@ -85,9 +120,18 @@ export function ActivityChart({
                 />
               )}
             </View>
-          </View>
+          </Pressable>
         ))}
       </View>
+      {selectedDay && (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[ui.caption, { color: colors.text }]}
+        >
+          {formatDate(selectedDay.date)} · Задачи: {selectedDay.tasks} ·
+          Привычки: {selectedDay.habits}
+        </Text>
+      )}
       <View
         accessible={false}
         style={{ flexDirection: "row", justifyContent: "space-between" }}

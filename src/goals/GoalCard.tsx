@@ -29,19 +29,26 @@ export function GoalCard({
   const { colors } = useTheme();
   const dragActivation = useDragActivation();
   const achieved = isAchieved(goal);
+  const fulfilled =
+    goal.type === "wish"
+      ? !!goal.purchasedAt || goal.purchaseCount > 0
+      : achieved;
   return (
     <View
       accessible={false}
       style={[
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+        {
+          backgroundColor: colors.surface,
+          borderColor: fulfilled ? colors.accentText : colors.border,
+        },
       ]}
     >
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         <Pressable
           {...dragActivation}
           accessibilityRole="button"
-          accessibilityLabel={`Открыть: ${goal.title}`}
+          accessibilityLabel={`Открыть: ${goal.title}${fulfilled ? (goal.type === "wish" ? ". Награда куплена" : ". Цель выполнена") : ""}`}
           disabled={disabled}
           {...reorderAccessibility({ ...controls, disabled })}
           onPress={onOpen}
@@ -51,9 +58,15 @@ export function GoalCard({
             style={[styles.icon, { backgroundColor: colors.accentSurface }]}
           >
             <AppIcon
-              name={goal.type === "wish" ? "gift" : "goals"}
+              name={
+                fulfilled ? "check" : goal.type === "wish" ? "gift" : "goals"
+              }
               size={20}
-              color={goal.type === "wish" ? colors.coin : colors.accentText}
+              color={
+                !fulfilled && goal.type === "wish"
+                  ? colors.coin
+                  : colors.accentText
+              }
             />
           </View>
           <Text
@@ -66,6 +79,7 @@ export function GoalCard({
         </Pressable>
         <IconButton
           icon="edit"
+          compact
           label={`Редактировать: ${goal.title}`}
           disabled={disabled}
           onPress={onOpen}
@@ -87,20 +101,6 @@ export function GoalCard({
                 {goal.price.toLocaleString("ru-RU")}
               </Text>
             </View>
-            {goal.purchasedAt && !goal.repeatable && (
-              <View style={styles.status}>
-                <AppIcon name="check" size={12} color={colors.accentText} />
-                <Text
-                  style={{
-                    fontSize: 12,
-                    lineHeight: 16,
-                    color: colors.secondary,
-                  }}
-                >
-                  Куплено
-                </Text>
-              </View>
-            )}
           </View>
           <View style={styles.purchaseActions}>
             {goal.repeatable && (
@@ -109,7 +109,10 @@ export function GoalCard({
                 style={[
                   ui.caption,
                   styles.purchaseCount,
-                  { color: colors.secondary },
+                  {
+                    color: colors.secondary,
+                    backgroundColor: colors.background,
+                  },
                 ]}
               >
                 ×{goal.purchaseCount}
@@ -118,9 +121,7 @@ export function GoalCard({
             <Button
               {...dragActivation}
               label={
-                goal.purchasedAt && !goal.repeatable
-                  ? "Отменить покупку"
-                  : "Купить"
+                goal.purchasedAt && !goal.repeatable ? "Отменить" : "Купить"
               }
               accessibilityLabel={
                 goal.purchasedAt && !goal.repeatable
@@ -131,9 +132,10 @@ export function GoalCard({
                 disabled || (!(goal.purchasedAt && !goal.repeatable) && !canBuy)
               }
               onPress={onBuy}
+              selected={!!goal.purchasedAt && !goal.repeatable}
               tone={
                 goal.purchasedAt && !goal.repeatable
-                  ? "plain"
+                  ? "secondary"
                   : canBuy && !disabled
                     ? "primary"
                     : "secondary"
@@ -151,7 +153,7 @@ export function GoalCard({
                   { color: achieved ? colors.accentText : colors.secondary },
                 ]}
               >
-                {achieved ? "Разблокировано" : "Награда"}: {goal.reward}
+                Награда: {goal.reward}
               </Text>
             </View>
 
@@ -205,29 +207,41 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
   },
-  status: { flexDirection: "row", alignItems: "center", gap: 4 },
   purchaseRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
     gap: 8,
   },
-  priceSummary: { gap: 2, flexShrink: 0 },
+  priceSummary: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexShrink: 0,
+  },
   price: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
     flexShrink: 0,
   },
-  purchaseCount: { flexShrink: 0 },
+  purchaseCount: {
+    flexShrink: 0,
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    fontSize: 12,
+    lineHeight: 18,
+    fontVariant: ["tabular-nums"],
+  },
   purchaseActions: {
     flexDirection: "row",
     flexShrink: 1,
-    flexWrap: "wrap",
     minWidth: 0,
     alignItems: "center",
     justifyContent: "flex-end",
-    columnGap: 4,
+    columnGap: 8,
 
     marginLeft: "auto",
   },

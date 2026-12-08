@@ -14,11 +14,13 @@ export function TaskList({
   header,
   empty,
   onEdit,
+  reorderable = true,
   showProject = true,
   showDate = true,
   groupByCompletion = false,
   showCompletionHeading = true,
 }: {
+  reorderable?: boolean;
   tasks: Task[];
   today: string;
   header: ReactElement;
@@ -34,6 +36,7 @@ export function TaskList({
   const { busy, reorder, reload } = useTasks();
   return (
     <ReorderableCollection
+      reorderable={reorderable}
       onRefresh={async () => {
         await Promise.all([reload(), coins.reload()]);
       }}

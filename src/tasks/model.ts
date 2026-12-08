@@ -157,3 +157,15 @@ export function dayProgress(
       : 0,
   };
 }
+
+// Даты ISO сортируются хронологически; задачи без даты остаются в конце.
+export function sortTasksByDate(tasks: readonly Task[]): Task[] {
+  return [...tasks].sort((first, second) => {
+    if (first.scheduledDate !== second.scheduledDate) {
+      if (first.scheduledDate === null) return 1;
+      if (second.scheduledDate === null) return -1;
+      return first.scheduledDate.localeCompare(second.scheduledDate);
+    }
+    return first.sortOrder - second.sortOrder || first.id - second.id;
+  });
+}

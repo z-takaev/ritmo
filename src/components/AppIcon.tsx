@@ -28,7 +28,8 @@ export type AppIconName =
   | "gift"
   | "settings"
   | "bell"
-  | "streak";
+  | "streak"
+  | "reorder";
 
 export function AppIcon({
   name,
@@ -105,6 +106,22 @@ export function AppIcon({
           <Path d="M7 3h11a3 3 0 0 1 3 3v11" />
           <Rect x={3} y={6} width={15} height={15} rx={3} />
           <Path d="m6 11 1 1 2-2m2 1h4m-9 6 1 1 2-2m2 1h4" />
+        </>
+      )}
+      {name === "reorder" && (
+        <>
+          {[8, 12, 16].map((cy) =>
+            [9, 15].map((cx) => (
+              <Circle
+                key={`${cx}:${cy}`}
+                cx={cx}
+                cy={cy}
+                r={1.2}
+                fill={color}
+                stroke="none"
+              />
+            )),
+          )}
         </>
       )}
       {name === "menu" && <Path d="M4 6h16M4 12h16M4 18h16" />}

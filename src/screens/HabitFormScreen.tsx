@@ -1,3 +1,4 @@
+import { useFormDirty } from "../components/useFormDirty";
 import { FormChip } from "../components/FormChip";
 import { useAutoDictation } from "../speech/useAutoDictation";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -84,8 +85,16 @@ export function HabitFormScreen({
       );
     }
   };
+  const dirty = useFormDirty({
+    title,
+    days: [...days].sort(),
+    difficulty,
+    reward,
+    repeatable,
+  });
   return (
     <BottomSheet
+      dirty={dirty}
       title={id === undefined ? "Новая привычка" : "Изменить привычку"}
       onClose={() => navigation.goBack()}
       disabled={busy}

@@ -1,3 +1,4 @@
+import { useFormDirty } from "../components/useFormDirty";
 import { ProjectOptions } from "../projects/ProjectPicker";
 import { useProjects } from "../projects/ProjectsProvider";
 import { useAutoDictation } from "../speech/useAutoDictation";
@@ -156,8 +157,19 @@ export function TaskFormScreen({
         .catch(() => setError("Не удалось удалить задачу."));
   };
 
+  const dirty = useFormDirty({
+    title,
+    description,
+    checklist,
+    date,
+    difficulty,
+    projectId,
+    reminderTime,
+    reward,
+  });
   return (
     <BottomSheet
+      dirty={dirty}
       title={id === undefined ? "Новая задача" : "Изменить задачу"}
       onClose={() => navigation.goBack()}
       disabled={busy || saving || permissionBusy}

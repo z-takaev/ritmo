@@ -1,4 +1,8 @@
 import {
+  defaultSideMenu,
+  sideMenuMetadataKey,
+  validateSideMenu,
+  type SideMenuRouteName,
   bottomTabsMetadataKey,
   defaultBottomTabs,
   validateBottomTabs,
@@ -50,6 +54,25 @@ export class SettingsRepository {
       transaction.runAsync(
         "INSERT INTO app_metadata (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
         bottomTabsMetadataKey,
+        JSON.stringify(value),
+      ),
+    );
+  }
+  async sideMenu(): Promise<SideMenuRouteName[]> {
+    const [row] = await this.database.getAllAsync<{ value: string }>(
+      "SELECT value FROM app_metadata WHERE key = ?",
+      sideMenuMetadataKey,
+    );
+    const value: unknown = row ? JSON.parse(row.value) : [...defaultSideMenu];
+    validateSideMenu(value);
+    return value;
+  }
+  async saveSideMenu(value: SideMenuRouteName[]): Promise<void> {
+    validateSideMenu(value);
+    await inTransaction(this.database, (transaction) =>
+      transaction.runAsync(
+        "INSERT INTO app_metadata (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        sideMenuMetadataKey,
         JSON.stringify(value),
       ),
     );

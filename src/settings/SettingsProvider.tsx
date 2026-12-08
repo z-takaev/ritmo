@@ -1,4 +1,9 @@
-import { defaultBottomTabs, type MainRouteName } from "../navigation/items";
+import {
+  defaultSideMenu,
+  type SideMenuRouteName,
+  defaultBottomTabs,
+  type MainRouteName,
+} from "../navigation/items";
 import { StartupScreen } from "../components/AppBoundary";
 import { hideStartupSplash } from "../components/startup";
 import { useSQLiteContext } from "expo-sqlite";
@@ -22,6 +27,8 @@ const Context = createContext<{
   theme: ThemePreference;
   addMode: AddMode;
   saveAddMode: (value: AddMode) => Promise<void>;
+  sideMenu: SideMenuRouteName[];
+  saveSideMenu: (value: SideMenuRouteName[]) => Promise<void>;
   bottomTabs: MainRouteName[];
   saveBottomTabs: (value: MainRouteName[]) => Promise<void>;
   saveTheme: (theme: ThemePreference) => Promise<void>;
@@ -36,15 +43,20 @@ export function SettingsProvider({ children }: PropsWithChildren) {
   const [theme, setTheme] = useState<ThemePreference>("system");
   const [bottomTabs, setBottomTabs] =
     useState<MainRouteName[]>(defaultBottomTabs);
+  const [sideMenu, setSideMenu] =
+    useState<SideMenuRouteName[]>(defaultSideMenu);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(async () => {
     try {
-      const [savedTheme, savedTabs, savedAddMode] = await Promise.all([
-        repository.theme(),
-        repository.bottomTabs(),
-        repository.addMode(),
-      ]);
+      const [savedTheme, savedTabs, savedAddMode, savedSideMenu] =
+        await Promise.all([
+          repository.theme(),
+          repository.bottomTabs(),
+          repository.addMode(),
+          repository.sideMenu(),
+        ]);
+      setSideMenu(savedSideMenu);
       setTheme(savedTheme);
       setAddMode(savedAddMode);
       setBottomTabs(savedTabs);
@@ -82,6 +94,11 @@ export function SettingsProvider({ children }: PropsWithChildren) {
         saveAddMode: async (value) => {
           await repository.saveAddMode(value);
           setAddMode(value);
+        },
+        sideMenu,
+        saveSideMenu: async (value) => {
+          await repository.saveSideMenu(value);
+          setSideMenu(value);
         },
         bottomTabs,
         saveBottomTabs: async (value) => {

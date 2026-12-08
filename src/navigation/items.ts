@@ -36,3 +36,25 @@ export function validateBottomTabs(
     throw new Error("Выберите не более 4 пунктов нижней панели.");
   }
 }
+
+export const configurableSideMenuItems = sideMenuItems.filter(
+  (item) => item.name !== "Settings",
+);
+export type SideMenuRouteName =
+  (typeof configurableSideMenuItems)[number]["name"];
+export const defaultSideMenu: SideMenuRouteName[] =
+  configurableSideMenuItems.map((item) => item.name);
+export const sideMenuMetadataKey = "side_menu";
+export function validateSideMenu(
+  value: unknown,
+): asserts value is SideMenuRouteName[] {
+  if (
+    !Array.isArray(value) ||
+    new Set(value).size !== value.length ||
+    value.some(
+      (name) => !configurableSideMenuItems.some((item) => item.name === name),
+    )
+  ) {
+    throw new Error("Некорректные пункты бокового меню.");
+  }
+}

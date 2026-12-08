@@ -27,7 +27,7 @@ export type ReorderControls = {
   isLast: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
-  onMove: (direction: -1 | 1) => void;
+  onMove?: (direction: -1 | 1) => void;
 };
 export function reorderAccessibility({
   canMoveUp,
@@ -131,7 +131,9 @@ export function ReorderableCollection<Item extends Identified>({
   empty,
   onRefresh,
   reorderGroup,
+  reorderable = true,
 }: {
+  reorderable?: boolean;
   items: Item[];
   busy: boolean;
   onReorder: (ids: readonly number[]) => Promise<void>;
@@ -167,7 +169,7 @@ export function ReorderableCollection<Item extends Identified>({
   // не должны повторно сбрасывать геометрию уже отпущенной карточки.
   const visible = pendingItems ?? items;
   const saveOrder = async (data: Item[], group?: string) => {
-    if (busy || pendingItems) return;
+    if (!reorderable || busy || pendingItems) return;
     const ids = data
       .filter((item) => group === undefined || reorderGroup?.(item) === group)
       .map((item) => item.id);
@@ -221,14 +223,14 @@ export function ReorderableCollection<Item extends Identified>({
           onReordered={reorder}
           renderItem={(info) => {
             const group = reorderGroup?.(info.item);
-            if (group === null)
+            if (!reorderable || group === null)
               return renderRow(info.item, {
                 disabled: busy || dragging || !!pendingItems,
-                isFirst: true,
-                isLast: true,
+                isFirst: info.index === 0,
+                isLast: info.index === visible.length - 1,
                 canMoveUp: false,
                 canMoveDown: false,
-                onMove: () => {},
+                onMove: undefined,
               });
             const first =
               info.index === 0 ||

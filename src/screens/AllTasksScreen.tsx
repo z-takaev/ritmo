@@ -11,7 +11,12 @@ import { View } from "react-native";
 import { ChoiceGroup } from "../components/controls";
 import { LoadState, Screen, ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
-import { filterTasks, taskFilters, type TaskFilter } from "../tasks/model";
+import {
+  filterTasks,
+  sortTasksByDate,
+  taskFilters,
+  type TaskFilter,
+} from "../tasks/model";
 import { TaskList } from "../tasks/TaskList";
 import { useTasks } from "../tasks/TasksProvider";
 import { useToday } from "../tasks/useToday";
@@ -31,13 +36,17 @@ export function AllTasksScreen() {
       : projectFilter;
   const initialProject = selectedProject === "all" ? null : selectedProject;
   const filtered = useMemo(
-    () => filterTasks(tasksByProject(tasks, selectedProject), filter, today),
+    () =>
+      sortTasksByDate(
+        filterTasks(tasksByProject(tasks, selectedProject), filter, today),
+      ),
     [tasks, filter, today, selectedProject],
   );
   return (
     <Screen top={false}>
       <TaskList
         key={filter}
+        reorderable={false}
         tasks={loading || error ? [] : filtered}
         today={today}
         header={

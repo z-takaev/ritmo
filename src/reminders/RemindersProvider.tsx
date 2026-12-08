@@ -13,20 +13,26 @@ import { desiredReminders, reconcileReminders } from "./model";
 import { notificationAdapter, requestReminderPermission } from "./native";
 const Context = createContext<{
   error: string | null;
+  permissionGranted: boolean | null;
   retry: () => Promise<void>;
   requestPermission: () => Promise<void>;
 } | null>(null);
 let queue = Promise.resolve();
 export function RemindersProvider({ children }: PropsWithChildren) {
   const { tasks, loading, error: taskError } = useTasks();
+  const [permissionGranted, setPermissionGranted] = useState<boolean | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const generation = useRef(0);
   const sync = useCallback(async () => {
     if (loading || taskError) return;
     const current = ++generation.current;
-    const next = queue.then(() =>
-      reconcileReminders(notificationAdapter, desiredReminders(tasks)),
-    );
+    const next = queue.then(async () => {
+      const granted = await notificationAdapter.permitted();
+      if (generation.current === current) setPermissionGranted(granted);
+      await reconcileReminders(notificationAdapter, desiredReminders(tasks));
+    });
     queue = next.catch(() => {});
     try {
       await next;
@@ -54,8 +60,12 @@ export function RemindersProvider({ children }: PropsWithChildren) {
     <Context.Provider
       value={{
         error,
+        permissionGranted,
         retry: sync,
-        requestPermission: requestReminderPermission,
+        requestPermission: async () => {
+          await requestReminderPermission();
+          setPermissionGranted(true);
+        },
       }}
     >
       {children}

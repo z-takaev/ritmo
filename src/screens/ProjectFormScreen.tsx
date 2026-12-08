@@ -1,3 +1,4 @@
+import { useFormDirty } from "../components/useFormDirty";
 import { useRef, useState } from "react";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Text, View } from "react-native";
@@ -57,8 +58,10 @@ export function ProjectFormScreen({
       setSaving(false);
     }
   };
+  const dirty = useFormDirty({ title, color });
   return (
     <BottomSheet
+      dirty={dirty}
       title={id === undefined ? "Новый проект" : "Изменить проект"}
       disabled={busy || saving}
       onClose={() => navigation.goBack()}

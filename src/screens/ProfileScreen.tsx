@@ -1,6 +1,6 @@
+import { AppIcon, type AppIconName } from "../components/AppIcon";
 import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { AppIcon } from "../components/AppIcon";
 import { ChoiceGroup, IconButton, Section } from "../components/controls";
 import { Button, Content, LoadState, Screen, ui } from "../components/ui";
 import { ActivityChart } from "../statistics/ActivityChart";
@@ -13,8 +13,10 @@ import { useTheme } from "../theme/ThemeProvider";
 
 const number = (value: number) =>
   value.toLocaleString("ru-RU", { maximumFractionDigits: 0 });
-const dateRange = (from: string, to: string) =>
-  `${formatDate(from, { day: "numeric", month: "short" })} — ${formatDate(to, { day: "numeric", month: "short", year: "numeric" })}`;
+const dateRange = (from: string, to: string) => {
+  const sameMonth = from.slice(0, 7) === to.slice(0, 7);
+  return `${formatDate(from, { day: "numeric", ...(!sameMonth && { month: "short" }), ...(from.slice(0, 4) !== to.slice(0, 4) && { year: "numeric" }) })}–${formatDate(to, { day: "numeric", month: "short", year: "numeric" })}`;
+};
 
 export function ProfileScreen() {
   const today = useToday();
@@ -27,13 +29,17 @@ export function ProfileScreen() {
     () => calculateProfileStatistics(snapshot, period, today, kind),
     [snapshot, period.from, period.to, today, kind],
   );
-  const { current, bestDays } = profile;
-  const best = bestDays[0];
+  const { current } = profile;
+  const [allStreaks, setAllStreaks] = useState(false);
+  const changePeriod = (direction: -1 | 1) => {
+    if (direction === 1 && period.to >= today) return;
+    setSelected(shiftPeriod(selected ?? today, kind, direction));
+  };
   const caption = [ui.caption, { color: colors.secondary }];
   return (
     <Screen top={false}>
       <Content onRefresh={reload} contentStyle={styles.content}>
-        <Section title="Ваш ритм">
+        <View style={styles.periodPicker}>
           <ChoiceGroup
             label="Период статистики"
             options={[
@@ -50,32 +56,30 @@ export function ProfileScreen() {
             <IconButton
               icon="previous"
               label="Предыдущий период"
-              onPress={() =>
-                setSelected(shiftPeriod(selected ?? today, kind, -1))
-              }
+              onPress={() => changePeriod(-1)}
             />
             <Text
               style={[ui.caption, styles.periodLabel, { color: colors.text }]}
             >
-              {dateRange(period.from, period.to)}
+              {kind === "month"
+                ? formatDate(period.from, { month: "long", year: "numeric" })
+                : dateRange(period.from, period.to)}
             </Text>
             <IconButton
               icon="next"
               label="Следующий период"
               disabled={period.to >= today}
-              onPress={() =>
-                setSelected(shiftPeriod(selected ?? today, kind, 1))
-              }
+              onPress={() => changePeriod(1)}
             />
           </View>
-          {selected !== null && (
+          {period.from !== periodFor(today, kind).from && (
             <Button
-              label="Вернуться к текущему периоду"
+              label={kind === "week" ? "Текущая неделя" : "Текущий месяц"}
               tone="plain"
               onPress={() => setSelected(null)}
             />
           )}
-        </Section>
+        </View>
         <LoadState
           loading={loading}
           error={error}
@@ -83,101 +87,71 @@ export function ProfileScreen() {
         />
         {!loading && !error && (
           <>
-            <Section title="За период">
-              <View style={styles.metrics}>
-                <Metric
-                  label="Задач выполнено"
-                  value={number(current.taskCompletions)}
-                />
-                <Metric
-                  label="Выполнений привычек"
-                  value={number(current.doneHabits)}
-                />
-                <Metric
-                  label="Активных дней"
-                  value={`${current.activeDays} из ${profile.elapsedDays}`}
-                />
-                <Metric
-                  label="Выполнений в день"
-                  value={number(profile.dailyAverage)}
-                />
-              </View>
-            </Section>
+            <View style={styles.metrics}>
+              <Metric
+                icon="tasks"
+                label="Задач выполнено"
+                value={number(current.taskCompletions)}
+              />
+              <Metric
+                icon="habits"
+                label="Привычек выполнено"
+                value={number(current.doneHabits)}
+              />
+            </View>
             <Section
               title="Активность по дням"
               subtitle={`Всего выполнений: ${number(profile.completions)}`}
             >
-              <ActivityChart days={current.days} today={today} />
-              <Text style={caption}>
-                Задачи — по дню завершения. Привычки — по дате отметки, каждое
-                выполнение отдельно.
-              </Text>
-              {best ? (
-                <View
-                  style={[
-                    styles.highlight,
-                    { backgroundColor: colors.accentSurface },
-                  ]}
-                >
-                  <Text style={[styles.label, { color: colors.accentText }]}>
-                    Самый активный день
-                  </Text>
-                  <Text style={[ui.body, { color: colors.text }]}>
-                    {formatDate(best.date, {
-                      day: "numeric",
-                      month: "long",
-                      weekday: "short",
-                    })}{" "}
-                    · выполнений: {best.tasks + best.habits}
-                  </Text>
-                  {bestDays.length > 1 && (
-                    <Text style={caption}>
-                      Дней с таким результатом: {bestDays.length}
-                    </Text>
-                  )}
-                </View>
-              ) : (
-                <Text style={caption}>
-                  Пока нет выполнений за этот период. Первые отметки появятся на
-                  графике.
-                </Text>
-              )}
-            </Section>
-            <Section title="Монеты за период">
-              <View style={styles.earnings}>
-                <AppIcon name="coins" color={colors.coin} size={26} />
-                <Text style={[styles.total, { color: colors.text }]}>
-                  {number(current.earned)}
-                </Text>
-              </View>
+              <ActivityChart
+                key={`${period.from}:${period.to}`}
+                days={current.days}
+                today={today}
+                onShift={changePeriod}
+              />
             </Section>
             <Section title="Серии привычек на сегодня">
               {!profile.streaks.length && (
                 <Text style={caption}>Пока нет привычек.</Text>
               )}
-              {profile.streaks.map((habit) => (
-                <View
-                  key={habit.id}
-                  style={[styles.habit, { borderColor: colors.border }]}
-                >
-                  <Text style={[styles.label, { color: colors.text }]}>
-                    {habit.title}
-                  </Text>
-                  <View style={styles.streakValues}>
-                    <View
-                      style={[
-                        styles.streak,
-                        { backgroundColor: colors.accentSurface },
-                      ]}
-                    >
-                      <Text style={[ui.caption, { color: colors.accentText }]}>
-                        Сейчас: {habit.current}
-                      </Text>
+              {(allStreaks ? profile.streaks : profile.streaks.slice(0, 3)).map(
+                (habit) => (
+                  <View
+                    key={habit.id}
+                    style={[styles.habit, { borderColor: colors.border }]}
+                  >
+                    <Text style={[styles.label, { color: colors.text }]}>
+                      {habit.title}
+                    </Text>
+                    <View style={styles.streakValues}>
+                      <View
+                        style={[
+                          styles.streak,
+                          { backgroundColor: colors.accentSurface },
+                        ]}
+                      >
+                        <Text
+                          style={[ui.caption, { color: colors.accentText }]}
+                        >
+                          Сейчас: {habit.current}
+                        </Text>
+                      </View>
+                      <Text style={caption}>Рекорд: {habit.best}</Text>
                     </View>
-                    <Text style={caption}>Рекорд: {habit.best}</Text>
                   </View>
-                </View>
-              ))}
+                ),
+              )}
+              {profile.streaks.length > 3 && (
+                <Button
+                  tone="plain"
+                  label={
+                    allStreaks
+                      ? "Свернуть"
+                      : `Все привычки · ${profile.streaks.length}`
+                  }
+                  onPress={() => setAllStreaks(!allStreaks)}
+                />
+              )}
             </Section>
           </>
         )}
@@ -186,11 +160,38 @@ export function ProfileScreen() {
   );
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
+function Metric({
+  label,
+  value,
+  icon,
+}: {
+  label: string;
+  value: string;
+  icon: AppIconName;
+}) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.metric]}>
-      <Text style={[styles.metricValue, { color: colors.text }]}>{value}</Text>
+    <View
+      style={[
+        styles.metric,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+        }}
+      >
+        <Text
+          style={[styles.metricValue, { color: colors.text, flexShrink: 1 }]}
+        >
+          {value}
+        </Text>
+        <AppIcon name={icon} size={20} color={colors.accentText} />
+      </View>
       <Text style={[ui.caption, { color: colors.secondary }]}>{label}</Text>
     </View>
   );
@@ -198,21 +199,21 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   content: { gap: 16 },
+  periodPicker: { gap: 4 },
   period: { flexDirection: "row", alignItems: "center", gap: 8 },
   periodLabel: { flex: 1, textAlign: "center" },
-  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   metric: {
     flexGrow: 1,
     flexBasis: "45%",
     minWidth: 120,
-    paddingVertical: 8,
-    gap: 4,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 8,
   },
   metricValue: { fontSize: 25, lineHeight: 32, fontWeight: "700" },
-  highlight: { padding: 12, borderRadius: 12, gap: 4 },
   label: { fontSize: 14, lineHeight: 21, fontWeight: "600" },
-  earnings: { flexDirection: "row", alignItems: "center", gap: 10 },
-  total: { fontSize: 32, fontWeight: "700", flexShrink: 1 },
   habit: { gap: 8, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   streakValues: {
     flexDirection: "row",

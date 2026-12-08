@@ -22,7 +22,9 @@ export function IconButton({
   onPress,
   disabled,
   tone = "secondary",
+  compact = false,
 }: {
+  compact?: boolean;
   icon: AppIconName;
   label: string;
   onPress: () => void;
@@ -48,6 +50,7 @@ export function IconButton({
       <View
         style={[
           styles.iconSurface,
+          compact && { width: 30, height: 30, borderRadius: 8 },
           {
             backgroundColor:
               tone === "danger"
@@ -65,10 +68,54 @@ export function IconButton({
       >
         <AppIcon
           name={icon}
-          size={control.icon}
+          size={compact ? 16 : control.icon}
           color={tone === "danger" ? colors.danger : colors.accentText}
         />
       </View>
+    </Pressable>
+  );
+}
+
+export function ActionRow({
+  icon,
+  label,
+  description,
+  onPress,
+  disabled,
+}: {
+  icon: AppIconName;
+  label: string;
+  description?: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={description ? `${label}. ${description}` : label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.md,
+        minHeight: control.touch,
+        paddingVertical: spacing.sm,
+        opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
+      })}
+    >
+      <AppIcon name={icon} size={control.icon} color={colors.accentText} />
+      <View style={{ flex: 1, gap: spacing.xs }}>
+        <Text style={[ui.body, { color: colors.text }]}>{label}</Text>
+        {description && (
+          <Text style={[ui.caption, { color: colors.secondary }]}>
+            {description}
+          </Text>
+        )}
+      </View>
+      <AppIcon name="next" size={18} color={colors.secondary} />
     </Pressable>
   );
 }

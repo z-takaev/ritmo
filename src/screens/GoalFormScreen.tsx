@@ -1,3 +1,4 @@
+import { useFormDirty } from "../components/useFormDirty";
 import { DatePicker } from "../components/DatePicker";
 import { FormChip } from "../components/FormChip";
 import { AppIcon } from "../components/AppIcon";
@@ -101,8 +102,18 @@ export function GoalFormScreen({
       keyboardType={numeric ? "number-pad" : "default"}
     />
   );
+  const dirty = useFormDirty({
+    type,
+    title,
+    condition,
+    reward,
+    price,
+    deadline,
+    repeatable,
+  });
   return (
     <BottomSheet
+      dirty={dirty}
       title={id === undefined ? "Новая цель" : "Цель"}
       disabled={saving || busy}
       onClose={() => navigation.goBack()}

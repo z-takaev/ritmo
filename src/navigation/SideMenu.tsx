@@ -1,3 +1,4 @@
+import { useSettings } from "../settings/SettingsProvider";
 import { BlurTargetView } from "expo-blur";
 import {
   createContext,
@@ -7,6 +8,7 @@ import {
   useContext,
   useEffect,
   useRef,
+  useMemo,
   useState,
 } from "react";
 import {
@@ -14,6 +16,7 @@ import {
   BackHandler,
   Easing,
   Pressable,
+  PanResponder,
   ScrollView,
   StyleSheet,
   Text,
@@ -40,6 +43,7 @@ export function SideMenuProvider({
   onAbout: () => void;
 }>) {
   const { colors } = useTheme();
+  const { sideMenu } = useSettings();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const panelWidth = Math.min(320, width - 48);
@@ -55,6 +59,35 @@ export function SideMenuProvider({
     setOpen(true);
   }, []);
   const closeMenu = useCallback(() => setOpen(false), []);
+  const swipe = useMemo(() => {
+    const restore = () =>
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: reducedMotion ? 0 : 160,
+        useNativeDriver: true,
+      }).start();
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gesture) =>
+        open &&
+        gesture.dx < -12 &&
+        Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+      onPanResponderGrant: () => progress.stopAnimation(),
+      onPanResponderMove: (_, gesture) =>
+        progress.setValue(
+          Math.max(0, Math.min(1, 1 + gesture.dx / panelWidth)),
+        ),
+      onPanResponderRelease: (_, gesture) => {
+        if (
+          gesture.dx < -panelWidth * 0.25 ||
+          (gesture.dx < -20 && gesture.vx < -0.5)
+        )
+          closeMenu();
+        else restore();
+      },
+      onPanResponderTerminate: restore,
+      onPanResponderTerminationRequest: () => false,
+    });
+  }, [open, progress, panelWidth, reducedMotion, closeMenu]);
 
   useEffect(() => {
     const transition = Animated.timing(progress, {
@@ -105,6 +138,7 @@ export function SideMenuProvider({
               />
             </Animated.View>
             <Animated.View
+              {...swipe.panHandlers}
               style={[
                 styles.panel,
                 {
@@ -158,59 +192,97 @@ export function SideMenuProvider({
                   <AppIcon name="close" size={22} color={colors.text} />
                 </Pressable>
               </View>
-              <ScrollView contentContainerStyle={styles.items}>
-                {sideMenuItems.map((item) => (
-                  <Pressable
-                    key={item.name}
-                    accessibilityRole="button"
-                    accessibilityState={{
-                      selected: activeSection === item.name,
-                    }}
-                    onPress={() => {
-                      closeMenu();
-                      onNavigate(item.name);
-                    }}
-                    style={({ pressed }) => [
-                      styles.item,
-                      {
-                        backgroundColor:
-                          pressed || activeSection === item.name
-                            ? colors.accentSurface
-                            : "transparent",
-                      },
-                    ]}
-                  >
-                    <AppIcon
-                      name={item.icon}
-                      size={23}
-                      color={colors.accentText}
-                    />
-                    <Text style={[styles.itemText, { color: colors.text }]}>
-                      {item.title}
-                    </Text>
-                  </Pressable>
-                ))}
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={styles.items}
+              >
+                {sideMenu
+                  .map((name) =>
+                    sideMenuItems.find((item) => item.name === name)!,
+                  )
+                  .map((item) => (
+                    <Pressable
+                      key={item.name}
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        selected: activeSection === item.name,
+                      }}
+                      onPress={() => {
+                        closeMenu();
+                        onNavigate(item.name);
+                      }}
+                      style={[
+                        styles.item,
+                        {
+                          backgroundColor:
+                            activeSection === item.name
+                              ? colors.accentSurface
+                              : "transparent",
+                        },
+                      ]}
+                    >
+                      <AppIcon
+                        name={item.icon}
+                        size={23}
+                        color={colors.accentText}
+                      />
+                      <Text style={[styles.itemText, { color: colors.text }]}>
+                        {item.title}
+                      </Text>
+                    </Pressable>
+                  ))}
+              </ScrollView>
+              <View
+                style={[
+                  styles.items,
+                  {
+                    borderTopWidth: StyleSheet.hairlineWidth,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    selected: activeSection === "Settings",
+                  }}
+                  onPress={() => {
+                    closeMenu();
+                    onNavigate("Settings");
+                  }}
+                  style={[
+                    styles.item,
+                    {
+                      backgroundColor:
+                        activeSection === "Settings"
+                          ? colors.accentSurface
+                          : "transparent",
+                    },
+                  ]}
+                >
+                  <AppIcon
+                    name="settings"
+                    size={23}
+                    color={colors.accentText}
+                  />
+                  <Text style={[styles.itemText, { color: colors.text }]}>
+                    Настройки
+                  </Text>
+                </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {
                     closeMenu();
                     onAbout();
                   }}
-                  style={({ pressed }) => [
-                    styles.item,
-                    {
-                      backgroundColor: pressed
-                        ? colors.accentSurface
-                        : "transparent",
-                    },
-                  ]}
+                  style={styles.item}
                 >
                   <AppIcon name="info" size={23} color={colors.accentText} />
                   <Text style={[styles.itemText, { color: colors.text }]}>
                     О приложении
                   </Text>
                 </Pressable>
-              </ScrollView>
+              </View>
             </Animated.View>
           </View>
         )}

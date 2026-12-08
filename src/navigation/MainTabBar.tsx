@@ -91,8 +91,8 @@ export function MainTabBar({
               ]}
             />
           )}
-          {state.routes
-            .filter((route) => bottomTabs.some((name) => name === route.name))
+          {bottomTabs
+            .map((name) => state.routes.find((route) => route.name === name)!)
             .map((route) => {
               const selected = selectedRoute.key === route.key;
               const options = descriptors[route.key].options;
@@ -140,7 +140,15 @@ export function MainTabBar({
                   }
                 >
                   <View style={styles.icon}>
-                    <AppIcon name={navigationItems.find((item) => item.name === route.name)!.icon} color={color} size={23} />
+                    <AppIcon
+                      name={
+                        navigationItems.find(
+                          (item) => item.name === route.name,
+                        )!.icon
+                      }
+                      color={color}
+                      size={23}
+                    />
                   </View>
                   <Text
                     style={[

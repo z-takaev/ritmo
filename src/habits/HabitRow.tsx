@@ -98,9 +98,13 @@ export function HabitRow({
             <Text
               numberOfLines={1}
               accessibilityLabel={`Серия: ${streak} дней`}
-              style={[ui.caption, styles.streak, { color: colors.secondary }]}
+              style={[
+                ui.caption,
+                styles.streak,
+                { color: colors.secondary, backgroundColor: colors.background },
+              ]}
             >
-              x{streak}
+              ×{streak}
             </Text>
           </View>
         </Pressable>
@@ -280,6 +284,14 @@ const styles = StyleSheet.create({
     paddingRight: 4,
     gap: 4,
   },
-  streak: { flexShrink: 0, fontVariant: ["tabular-nums"] },
+  streak: {
+    flexShrink: 0,
+    fontVariant: ["tabular-nums"],
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    fontSize: 12,
+    lineHeight: 18,
+  },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
 });

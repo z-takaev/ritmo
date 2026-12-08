@@ -1,4 +1,10 @@
-import { navigationItems, maxBottomTabs } from "../navigation/items";
+import { AppIcon } from "../components/AppIcon";
+import { NavigationEditor } from "../settings/NavigationEditor";
+import {
+  configurableSideMenuItems,
+  navigationItems,
+  maxBottomTabs,
+} from "../navigation/items";
 import { randomUUID } from "expo-crypto";
 import { useCoins } from "../coins/CoinsProvider";
 import { ThemePicker } from "../settings/ThemePicker";
@@ -10,6 +16,7 @@ import { exportBackup, selectBackup } from "../backup/native";
 import { BackupRepository } from "../backup/repository";
 import type { BackupPayload } from "../backup/model";
 import {
+  ActionRow,
   DisclosureRow,
   IconButton,
   Section,
@@ -30,10 +37,19 @@ export function SettingsScreen({
   const database = useSQLiteContext();
   const reset = useResetDataSession();
   const { colors } = useTheme();
-  const { theme, saveTheme, bottomTabs, saveBottomTabs } = useSettings();
+  const {
+    theme,
+    saveTheme,
+    bottomTabs,
+    saveBottomTabs,
+    sideMenu,
+    saveSideMenu,
+  } = useSettings();
   const coins = useCoins();
   const [balanceDraft, setBalanceDraft] = useState<string | null>(null);
   const [balanceAtEdit, setBalanceAtEdit] = useState<number | null>(null);
+  const [menuExpanded, setMenuExpanded] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [tabsExpanded, setTabsExpanded] = useState(false);
   const [editingBalance, setEditingBalance] = useState(false);
   const reminders = useReminders();
@@ -82,7 +98,7 @@ export function SettingsScreen({
   const caption = [ui.caption, { color: colors.secondary }];
   return (
     <Screen bottom>
-      <Content>
+      <Content scrollEnabled={!dragging}>
         <Section title="Тема">
           <ThemePicker
             value={theme}
@@ -95,43 +111,70 @@ export function SettingsScreen({
             label="Пункты навигации"
             value={`${bottomTabs.length} из ${maxBottomTabs}`}
             expanded={tabsExpanded}
-            disabled={busy}
+            disabled={busy || dragging}
             onPress={() => setTabsExpanded(!tabsExpanded)}
           />
           <Text style={caption}>
-            {navigationItems
-              .filter((item) => bottomTabs.includes(item.name))
-              .map((item) => item.title)
+            {bottomTabs
+              .map(
+                (name) =>
+                  navigationItems.find((item) => item.name === name)!.title,
+              )
               .join(" · ") || "Нижняя панель скрыта"}
           </Text>
-          {tabsExpanded &&
-            navigationItems.map((item) => {
-              const selected = bottomTabs.includes(item.name);
-              return (
-                <SwitchRow
-                  key={item.name}
-                  icon={item.icon}
-                  label={item.title}
-                  value={selected}
-                  disabled={
-                    busy || (!selected && bottomTabs.length >= maxBottomTabs)
-                  }
-                  onValueChange={(enabled) =>
-                    void run(() =>
-                      saveBottomTabs(
-                        navigationItems
-                          .filter((entry) =>
-                            entry.name === item.name
-                              ? enabled
-                              : bottomTabs.includes(entry.name),
-                          )
-                          .map((entry) => entry.name),
-                      ),
-                    )
-                  }
-                />
-              );
-            })}
+          {tabsExpanded && (
+            <NavigationEditor
+              items={navigationItems}
+              value={bottomTabs}
+              limit={maxBottomTabs}
+              disabled={busy}
+              onDragging={setDragging}
+              onChange={(value) => run(() => saveBottomTabs(value))}
+            />
+          )}
+        </Section>
+        <Section title="Боковое меню">
+          <DisclosureRow
+            label="Пункты навигации"
+            expanded={menuExpanded}
+            disabled={busy || dragging}
+            onPress={() => setMenuExpanded(!menuExpanded)}
+          />
+          <Text style={caption}>
+            {[
+              ...sideMenu.map(
+                (name) =>
+                  navigationItems.find((item) => item.name === name)!.title,
+              ),
+              "Настройки",
+              "О приложении",
+            ].join(" · ")}
+          </Text>
+          {menuExpanded && (
+            <>
+              <NavigationEditor
+                items={configurableSideMenuItems}
+                value={sideMenu}
+                disabled={busy}
+                onDragging={setDragging}
+                onChange={(value) => run(() => saveSideMenu(value))}
+              />
+              <SwitchRow
+                label="Настройки"
+                icon="settings"
+                value
+                disabled
+                onValueChange={() => {}}
+              />
+              <SwitchRow
+                label="О приложении"
+                icon="info"
+                value
+                disabled
+                onValueChange={() => {}}
+              />
+            </>
+          )}
         </Section>
         <Section title="Напоминания">
           {reminders.error && (
@@ -142,34 +185,78 @@ export function SettingsScreen({
               {reminders.error}
             </Text>
           )}
-          <Button
-            label="Разрешить уведомления"
-            tone="primary"
-            disabled={busy}
-            onPress={() =>
-              void run(async () => {
-                await reminders.requestPermission();
-                await reminders.retry();
-              })
-            }
-          />
-          <Button
-            label="Настройки уведомлений"
-            disabled={busy}
-            onPress={() => void run(() => Linking.openSettings())}
-          />
+          <View style={[ui.row, { flexWrap: "nowrap", alignItems: "center" }]}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={[ui.body, { color: colors.text }]}>
+                {reminders.permissionGranted === true
+                  ? "Уведомления разрешены"
+                  : reminders.permissionGranted === false
+                    ? "Уведомления отключены"
+                    : "Уведомления о задачах"}
+              </Text>
+              <Text style={caption}>
+                {reminders.permissionGranted === false
+                  ? "Разрешите их для напоминаний о задачах."
+                  : "Время выбирается в самой задаче."}
+              </Text>
+            </View>
+            {reminders.permissionGranted === true ? (
+              <AppIcon name="check" size={22} color={colors.accentText} />
+            ) : (
+              <Button
+                label="Разрешить"
+                accessibilityLabel="Разрешить уведомления о задачах"
+                disabled={busy}
+                onPress={() =>
+                  void run(async () => {
+                    await reminders.requestPermission();
+                    await reminders.retry();
+                  })
+                }
+              />
+            )}
+          </View>
+          <View style={{ borderTopWidth: 1, borderColor: colors.border }}>
+            <ActionRow
+              icon="bell"
+              label="Звук и уведомления"
+              description="Настройки приложения в телефоне"
+              disabled={busy}
+              onPress={() => void run(() => Linking.openSettings())}
+            />
+          </View>
         </Section>
         <Section title="Монеты">
-          <View style={[ui.row, { justifyContent: "space-between" }]}>
-            <Text style={[ui.body, { color: colors.text }]}>
-              Баланс:{" "}
-              {coins.loading || coins.error
-                ? "—"
-                : coins.balance.toLocaleString("ru-RU")}
-            </Text>
-            <IconButton
-              icon={editingBalance ? "close" : "edit"}
-              label={
+          <View
+            style={[
+              ui.row,
+              { justifyContent: "space-between", alignItems: "center" },
+            ]}
+          >
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={caption}>Текущий баланс</Text>
+              <View
+                style={[ui.row, { flexWrap: "nowrap", alignItems: "center" }]}
+              >
+                <AppIcon name="coins" size={24} color={colors.coin} />
+                <Text
+                  style={{
+                    color: colors.text,
+                    fontSize: 26,
+                    lineHeight: 34,
+                    fontWeight: "600",
+                    flexShrink: 1,
+                  }}
+                >
+                  {coins.loading || coins.error
+                    ? "—"
+                    : coins.balance.toLocaleString("ru-RU")}
+                </Text>
+              </View>
+            </View>
+            <Button
+              label={editingBalance ? "Отмена" : "Изменить"}
+              accessibilityLabel={
                 editingBalance
                   ? "Отменить изменение баланса"
                   : "Изменить баланс"
@@ -184,6 +271,7 @@ export function SettingsScreen({
           </View>
           {editingBalance && (
             <>
+              <Text style={caption}>Новый баланс</Text>
               <View style={[ui.row, { alignItems: "center" }]}>
                 <TextField
                   accessibilityLabel="Новый баланс монет"
@@ -229,7 +317,9 @@ export function SettingsScreen({
                   }}
                 />
               </View>
-              <Text style={caption}>Изменение сохранится в истории монет.</Text>
+              <Text style={caption}>
+                Укажите итоговую сумму. Разница сохранится в истории.
+              </Text>
             </>
           )}
           {coins.error && (
@@ -240,14 +330,24 @@ export function SettingsScreen({
               {coins.error}
             </Text>
           )}
-          <View style={ui.row}>
-            <Button
-              label="Тарифы сложности"
+          <View style={{ borderTopWidth: 1, borderColor: colors.border }}>
+            <ActionRow
+              icon="coins"
+              label="Награды за выполнение"
+              description={
+                coins.loading || coins.error
+                  ? "Монеты за задачи и привычки"
+                  : `Низкая ${coins.rates.low} · Средняя ${coins.rates.medium} · Высокая ${coins.rates.high}`
+              }
               disabled={busy}
               onPress={() => navigation.navigate("CoinSettings")}
             />
-            <Button
-              label="История монет"
+          </View>
+          <View style={{ borderTopWidth: 1, borderColor: colors.border }}>
+            <ActionRow
+              icon="tasks"
+              label="История операций"
+              description="Начисления, покупки и изменения баланса"
               disabled={busy}
               onPress={() => navigation.navigate("CoinHistory")}
             />

@@ -128,13 +128,16 @@ export function Content({
   children,
   contentStyle,
   onRefresh,
+  scrollEnabled = true,
 }: PropsWithChildren<{
+  scrollEnabled?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
   onRefresh?: () => Promise<void>;
 }>) {
   const refreshControl = usePullToRefresh(onRefresh);
   return (
     <ScrollView
+      scrollEnabled={scrollEnabled}
       refreshControl={refreshControl}
       alwaysBounceVertical
       showsVerticalScrollIndicator={false}

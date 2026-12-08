@@ -1,5 +1,8 @@
-import type { PropsWithChildren } from "react";
+import { useMemo, useRef, type PropsWithChildren } from "react";
 import {
+  Alert,
+  Animated,
+  PanResponder,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,32 +17,83 @@ import { useTheme } from "../theme/ThemeProvider";
 import { AppIcon } from "./AppIcon";
 import { PanelBackdrop } from "./PanelBackdrop";
 
+const AnimatedSafeAreaView = Animated.createAnimatedComponent(SafeAreaView);
+
 export function BottomSheet({
   title,
   onClose,
   disabled,
+  dirty = false,
   children,
 }: PropsWithChildren<{
   title: string;
   onClose: () => void;
   disabled?: boolean;
+  dirty?: boolean;
 }>) {
   const { colors } = useTheme();
+  const translation = useRef(new Animated.Value(0)).current;
+  const state = useRef({ onClose, disabled, dirty });
+  state.current = { onClose, disabled, dirty };
+  const close = () => {
+    const current = state.current;
+    if (current.disabled) return;
+    if (!current.dirty) {
+      current.onClose();
+      return;
+    }
+    Alert.alert(
+      "Закрыть без сохранения?",
+      "Внесённые изменения будут потеряны.",
+      [
+        { text: "Продолжить редактирование", style: "cancel" },
+        { text: "Закрыть", style: "destructive", onPress: current.onClose },
+      ],
+    );
+  };
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  const swipe = useMemo(() => {
+    const reset = () => translation.setValue(0);
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gesture) =>
+        !state.current.disabled &&
+        gesture.dy > 8 &&
+        gesture.dy > Math.abs(gesture.dx) * 1.5,
+      onPanResponderMove: (_, gesture) =>
+        translation.setValue(Math.max(0, gesture.dy)),
+      onPanResponderRelease: (_, gesture) => {
+        reset();
+        if (gesture.dy > 64 || (gesture.dy > 24 && gesture.vy > 0.6))
+          closeRef.current();
+      },
+      onPanResponderTerminate: reset,
+      onPanResponderTerminationRequest: () => false,
+    });
+  }, [translation]);
+
   return (
     <KeyboardAvoidingView
       style={styles.overlay}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <PanelBackdrop onClose={disabled ? undefined : onClose} />
-      <SafeAreaView
+      <PanelBackdrop onClose={disabled ? undefined : close} />
+      <AnimatedSafeAreaView
         edges={["bottom", "left", "right"]}
         accessibilityViewIsModal
         style={[
           styles.sheet,
+          { transform: [{ translateY: translation }] },
           { backgroundColor: colors.surface, borderColor: colors.border },
         ]}
       >
-        <View style={[styles.handle, { backgroundColor: colors.border }]} />
+        <View
+          {...swipe.panHandlers}
+          style={styles.handleTouch}
+          accessibilityLabel="Потяните вниз, чтобы закрыть форму"
+        >
+          <View style={[styles.handle, { backgroundColor: colors.border }]} />
+        </View>
         <ScrollView
           style={styles.scroll}
           keyboardShouldPersistTaps="handled"
@@ -56,7 +110,7 @@ export function BottomSheet({
               accessibilityRole="button"
               accessibilityLabel="Закрыть форму"
               disabled={disabled}
-              onPress={onClose}
+              onPress={close}
               style={styles.iconButton}
             >
               <AppIcon name="close" color={colors.secondary} size={22} />
@@ -64,7 +118,7 @@ export function BottomSheet({
           </View>
           {children}
         </ScrollView>
-      </SafeAreaView>
+      </AnimatedSafeAreaView>
     </KeyboardAvoidingView>
   );
 }
@@ -78,12 +132,12 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     overflow: "hidden",
   },
+  handleTouch: { height: 28, alignItems: "center", justifyContent: "center" },
   handle: {
     width: 32,
     height: 4,
     borderRadius: 2,
     alignSelf: "center",
-    marginTop: 8,
   },
   scroll: { flexGrow: 0 },
   content: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },

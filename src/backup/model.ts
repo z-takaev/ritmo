@@ -1,5 +1,10 @@
 import { addModeMetadataKey, validateAddMode } from "../settings/repository";
-import { bottomTabsMetadataKey, validateBottomTabs } from "../navigation/items";
+import {
+  sideMenuMetadataKey,
+  validateSideMenu,
+  bottomTabsMetadataKey,
+  validateBottomTabs,
+} from "../navigation/items";
 import { validateChecklist } from "../tasks/model";
 import { SCHEMA_VERSION } from "../database/migrations";
 import { parseDate } from "../tasks/dates";
@@ -212,6 +217,13 @@ export function validateBackupData(
     if (row.key === addModeMetadataKey) {
       try {
         validateAddMode(JSON.parse(String(row.value)));
+      } catch {
+        invalid();
+      }
+    }
+    if (row.key === sideMenuMetadataKey) {
+      try {
+        validateSideMenu(JSON.parse(String(row.value)));
       } catch {
         invalid();
       }

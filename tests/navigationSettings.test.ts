@@ -108,3 +108,78 @@ test("режим добавления сохраняется и переноси
     database.native.close();
   }
 });
+
+test("боковое меню сохраняет порядок и скрытие; обязательные пункты недоступны для изменения", async () => {
+  const database = openTestDatabase();
+  try {
+    await applyMigrations(database.adapter);
+    const settings = new SettingsRepository(database.adapter);
+    const { defaultSideMenu } = await import("../src/navigation/items");
+    assert.deepEqual(await settings.sideMenu(), defaultSideMenu);
+    await settings.saveSideMenu(["Goals", "AllTasks", "Tasks"]);
+    assert.deepEqual(
+      await new SettingsRepository(database.adapter).sideMenu(),
+      ["Goals", "AllTasks", "Tasks"],
+    );
+    for (const invalid of [
+      ["Settings"],
+      ["About"],
+      ["Tasks", "Tasks"],
+      ["Unknown"],
+      null,
+    ]) {
+      await assert.rejects(settings.saveSideMenu(invalid as never));
+    }
+    assert.deepEqual(await settings.sideMenu(), ["Goals", "AllTasks", "Tasks"]);
+    await settings.saveSideMenu([]);
+    assert.deepEqual(await settings.sideMenu(), []);
+  } finally {
+    database.native.close();
+  }
+});
+
+test("порядок обеих панелей переносится в копии, ошибочная копия не меняет настройки", async () => {
+  const database = openTestDatabase();
+  try {
+    await applyMigrations(database.adapter);
+    const settings = new SettingsRepository(database.adapter);
+    const backup = new BackupRepository(database.adapter);
+    await settings.saveBottomTabs(["Profile", "Tasks", "Goals"]);
+    await settings.saveSideMenu(["Habits", "Projects"]);
+    const data = await backup.exportData();
+    await settings.saveBottomTabs([]);
+    await settings.saveSideMenu([]);
+    await backup.restore(data);
+    assert.deepEqual(await settings.bottomTabs(), [
+      "Profile",
+      "Tasks",
+      "Goals",
+    ]);
+    assert.deepEqual(await settings.sideMenu(), ["Habits", "Projects"]);
+    for (const value of [
+      '["Settings"]',
+      '["About"]',
+      '["Tasks","Tasks"]',
+      "null",
+      "broken",
+    ]) {
+      const invalid = structuredClone(data);
+      invalid.app_metadata.find((row) => row.key === "side_menu")!.value =
+        value;
+      await assert.rejects(backup.restore(invalid));
+      assert.deepEqual(await settings.sideMenu(), ["Habits", "Projects"]);
+    }
+    const legacy = structuredClone(data);
+    legacy.app_metadata = legacy.app_metadata.filter(
+      (row) => row.key !== "side_menu",
+    );
+    await backup.restore(legacy);
+    const { defaultSideMenu } = await import("../src/navigation/items");
+    assert.deepEqual(await settings.sideMenu(), defaultSideMenu);
+    await settings.saveSideMenu([]);
+    await backup.clear();
+    assert.deepEqual(await settings.sideMenu(), defaultSideMenu);
+  } finally {
+    database.native.close();
+  }
+});
