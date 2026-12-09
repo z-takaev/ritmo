@@ -2,7 +2,7 @@
   "expo": {
     "name": "Ritmo",
     "slug": "ritmo",
-    "version": "1.0.11",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/ritmo-icon.png",
     "userInterfaceStyle": "automatic",
@@ -13,8 +13,13 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.ritmo.app",
-      "versionCode": 12,
-      "softwareKeyboardLayoutMode": "resize"
+      "versionCode": 1,
+      "softwareKeyboardLayoutMode": "resize",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "platforms": [
       "android"
