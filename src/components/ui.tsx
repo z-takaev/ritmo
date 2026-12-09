@@ -1,5 +1,7 @@
 import { usePullToRefresh } from "./usePullToRefresh";
-import type { PropsWithChildren } from "react";
+import { useRef, type ComponentRef, type PropsWithChildren } from "react";
+import { useTourScroll } from "../onboarding/TourTarget";
+import type { TourSection } from "../onboarding/steps";
 import {
   ActivityIndicator,
   Pressable,
@@ -133,14 +135,21 @@ export function Content({
   contentStyle,
   onRefresh,
   scrollEnabled = true,
+  tourSection,
 }: PropsWithChildren<{
   scrollEnabled?: boolean;
+  tourSection?: TourSection;
   contentStyle?: StyleProp<ViewStyle>;
   onRefresh?: () => Promise<void>;
 }>) {
   const refreshControl = usePullToRefresh(onRefresh);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  useTourScroll(tourSection, () =>
+    scrollRef.current?.scrollTo({ y: 0, animated: false }),
+  );
   return (
     <ScrollView
+      ref={scrollRef}
       scrollEnabled={scrollEnabled}
       refreshControl={refreshControl}
       alwaysBounceVertical

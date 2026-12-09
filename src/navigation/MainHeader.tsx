@@ -8,6 +8,7 @@ import { useSideMenu } from "./SideMenu";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParams } from "./types";
+import { TourTarget } from "../onboarding/TourTarget";
 
 export function MainHeader({ section }: { section: string }) {
   const { colors } = useTheme();
@@ -30,7 +31,17 @@ export function MainHeader({ section }: { section: string }) {
         </Pressable>
         <View style={styles.balance}>
           <HeaderProgress section={section} />
-          <BalancePanel onHistory={() => navigation.navigate("CoinHistory")} />
+          {section === "Tasks" ? (
+            <TourTarget id="balance" style={{ flexShrink: 1 }}>
+              <BalancePanel
+                onHistory={() => navigation.navigate("CoinHistory")}
+              />
+            </TourTarget>
+          ) : (
+            <BalancePanel
+              onHistory={() => navigation.navigate("CoinHistory")}
+            />
+          )}
         </View>
       </View>
     </SafeAreaView>

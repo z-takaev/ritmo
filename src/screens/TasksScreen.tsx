@@ -1,5 +1,7 @@
 import { OrbitEmptyState } from "../components/OrbitEmptyState";
 import { OnboardingOffer } from "../onboarding/OnboardingOffer";
+import { TourExampleTask } from "../onboarding/TourExampleTask";
+import { useOptionalTour } from "../onboarding/TourContext";
 import { ReminderStatus } from "../reminders/ReminderStatus";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -26,29 +28,36 @@ export function TasksScreen() {
     [tasks, selectedDate],
   );
   const disabled = busy || loading || !!error;
+  const tour = useOptionalTour();
+  const showExample = tour?.step === 1 && planned.length === 0;
 
   const header = (
     <View style={styles.header}>
       <OnboardingOffer />
-      <ReminderStatus onSettings={() => navigation.navigate("Settings")} />
+      {tour?.step == null && (
+        <ReminderStatus onSettings={() => navigation.navigate("Settings")} />
+      )}
       <WeekCalendar
         selected={selectedDate}
         today={today}
         onSelect={setSelectedDate}
       />
       <LoadState loading={loading} error={error} retry={() => void reload()} />
+      {showExample && <TourExampleTask />}
     </View>
   );
 
   return (
     <Screen top={false}>
       <TaskList
+        tourSection="Tasks"
+        tourTaskId={tour?.step === 1 ? planned[0]?.id : undefined}
         tasks={loading || error ? [] : planned}
         today={today}
         showDate={false}
         header={header}
         empty={
-          !loading && !error ? (
+          !loading && !error && !showExample ? (
             <OrbitEmptyState
               title="На этот день задач нет"
               description="Добавь задачу или выбери другую дату."
@@ -67,6 +76,7 @@ export function TasksScreen() {
         onEdit={(id) => navigation.navigate("TaskForm", { taskId: id })}
       />
       <FloatingAddButton
+        tourTarget="task-add"
         onVoicePress={() =>
           navigation.navigate("TaskForm", {
             startDictation: true,

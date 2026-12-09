@@ -19,6 +19,8 @@ export function TaskList({
   showDate = true,
   groupByCompletion = false,
   showCompletionHeading = true,
+  tourTaskId,
+  tourSection,
 }: {
   reorderable?: boolean;
   tasks: Task[];
@@ -30,12 +32,15 @@ export function TaskList({
   showDate?: boolean;
   groupByCompletion?: boolean;
   showCompletionHeading?: boolean;
+  tourTaskId?: number;
+  tourSection?: "Tasks";
 }) {
   const coins = useCoins();
   const { colors } = useTheme();
   const { busy, reorder, reload } = useTasks();
   return (
     <ReorderableCollection
+      tourSection={tourSection}
       reorderable={reorderable}
       onRefresh={async () => {
         await Promise.all([reload(), coins.reload()]);
@@ -67,6 +72,7 @@ export function TaskList({
               </Text>
             )}
           <TaskRow
+            tourTarget={task.id === tourTaskId}
             showProject={showProject}
             showDate={showDate}
             task={task}

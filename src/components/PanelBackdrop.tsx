@@ -10,6 +10,8 @@ import {
   useRef,
 } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import { spotlightPath, type SpotlightRect } from "./spotlightLayout";
 
 import { useTheme } from "../theme/ThemeProvider";
 
@@ -20,7 +22,9 @@ const BackgroundContext = createContext<BlurTarget | undefined>(undefined);
 export function PanelBackdropProvider({ children }: PropsWithChildren) {
   const targets = useRef(new Map<string, BlurTarget>()).current;
   return (
-    <TargetsContext.Provider value={targets}>{children}</TargetsContext.Provider>
+    <TargetsContext.Provider value={targets}>
+      {children}
+    </TargetsContext.Provider>
   );
 }
 
@@ -66,20 +70,90 @@ export function PanelBackdrop({
   target,
   onClose,
   accessibilityLabel,
+  spotlight,
+  viewport,
 }: {
   target?: BlurTarget;
   onClose?: () => void;
   accessibilityLabel?: string;
+  spotlight?: SpotlightRect | null;
+  viewport?: { width: number; height: number };
 }) {
   const background = useContext(BackgroundContext);
   const { isDark } = useTheme();
+  const intensity = spotlight === undefined ? 45 : 12;
+  if (spotlight !== undefined && viewport) {
+    const { width, height } = viewport;
+    const areas = spotlight
+      ? [
+          { left: 0, top: 0, width, height: spotlight.y },
+          {
+            left: 0,
+            top: spotlight.y + spotlight.height,
+            width,
+            height: height - spotlight.y - spotlight.height,
+          },
+          {
+            left: 0,
+            top: spotlight.y,
+            width: spotlight.x,
+            height: spotlight.height,
+          },
+          {
+            left: spotlight.x + spotlight.width,
+            top: spotlight.y,
+            width: width - spotlight.x - spotlight.width,
+            height: spotlight.height,
+          },
+        ]
+      : [{ left: 0, top: 0, width, height }];
+    return (
+      <View style={StyleSheet.absoluteFill}>
+        {areas
+          .filter((area) => area.width > 0 && area.height > 0)
+          .map((area, index) => (
+            <View
+              key={index}
+              pointerEvents="none"
+              style={[area, { position: "absolute", overflow: "hidden" }]}
+            >
+              <BlurView
+                pointerEvents="none"
+                blurTarget={target ?? background}
+                blurMethod="dimezisBlurView"
+                intensity={intensity}
+                tint={isDark ? "dark" : "light"}
+                style={StyleSheet.absoluteFill}
+              />
+            </View>
+          ))}
+        <Svg
+          pointerEvents="none"
+          width={width}
+          height={height}
+          style={StyleSheet.absoluteFill}
+        >
+          <Path
+            d={spotlightPath(width, height, spotlight)}
+            fill="rgba(0,0,0,0.46)"
+            fillRule="evenodd"
+          />
+        </Svg>
+        <Pressable
+          accessible={false}
+          onPress={onClose}
+          style={StyleSheet.absoluteFill}
+        />
+      </View>
+    );
+  }
   return (
     <View style={StyleSheet.absoluteFill}>
       <BlurView
         pointerEvents="none"
         blurTarget={target ?? background}
         blurMethod="dimezisBlurView"
-        intensity={45}
+        intensity={intensity}
         tint={isDark ? "dark" : "light"}
         style={StyleSheet.absoluteFill}
       />

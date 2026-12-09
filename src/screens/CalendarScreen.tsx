@@ -1,7 +1,7 @@
-import { SectionHint } from "../onboarding/SectionHint";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useTourScroll } from "../onboarding/TourTarget";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useCoins } from "../coins/CoinsProvider";
 import { DisclosureRow } from "../components/controls";
@@ -14,11 +14,16 @@ import { useProjects } from "../projects/ProjectsProvider";
 import { calendarTaskCount, calendarTasksByDate } from "../tasks/calendar";
 import { formatDate, localDate } from "../tasks/dates";
 import { TaskRow } from "../tasks/TaskRow";
+import type { Task } from "../tasks/model";
 import { useTasks } from "../tasks/TasksProvider";
 import { useToday } from "../tasks/useToday";
 import { useTheme } from "../theme/ThemeProvider";
 
 export function CalendarScreen() {
+  const listRef = useRef<FlatList<Task>>(null);
+  useTourScroll("Calendar", () =>
+    listRef.current?.scrollToOffset({ offset: 0, animated: false }),
+  );
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { colors } = useTheme();
@@ -69,6 +74,7 @@ export function CalendarScreen() {
         }
       >
         <FlatList
+          ref={listRef}
           data={visible}
           keyExtractor={(task) => String(task.id)}
           initialNumToRender={12}
@@ -79,10 +85,6 @@ export function CalendarScreen() {
           refreshControl={refreshControl}
           ListHeaderComponent={
             <View style={styles.header}>
-              <SectionHint
-                section="Calendar"
-                style={{ marginHorizontal: 16 }}
-              />
               <TaskMonthCalendar
                 availableHeight={availableHeight}
                 selected={selectedDate}

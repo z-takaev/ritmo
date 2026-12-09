@@ -12,17 +12,12 @@ import {
 import { StartupScreen } from "../components/AppBoundary";
 import { hideStartupSplash } from "../components/startup";
 import { Content, LoadState, Screen } from "../components/ui";
-import {
-  initialOnboardingState,
-  type HintSection,
-  type OnboardingState,
-} from "./model";
+import { initialOnboardingState, type OnboardingState } from "./model";
 import { OnboardingRepository } from "./repository";
 
 type OnboardingContext = {
   state: OnboardingState;
   finish: () => Promise<void>;
-  dismissHint: (section: HintSection) => Promise<void>;
 };
 const Context = createContext<OnboardingContext | null>(null);
 
@@ -64,17 +59,7 @@ export function OnboardingProvider({ children }: PropsWithChildren) {
     const saved = await repository.finish();
     if (active.current) setState(saved);
   }, [repository]);
-  const dismissHint = useCallback(
-    async (section: HintSection) => {
-      const saved = await repository.dismissHint(section);
-      if (active.current) setState(saved);
-    },
-    [repository],
-  );
-  const value = useMemo(
-    () => ({ state, finish, dismissHint }),
-    [state, finish, dismissHint],
-  );
+  const value = useMemo(() => ({ state, finish }), [state, finish]);
   if (loading) return <StartupScreen />;
   if (error)
     return (

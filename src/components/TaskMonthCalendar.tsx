@@ -20,6 +20,7 @@ import { IconButton } from "./controls";
 import { Button, ui } from "./ui";
 import { chooseDate } from "./WeekCalendar";
 import { taskCalendarLayout } from "./taskCalendarLayout";
+import { useTourAnchor } from "../onboarding/TourTarget";
 
 export function TaskMonthCalendar({
   selected,
@@ -37,6 +38,7 @@ export function TaskMonthCalendar({
   availableHeight: number;
 }) {
   const { colors } = useTheme();
+  const tourRef = useTourAnchor("calendar-grid");
   const { fontScale } = useWindowDimensions();
   const compact = fontScale > 1.3;
   const [toolbarHeight, setToolbarHeight] = useState(52);
@@ -122,7 +124,13 @@ export function TaskMonthCalendar({
           ))}
         </View>
       </View>
-      <View style={styles.monthGrid} {...swipe.panHandlers}>
+      <View
+        ref={tourRef}
+        collapsable={false}
+        testID="tour-target-calendar-grid"
+        style={styles.monthGrid}
+        {...swipe.panHandlers}
+      >
         <View
           style={styles.week}
           onLayout={({ nativeEvent }) =>

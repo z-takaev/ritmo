@@ -6,17 +6,21 @@ import type { RootStackParams } from "../navigation/types";
 import { useSettings } from "../settings/SettingsProvider";
 import { useTheme } from "../theme/ThemeProvider";
 import { AppIcon } from "./AppIcon";
+import { useTourAnchor } from "../onboarding/TourTarget";
+import type { TourTargetId } from "../onboarding/steps";
 
 export function FloatingAddButton({
   onPress,
   onVoicePress,
   label,
   disabled,
+  tourTarget,
 }: {
   onPress: () => void;
   onVoicePress?: () => void;
   label: string;
   disabled?: boolean;
+  tourTarget?: TourTargetId;
 }) {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -24,8 +28,12 @@ export function FloatingAddButton({
   const voice = !!onVoicePress && addMode === "voice";
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
+  const tourRef = useTourAnchor(tourTarget);
   return (
     <Pressable
+      ref={tourRef}
+      collapsable={false}
+      testID={tourTarget ? `tour-target-${tourTarget}` : undefined}
       accessibilityRole="button"
       accessibilityLabel={voice ? `${label} голосом` : label}
       accessibilityHint={

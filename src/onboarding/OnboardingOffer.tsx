@@ -1,22 +1,20 @@
 import { useRef, useState } from "react";
-import { useIsFocused, useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useIsFocused } from "@react-navigation/native";
 import { Text, View } from "react-native";
 import { Button, ui } from "../components/ui";
-import type { RootStackParams } from "../navigation/types";
 import { useTheme } from "../theme/ThemeProvider";
+import { useTour } from "./TourProvider";
 import { useOnboarding } from "./OnboardingProvider";
 
 export function OnboardingOffer() {
   const { colors } = useTheme();
   const { state, finish } = useOnboarding();
-  const navigation =
-    useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const { start, step } = useTour();
   const focused = useIsFocused();
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  if (!focused || state.status !== "offer") return null;
+  if (!focused || state.status !== "offer" || step !== null) return null;
   const dismiss = async () => {
     if (saving.current) return;
     saving.current = true;
@@ -45,14 +43,11 @@ export function OnboardingOffer() {
         Знакомство с Ritmo
       </Text>
       <Text style={[ui.caption, { color: colors.secondary }]}>
-        Три коротких шага: дела, монеты и ваши награды.
+        Короткий тур покажет, где добавлять дела, получать монеты и выбирать
+        награды.
       </Text>
       <View style={ui.row}>
-        <Button
-          label="Посмотреть"
-          disabled={busy}
-          onPress={() => navigation.navigate("Onboarding", { replay: true })}
-        />
+        <Button label="Посмотреть" disabled={busy} onPress={start} />
         <Button
           label="Не сейчас"
           tone="plain"

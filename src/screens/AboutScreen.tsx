@@ -1,14 +1,11 @@
 import { Image, ScrollView, StyleSheet, Text } from "react-native";
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import type { RootStackParams } from "../navigation/types";
+import { useTour } from "../onboarding/TourProvider";
 import app from "../../app.json";
 import { Button, Screen, ui } from "../components/ui";
 import { useTheme } from "../theme/ThemeProvider";
 
 export function AboutScreen() {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const { start } = useTour();
   const { colors } = useTheme();
   return (
     <Screen top={false}>
@@ -27,10 +24,7 @@ export function AboutScreen() {
         <Text style={[ui.body, { color: colors.secondary }]}>
           Версия {app.expo.version}
         </Text>
-        <Button
-          label="Знакомство с Ritmo"
-          onPress={() => navigation.navigate("Onboarding", { replay: true })}
-        />
+        <Button label="Знакомство с Ritmo" onPress={start} />
       </ScrollView>
     </Screen>
   );

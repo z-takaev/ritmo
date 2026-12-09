@@ -1,4 +1,3 @@
-import { SectionHint } from "../onboarding/SectionHint";
 import { AppIcon, type AppIconName } from "../components/AppIcon";
 import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -11,6 +10,7 @@ import { useStatistics } from "../statistics/useStatistics";
 import { formatDate } from "../tasks/dates";
 import { useToday } from "../tasks/useToday";
 import { useTheme } from "../theme/ThemeProvider";
+import { TourTarget } from "../onboarding/TourTarget";
 
 const number = (value: number) =>
   value.toLocaleString("ru-RU", { maximumFractionDigits: 0 });
@@ -39,9 +39,12 @@ export function ProfileScreen() {
   const caption = [ui.caption, { color: colors.secondary }];
   return (
     <Screen top={false}>
-      <Content onRefresh={reload} contentStyle={styles.content}>
-        <SectionHint section="Profile" />
-        <View style={styles.periodPicker}>
+      <Content
+        onRefresh={reload}
+        contentStyle={styles.content}
+        tourSection="Profile"
+      >
+        <TourTarget id="profile-period" style={styles.periodPicker}>
           <ChoiceGroup
             label="Период статистики"
             options={[
@@ -81,7 +84,7 @@ export function ProfileScreen() {
               onPress={() => setSelected(null)}
             />
           )}
-        </View>
+        </TourTarget>
         <LoadState
           loading={loading}
           error={error}

@@ -16,6 +16,7 @@ import { formatDate } from "./dates";
 import { difficultyLabels, type Task } from "./model";
 import { useTasks } from "./TasksProvider";
 import { DifficultyBadge } from "./DifficultyBadge";
+import { useTourAnchor } from "../onboarding/TourTarget";
 
 export function TaskRow({
   task,
@@ -29,6 +30,7 @@ export function TaskRow({
   onMove,
   canMoveUp = false,
   canMoveDown = false,
+  tourTarget = false,
 }: {
   task: Task;
   showProject?: boolean;
@@ -41,8 +43,10 @@ export function TaskRow({
   onMove?: (direction: -1 | 1) => void;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
+  tourTarget?: boolean;
 }) {
   const { colors } = useTheme();
+  const tourRef = useTourAnchor(tourTarget ? "task-complete" : undefined);
   const { projects } = useProjects();
   const project = projects.find((item) => item.id === task.projectId);
   const dragActivation = useDragActivation();
@@ -72,6 +76,9 @@ export function TaskRow({
     >
       <ListRow style={styles.row}>
         <Pressable
+          ref={tourRef}
+          collapsable={false}
+          testID={tourTarget ? "tour-target-task-complete" : undefined}
           {...dragActivation}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: completed, disabled }}

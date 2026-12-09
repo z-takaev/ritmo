@@ -1,6 +1,6 @@
 import { SearchScreen } from "../screens/SearchScreen";
-import { OnboardingScreen } from "../screens/OnboardingScreen";
-import { useOnboarding } from "../onboarding/OnboardingProvider";
+import { TourProvider, useOptionalTour } from "../onboarding/TourProvider";
+import type { TourSection } from "../onboarding/steps";
 import { NotificationsScreen } from "../screens/NotificationsScreen";
 import { IconButton } from "../components/controls";
 import { ProjectsScreen } from "../screens/ProjectsScreen";
@@ -15,7 +15,7 @@ import {
   PanelBackdropProvider,
   PanelScreen,
 } from "../components/PanelBackdrop";
-import { memo } from "react";
+import { memo, useCallback, useRef, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SettingsScreen } from "../screens/SettingsScreen";
@@ -26,6 +26,8 @@ import {
   DarkTheme,
   DefaultTheme,
   NavigationContainer,
+  useNavigationContainerRef,
+  type NavigationState,
 } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
@@ -66,7 +68,9 @@ const mainScreens = {
 };
 
 function MainTabs() {
-  const reducedMotion = useReducedNavigationMotion();
+  const systemReducedMotion = useReducedNavigationMotion();
+  const tour = useOptionalTour();
+  const reducedMotion = systemReducedMotion || tour?.step != null;
   const { width } = useWindowDimensions();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -123,12 +127,34 @@ function MainTabs() {
 }
 
 export const AppNavigator = memo(function AppNavigator() {
-  const { state: onboarding } = useOnboarding();
+  const navigationRef = useNavigationContainerRef<RootStackParams>();
+  const [navigationReady, setNavigationReady] = useState(false);
+  const origin = useRef<NavigationState | undefined>(undefined);
+  const beginTour = useCallback(() => {
+    const state = navigationRef.getRootState();
+    if (!state) return;
+    origin.current = state;
+    const main = state.routes.find((route) => route.name === "Main");
+    if (main) navigationRef.resetRoot({ ...state, index: 0, routes: [main] });
+    else navigationRef.resetRoot({ index: 0, routes: [{ name: "Main" }] });
+  }, [navigationRef]);
+  const navigateTour = useCallback(
+    (section: TourSection) => {
+      navigationRef.navigate("Main", { screen: section });
+    },
+    [navigationRef],
+  );
+  const restoreTour = useCallback(() => {
+    if (origin.current) navigationRef.resetRoot(origin.current);
+    origin.current = undefined;
+  }, [navigationRef]);
   const reducedMotion = useReducedNavigationMotion();
   const { colors, isDark } = useTheme();
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
   return (
     <NavigationContainer
+      ref={navigationRef}
+      onReady={() => setNavigationReady(true)}
       theme={{
         ...baseTheme,
         colors: {
@@ -141,148 +167,150 @@ export const AppNavigator = memo(function AppNavigator() {
         },
       }}
     >
-      <PanelBackdropProvider>
-        <Stack.Navigator
-          initialRouteName={onboarding.status === "new" ? "Onboarding" : "Main"}
-          screenLayout={({ children, route, navigation }) => {
-            const routes = navigation.getState().routes;
-            const index = routes.findIndex(
-              (screen) => screen.key === route.key,
-            );
-            return (
-              <PanelScreen
-                screenKey={route.key}
-                previousScreenKey={routes[index - 1]?.key}
-              >
-                {children}
-              </PanelScreen>
-            );
-          }}
-          screenOptions={({ navigation, route }) => ({
-            headerRight:
-              route.name === "Search" || route.name === "Notifications"
-                ? undefined
-                : () => (
-                    <IconButton
-                      icon="search"
-                      label="Поиск"
-                      tone="plain"
-                      onPress={() => navigation.navigate("Search")}
-                    />
-                  ),
-            headerStyle: { backgroundColor: colors.surface },
-            headerTintColor: colors.text,
-            contentStyle: { backgroundColor: colors.background },
-            animation: reducedMotion ? "none" : "slide_from_right",
-            animationDuration: navigationDuration,
-          })}
-        >
-          <Stack.Screen
-            name="Onboarding"
-            component={OnboardingScreen}
-            options={{ headerShown: false, gestureEnabled: false }}
-          />
-          <Stack.Screen
-            name="Main"
-            component={MainTabs}
-            options={{ headerShown: false }}
-          />
-          <Stack.Screen
-            name="Search"
-            component={SearchScreen}
-            options={{ title: "Поиск" }}
-          />
-          <Stack.Screen
-            name="Notifications"
-            component={NotificationsScreen}
-            options={{ title: "Уведомления" }}
-          />
-          <Stack.Screen
-            name="ProjectDetail"
-            component={ProjectDetailScreen}
-            options={{ title: "Проект" }}
-          />
-          <Stack.Screen
-            name="ProjectForm"
-            component={ProjectFormScreen}
-            options={{
-              presentation: "transparentModal",
-              animation: reducedMotion ? "none" : "slide_from_bottom",
-              headerShown: false,
-              contentStyle: { backgroundColor: "transparent" },
+      <TourProvider
+        begin={beginTour}
+        navigateTo={navigateTour}
+        restore={restoreTour}
+        ready={navigationReady}
+      >
+        <PanelBackdropProvider>
+          <Stack.Navigator
+            initialRouteName="Main"
+            screenLayout={({ children, route, navigation }) => {
+              const routes = navigation.getState().routes;
+              const index = routes.findIndex(
+                (screen) => screen.key === route.key,
+              );
+              return (
+                <PanelScreen
+                  screenKey={route.key}
+                  previousScreenKey={routes[index - 1]?.key}
+                >
+                  {children}
+                </PanelScreen>
+              );
             }}
-          />
-          <Stack.Screen
-            name="About"
-            component={AboutScreen}
-            options={{ title: "О приложении" }}
-          />
-          <Stack.Screen
-            name="AddMode"
-            component={AddModeScreen}
-            options={{
-              presentation: "transparentModal",
-              animation: reducedMotion ? "none" : "fade",
-              headerShown: false,
-              contentStyle: { backgroundColor: "transparent" },
-            }}
-          />
-          <Stack.Screen
-            name="TaskForm"
-            component={TaskFormScreen}
-            options={({ route }) => ({
-              presentation: "transparentModal",
-              animation: reducedMotion ? "none" : "slide_from_bottom",
-              headerShown: false,
-              contentStyle: { backgroundColor: "transparent" },
-              title:
-                route.params?.taskId !== undefined
-                  ? "Изменить задачу"
-                  : "Новая задача",
+            screenOptions={({ navigation, route }) => ({
+              headerRight:
+                route.name === "Search" || route.name === "Notifications"
+                  ? undefined
+                  : () => (
+                      <IconButton
+                        icon="search"
+                        label="Поиск"
+                        tone="plain"
+                        onPress={() => navigation.navigate("Search")}
+                      />
+                    ),
+              headerStyle: { backgroundColor: colors.surface },
+              headerTintColor: colors.text,
+              contentStyle: { backgroundColor: colors.background },
+              animation: reducedMotion ? "none" : "slide_from_right",
+              animationDuration: navigationDuration,
             })}
-          />
-          <Stack.Screen
-            name="HabitDetail"
-            component={HabitDetailScreen}
-            options={{ title: "Привычка" }}
-          />
-          <Stack.Screen
-            name="HabitForm"
-            component={HabitFormScreen}
-            options={{
-              presentation: "transparentModal",
-              animation: reducedMotion ? "none" : "slide_from_bottom",
-              headerShown: false,
-              contentStyle: { backgroundColor: "transparent" },
-            }}
-          />
-          <Stack.Screen
-            name="GoalForm"
-            component={GoalFormScreen}
-            options={{
-              presentation: "transparentModal",
-              animation: reducedMotion ? "none" : "slide_from_bottom",
-              headerShown: false,
-              contentStyle: { backgroundColor: "transparent" },
-            }}
-          />
-          <Stack.Screen
-            name="CoinHistory"
-            component={CoinHistoryScreen}
-            options={{ title: "История монет" }}
-          />
-          <Stack.Screen
-            name="Settings"
-            component={SettingsScreen}
-            options={{ title: "Настройки" }}
-          />
-          <Stack.Screen
-            name="CoinSettings"
-            component={CoinSettingsScreen}
-            options={{ title: "Тарифы монет" }}
-          />
-        </Stack.Navigator>
-      </PanelBackdropProvider>
+          >
+            <Stack.Screen
+              name="Main"
+              component={MainTabs}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="Search"
+              component={SearchScreen}
+              options={{ title: "Поиск" }}
+            />
+            <Stack.Screen
+              name="Notifications"
+              component={NotificationsScreen}
+              options={{ title: "Уведомления" }}
+            />
+            <Stack.Screen
+              name="ProjectDetail"
+              component={ProjectDetailScreen}
+              options={{ title: "Проект" }}
+            />
+            <Stack.Screen
+              name="ProjectForm"
+              component={ProjectFormScreen}
+              options={{
+                presentation: "transparentModal",
+                animation: reducedMotion ? "none" : "slide_from_bottom",
+                headerShown: false,
+                contentStyle: { backgroundColor: "transparent" },
+              }}
+            />
+            <Stack.Screen
+              name="About"
+              component={AboutScreen}
+              options={{ title: "О приложении" }}
+            />
+            <Stack.Screen
+              name="AddMode"
+              component={AddModeScreen}
+              options={{
+                presentation: "transparentModal",
+                animation: reducedMotion ? "none" : "fade",
+                headerShown: false,
+                contentStyle: { backgroundColor: "transparent" },
+              }}
+            />
+            <Stack.Screen
+              name="TaskForm"
+              component={TaskFormScreen}
+              options={({ route }) => ({
+                presentation: "transparentModal",
+                animation: reducedMotion ? "none" : "slide_from_bottom",
+                headerShown: false,
+                contentStyle: { backgroundColor: "transparent" },
+                title:
+                  route.params?.taskId !== undefined
+                    ? "Изменить задачу"
+                    : "Новая задача",
+              })}
+            />
+            <Stack.Screen
+              name="HabitDetail"
+              component={HabitDetailScreen}
+              options={{ title: "Привычка" }}
+            />
+            <Stack.Screen
+              name="HabitForm"
+              component={HabitFormScreen}
+              options={{
+                presentation: "transparentModal",
+                animation: reducedMotion ? "none" : "slide_from_bottom",
+                headerShown: false,
+                contentStyle: { backgroundColor: "transparent" },
+              }}
+            />
+            <Stack.Screen
+              name="GoalForm"
+              component={GoalFormScreen}
+              options={{
+                presentation: "transparentModal",
+                animation: reducedMotion ? "none" : "slide_from_bottom",
+                headerShown: false,
+                contentStyle: { backgroundColor: "transparent" },
+              }}
+            />
+            <Stack.Screen
+              name="CoinHistory"
+              component={CoinHistoryScreen}
+              options={{ title: "История монет" }}
+            />
+            <Stack.Screen
+              name="Settings"
+              component={SettingsScreen}
+              options={{ title: "Настройки" }}
+            />
+            <Stack.Screen
+              name="CoinSettings"
+              component={CoinSettingsScreen}
+              options={{ title: "Тарифы монет" }}
+            />
+          </Stack.Navigator>
+        </PanelBackdropProvider>
+      </TourProvider>
     </NavigationContainer>
   );
 });

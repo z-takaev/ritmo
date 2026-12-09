@@ -1,4 +1,3 @@
-import { SectionHint } from "../onboarding/SectionHint";
 import { useMemo, useState } from "react";
 import { DisclosureRow } from "../components/controls";
 import { OrbitEmptyState } from "../components/OrbitEmptyState";
@@ -92,7 +91,6 @@ export function GoalsScreen() {
         }
         header={
           <View style={{ gap: 16 }}>
-            <SectionHint section="Goals" />
             <LoadState
               loading={loading}
               error={error}
@@ -144,6 +142,7 @@ export function GoalsScreen() {
         }
       />
       <FloatingAddButton
+        tourTarget="goal-add"
         label="Создать цель"
         disabled={busy || loading || !!error}
         onPress={() => navigation.navigate("GoalForm")}

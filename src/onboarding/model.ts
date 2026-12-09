@@ -1,27 +1,7 @@
 export const onboardingMetadataKey = "onboarding_v1";
-export const sectionHints = {
-  Habits: {
-    title: "Маленькие шаги становятся привычкой",
-    description:
-      "Выберите дни повторения и отмечайте выполнение. Серия поможет видеть регулярность.",
-  },
-  Goals: {
-    title: "Награда, которую выбираете вы",
-    description:
-      "Задайте цель с наградой за достижение или создайте награду, которую можно купить за монеты.",
-  },
-  Calendar: {
-    title: "Ваши планы на месяц",
-    description:
-      "Выберите день, чтобы посмотреть задачи. Кнопка «+» добавит задачу на выбранную дату.",
-  },
-  Profile: {
-    title: "Каждый шаг имеет значение",
-    description:
-      "Здесь собран прогресс за неделю и месяц: выполненные дела, активность и серии привычек.",
-  },
-} as const;
-export type HintSection = keyof typeof sectionHints;
+// Поле старого знакомства сохраняется для совместимости резервных копий.
+const legacyHintSections = ["Habits", "Goals", "Calendar", "Profile"] as const;
+export type HintSection = (typeof legacyHintSections)[number];
 export type OnboardingStatus = "new" | "offer" | "done";
 export type OnboardingState = {
   status: OnboardingStatus;
@@ -44,7 +24,8 @@ export function validateOnboardingState(
     !Array.isArray(value.dismissedHints) ||
     value.dismissedHints.some(
       (section: unknown) =>
-        typeof section !== "string" || !Object.hasOwn(sectionHints, section),
+        typeof section !== "string" ||
+        !legacyHintSections.some((known) => known === section),
     ) ||
     new Set(value.dismissedHints).size !== value.dismissedHints.length
   )
