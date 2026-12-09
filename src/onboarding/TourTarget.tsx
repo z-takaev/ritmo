@@ -5,9 +5,14 @@ import {
   type PropsWithChildren,
 } from "react";
 import { useIsFocused } from "@react-navigation/native";
-import { View, type StyleProp, type ViewStyle } from "react-native";
+import {
+  View,
+  type StyleProp,
+  type ViewStyle,
+  type ViewProps,
+} from "react-native";
 import { useOptionalTour } from "./TourContext";
-import { tourSteps, type TourSection, type TourTargetId } from "./steps";
+import type { EntrySection, TourSection, TourTargetId } from "./steps";
 
 export function useTourAnchor(id?: TourTargetId) {
   const ref = useRef<ComponentRef<typeof View>>(null);
@@ -25,13 +30,19 @@ export function TourTarget({
   id,
   style,
   children,
-}: PropsWithChildren<{ id: TourTargetId; style?: StyleProp<ViewStyle> }>) {
+  onLayout,
+}: PropsWithChildren<{
+  id: TourTargetId;
+  style?: StyleProp<ViewStyle>;
+  onLayout?: ViewProps["onLayout"];
+}>) {
   const ref = useTourAnchor(id);
   return (
     <View
       ref={ref}
       collapsable={false}
       style={style}
+      onLayout={onLayout}
       testID={`tour-target-${id}`}
     >
       {children}
@@ -42,7 +53,9 @@ export function useTourScroll(
   section: TourSection | undefined,
   scrollToStart: () => void,
 ) {
-  const step = useOptionalTour()?.step;
+  const tour = useOptionalTour();
+  const step = tour?.step;
+  const currentSection = tour?.currentSection;
   const callback = useRef(scrollToStart);
   callback.current = scrollToStart;
   useEffect(() => {
@@ -50,10 +63,19 @@ export function useTourScroll(
       section &&
       step !== undefined &&
       step !== null &&
-      tourSteps[step].section === section
+      currentSection === section
     ) {
       const frame = requestAnimationFrame(() => callback.current());
       return () => cancelAnimationFrame(frame);
     }
-  }, [section, step]);
+  }, [section, step, currentSection]);
+}
+
+export function useSectionTour(section: EntrySection) {
+  const focused = useIsFocused();
+  const tour = useOptionalTour();
+  const start = tour?.startSection;
+  useEffect(() => {
+    if (focused && tour?.step === null) start?.(section);
+  }, [focused, section, start, tour?.step]);
 }

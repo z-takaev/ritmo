@@ -1,3 +1,4 @@
+import { useSectionTour } from "../onboarding/TourTarget";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useMemo, useRef, useState } from "react";
@@ -20,6 +21,7 @@ import { useToday } from "../tasks/useToday";
 import { useTheme } from "../theme/ThemeProvider";
 
 export function CalendarScreen() {
+  useSectionTour("Calendar");
   const listRef = useRef<FlatList<Task>>(null);
   useTourScroll("Calendar", () =>
     listRef.current?.scrollToOffset({ offset: 0, animated: false }),

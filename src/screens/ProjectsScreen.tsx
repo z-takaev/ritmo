@@ -1,3 +1,4 @@
+import { useSectionTour } from "../onboarding/TourTarget";
 import { useMemo } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -86,6 +87,7 @@ function ProjectRow({
   );
 }
 export function ProjectsScreen() {
+  useSectionTour("Projects");
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { colors } = useTheme();
@@ -156,6 +158,7 @@ export function ProjectsScreen() {
         )}
       />
       <FloatingAddButton
+        tourTarget="projects-add"
         label="Создать проект"
         disabled={disabled}
         onPress={() => navigation.navigate("ProjectForm")}

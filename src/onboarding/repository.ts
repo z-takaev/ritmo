@@ -4,9 +4,12 @@ import {
   initialOnboardingState,
   onboardingMetadataKey,
   validateOnboardingState,
+  sectionToursMetadataKey,
+  validateSeenSections,
   type HintSection,
   type OnboardingState,
 } from "./model";
+import type { EntrySection } from "./steps";
 
 export class OnboardingRepository {
   constructor(private readonly database: TaskDatabase) {}
@@ -38,6 +41,33 @@ export class OnboardingRepository {
 
   finish(): Promise<OnboardingState> {
     return this.update((state) => ({ ...state, status: "done" }));
+  }
+
+  async seenSections(
+    connection: TaskConnection = this.database,
+  ): Promise<EntrySection[]> {
+    const [row] = await connection.getAllAsync<{ value: string }>(
+      "SELECT value FROM app_metadata WHERE key = ?",
+      sectionToursMetadataKey,
+    );
+    const value: unknown = row ? JSON.parse(row.value) : [];
+    validateSeenSections(value);
+    return value;
+  }
+
+  finishSection(section: EntrySection): Promise<EntrySection[]> {
+    return inTransaction(this.database, async (connection) => {
+      const sections = [
+        ...new Set([...(await this.seenSections(connection)), section]),
+      ];
+      validateSeenSections(sections);
+      await connection.runAsync(
+        "INSERT INTO app_metadata (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        sectionToursMetadataKey,
+        JSON.stringify(sections),
+      );
+      return sections;
+    });
   }
 
   dismissHint(section: HintSection): Promise<OnboardingState> {

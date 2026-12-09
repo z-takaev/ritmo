@@ -5,7 +5,7 @@ import {
   type RefObject,
 } from "react";
 import type { View } from "react-native";
-import type { TourTargetId } from "./steps";
+import type { EntrySection, TourSection, TourTargetId } from "./steps";
 
 export type TourAnchor = {
   ref: RefObject<ComponentRef<typeof View> | null>;
@@ -13,6 +13,9 @@ export type TourAnchor = {
 };
 export const TourContext = createContext<{
   step: number | null;
+  currentSection: TourSection | null;
+  sectionTour: EntrySection | null;
+  startSection: (section: EntrySection) => void;
   start: () => void;
   register: (id: TourTargetId, anchor: TourAnchor) => () => void;
 } | null>(null);

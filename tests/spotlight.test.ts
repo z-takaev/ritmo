@@ -4,7 +4,34 @@ import {
   spotlightFrame,
   spotlightPath,
   tooltipPlacement,
+  spotlightBounds,
+  spotlightBackdropAreas,
 } from "../src/components/spotlightLayout";
+
+test("тур: две независимые подсветки сохраняют резкость кнопки и вкладки, карточка не перекрывает их", () => {
+  const viewport = { x: 16, y: 32, width: 288, height: 756 };
+  const frames = [
+    { x: 240, y: 620, width: 72, height: 72, radius: 16 },
+    { x: 20, y: 720, width: 70, height: 68, radius: 16 },
+  ];
+  const areas = spotlightBackdropAreas(320, 820, frames);
+  for (const area of areas)
+    for (const frame of frames)
+      assert.ok(
+        area.x + area.width <= frame.x ||
+          area.x >= frame.x + frame.width ||
+          area.y + area.height <= frame.y ||
+          area.y >= frame.y + frame.height,
+      );
+  assert.equal(
+    areas.reduce((sum, area) => sum + area.width * area.height, 0),
+    320 * 820 - 72 * 72 - 70 * 68,
+  );
+  const bounds = spotlightBounds(frames)!;
+  const card = tooltipPlacement(bounds, viewport, 240);
+  assert.ok(card.y + 240 <= bounds.y);
+  assert.equal((spotlightPath(320, 820, frames).match(/M/g) ?? []).length, 3);
+});
 
 test("тур: подсветка ограничена видимой областью, для большой сетки остаётся место пояснению", () => {
   const viewport = { x: 16, y: 32, width: 288, height: 560 };

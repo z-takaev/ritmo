@@ -11,7 +11,11 @@ import {
 } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { spotlightPath, type SpotlightRect } from "./spotlightLayout";
+import {
+  spotlightPath,
+  spotlightBackdropAreas,
+  type SpotlightRect,
+} from "./spotlightLayout";
 
 import { useTheme } from "../theme/ThemeProvider";
 
@@ -71,42 +75,24 @@ export function PanelBackdrop({
   onClose,
   accessibilityLabel,
   spotlight,
+  spotlights,
   viewport,
 }: {
   target?: BlurTarget;
   onClose?: () => void;
   accessibilityLabel?: string;
   spotlight?: SpotlightRect | null;
+  spotlights?: readonly SpotlightRect[];
   viewport?: { width: number; height: number };
 }) {
   const background = useContext(BackgroundContext);
   const { isDark } = useTheme();
-  const intensity = spotlight === undefined ? 45 : 12;
-  if (spotlight !== undefined && viewport) {
+  const intensity =
+    spotlight === undefined && spotlights === undefined ? 45 : 12;
+  if ((spotlight !== undefined || spotlights !== undefined) && viewport) {
     const { width, height } = viewport;
-    const areas = spotlight
-      ? [
-          { left: 0, top: 0, width, height: spotlight.y },
-          {
-            left: 0,
-            top: spotlight.y + spotlight.height,
-            width,
-            height: height - spotlight.y - spotlight.height,
-          },
-          {
-            left: 0,
-            top: spotlight.y,
-            width: spotlight.x,
-            height: spotlight.height,
-          },
-          {
-            left: spotlight.x + spotlight.width,
-            top: spotlight.y,
-            width: width - spotlight.x - spotlight.width,
-            height: spotlight.height,
-          },
-        ]
-      : [{ left: 0, top: 0, width, height }];
+    const frames = spotlights ?? (spotlight ? [spotlight] : []);
+    const areas = spotlightBackdropAreas(width, height, frames);
     return (
       <View style={StyleSheet.absoluteFill}>
         {areas
@@ -115,7 +101,16 @@ export function PanelBackdrop({
             <View
               key={index}
               pointerEvents="none"
-              style={[area, { position: "absolute", overflow: "hidden" }]}
+              style={[
+                {
+                  left: area.x,
+                  top: area.y,
+                  width: area.width,
+                  height: area.height,
+                  position: "absolute",
+                  overflow: "hidden",
+                },
+              ]}
             >
               <BlurView
                 pointerEvents="none"
@@ -134,7 +129,7 @@ export function PanelBackdrop({
           style={StyleSheet.absoluteFill}
         >
           <Path
-            d={spotlightPath(width, height, spotlight)}
+            d={spotlightPath(width, height, frames)}
             fill="rgba(0,0,0,0.46)"
             fillRule="evenodd"
           />

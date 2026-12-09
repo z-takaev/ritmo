@@ -164,3 +164,62 @@ test("знакомство: ошибка записи не завершает о
     database.native.close();
   }
 });
+
+test("подсказки разделов: независимы от основного тура, закрытие идемпотентно, копии и сброс совместимы", async () => {
+  const database = openTestDatabase();
+  try {
+    await applyMigrations(database.adapter);
+    const repository = new OnboardingRepository(database.adapter);
+    const backup = new BackupRepository(database.adapter);
+    await repository.initialize(false);
+    assert.deepEqual(await repository.seenSections(), []);
+    await repository.finishSection("Calendar");
+    await repository.finishSection("Calendar");
+    await repository.finishSection("AllTasks");
+    assert.deepEqual(await repository.seenSections(), ["Calendar", "AllTasks"]);
+    assert.equal((await repository.load()).status, "offer");
+    const data = (
+      await decodeBackup(
+        await encodeBackup(await backup.exportData(), hash),
+        hash,
+      )
+    ).data;
+    await backup.clear();
+    assert.deepEqual(await repository.seenSections(), []);
+    await backup.restore(data);
+    assert.deepEqual(
+      await new OnboardingRepository(database.adapter).seenSections(),
+      ["Calendar", "AllTasks"],
+    );
+    const damaged = structuredClone(data);
+    damaged.app_metadata.find((row) => row.key === "section_tours_v1")!.value =
+      '["Calendar","Calendar"]';
+    await assert.rejects(backup.restore(damaged));
+    assert.deepEqual(await repository.seenSections(), ["Calendar", "AllTasks"]);
+    data.app_metadata = data.app_metadata.filter(
+      (row) => row.key !== "section_tours_v1",
+    );
+    await backup.restore(data);
+    assert.deepEqual(await repository.seenSections(), []);
+  } finally {
+    database.native.close();
+  }
+});
+
+test("подсказки разделов: ошибка сохранения допускает повтор, чужие разделы не помечаются", async () => {
+  const database = openTestDatabase();
+  try {
+    await applyMigrations(database.adapter);
+    const repository = new OnboardingRepository(database.adapter);
+    database.native.exec(
+      "CREATE TRIGGER reject_section_tour BEFORE INSERT ON app_metadata WHEN NEW.key = 'section_tours_v1' BEGIN SELECT RAISE(ABORT, 'write failed'); END;",
+    );
+    await assert.rejects(repository.finishSection("Profile"));
+    assert.deepEqual(await repository.seenSections(), []);
+    database.native.exec("DROP TRIGGER reject_section_tour");
+    await repository.finishSection("Profile");
+    assert.deepEqual(await repository.seenSections(), ["Profile"]);
+  } finally {
+    database.native.close();
+  }
+});

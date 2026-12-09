@@ -1,3 +1,5 @@
+import { TourTarget } from "../onboarding/TourTarget";
+import { useSectionTour } from "../onboarding/TourTarget";
 import { ProjectPicker } from "../projects/ProjectPicker";
 import { tasksByProject, type ProjectFilter } from "../projects/model";
 import { useProjects } from "../projects/ProjectsProvider";
@@ -22,6 +24,7 @@ import { useTasks } from "../tasks/TasksProvider";
 import { useToday } from "../tasks/useToday";
 
 export function AllTasksScreen() {
+  useSectionTour("AllTasks");
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const [filter, setFilter] = useState<TaskFilter>("all");
@@ -45,12 +48,13 @@ export function AllTasksScreen() {
   return (
     <Screen top={false}>
       <TaskList
+        tourSection="AllTasks"
         key={filter}
         reorderable={false}
         tasks={loading || error ? [] : filtered}
         today={today}
         header={
-          <View style={ui.stack}>
+          <TourTarget id="all-tasks-filters" style={ui.stack}>
             <ProjectPicker
               value={selectedProject}
               onChange={setProjectFilter}
@@ -68,7 +72,7 @@ export function AllTasksScreen() {
               error={error}
               retry={() => void reload()}
             />
-          </View>
+          </TourTarget>
         }
         empty={
           !loading && !error ? (

@@ -1,3 +1,4 @@
+import { useSectionTour } from "../onboarding/TourTarget";
 import { AppIcon, type AppIconName } from "../components/AppIcon";
 import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -20,6 +21,7 @@ const dateRange = (from: string, to: string) => {
 };
 
 export function ProfileScreen() {
+  useSectionTour("Profile");
   const today = useToday();
   const { colors } = useTheme();
   const { snapshot, loading, error, reload } = useStatistics(today);

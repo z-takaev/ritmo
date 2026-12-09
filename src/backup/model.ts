@@ -7,6 +7,8 @@ import {
 import {
   onboardingMetadataKey,
   validateOnboardingState,
+  sectionToursMetadataKey,
+  validateSeenSections,
 } from "../onboarding/model";
 import { addModeMetadataKey, validateAddMode } from "../settings/repository";
 import {
@@ -235,6 +237,13 @@ export function validateBackupData(
   }
   const data = value as BackupData;
   for (const row of data.app_metadata) {
+    if (row.key === sectionToursMetadataKey) {
+      try {
+        validateSeenSections(JSON.parse(String(row.value)));
+      } catch {
+        invalid();
+      }
+    }
     if (row.key === onboardingMetadataKey) {
       try {
         validateOnboardingState(JSON.parse(String(row.value)));

@@ -88,13 +88,65 @@ export function tooltipPlacement(
   };
 }
 
+export function spotlightBounds(
+  frames: readonly SpotlightRect[],
+): SpotlightRect | null {
+  if (!frames.length) return null;
+  const x = Math.min(...frames.map((frame) => frame.x));
+  const y = Math.min(...frames.map((frame) => frame.y));
+  return {
+    x,
+    y,
+    width: Math.max(...frames.map((frame) => frame.x + frame.width)) - x,
+    height: Math.max(...frames.map((frame) => frame.y + frame.height)) - y,
+    radius: 0,
+  };
+}
+
+export function spotlightBackdropAreas(
+  width: number,
+  height: number,
+  frames: readonly SpotlightRect[],
+): LayoutRect[] {
+  const cuts = [
+    ...new Set([
+      0,
+      height,
+      ...frames.flatMap((frame) => [frame.y, frame.y + frame.height]),
+    ]),
+  ].sort((a, b) => a - b);
+  const areas: LayoutRect[] = [];
+  for (let index = 0; index < cuts.length - 1; index++) {
+    const y = cuts[index],
+      bottom = cuts[index + 1];
+    const holes = frames
+      .filter((frame) => frame.y < bottom && frame.y + frame.height > y)
+      .sort((a, b) => a.x - b.x);
+    let x = 0;
+    for (const hole of holes) {
+      if (hole.x > x)
+        areas.push({ x, y, width: hole.x - x, height: bottom - y });
+      x = Math.max(x, hole.x + hole.width);
+    }
+    if (x < width) areas.push({ x, y, width: width - x, height: bottom - y });
+  }
+  return areas.filter((area) => area.width > 0 && area.height > 0);
+}
+
 export function spotlightPath(
   width: number,
   height: number,
-  frame: SpotlightRect | null,
+  value: SpotlightRect | readonly SpotlightRect[] | null,
 ) {
   const outer = `M0 0H${width}V${height}H0Z`;
-  if (!frame) return outer;
-  const { x, y, width: w, height: h, radius: r } = frame;
-  return `${outer} M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
+  const frames = value === null ? [] : "x" in value ? [value] : value;
+  return (
+    outer +
+    frames
+      .map(
+        ({ x, y, width: w, height: h, radius: r }) =>
+          ` M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`,
+      )
+      .join("")
+  );
 }

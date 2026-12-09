@@ -10,7 +10,13 @@ import {
 import { AppState, Keyboard, View } from "react-native";
 import { BlurTargetView } from "expo-blur";
 import { useOnboarding } from "./OnboardingProvider";
-import { tourSteps, type TourSection, type TourTargetId } from "./steps";
+import {
+  sectionTours,
+  tourSteps,
+  type EntrySection,
+  type TourSection,
+  type TourTargetId,
+} from "./steps";
 import { TourOverlay } from "./TourOverlay";
 
 import { TourContext, type TourAnchor } from "./TourContext";
@@ -28,8 +34,16 @@ export function TourProvider({
   restore: () => void;
   ready?: boolean;
 }>) {
-  const { finish, state } = useOnboarding();
+  const { finish, state, seenSections, finishSection } = useOnboarding();
   const [step, setStep] = useState<number | null>(null);
+  const [sectionTour, setSectionTour] = useState<EntrySection | null>(null);
+  const currentStep =
+    step === null
+      ? null
+      : sectionTour
+        ? sectionTours[sectionTour]
+        : tourSteps[step];
+  const stepCount = sectionTour ? 1 : tourSteps.length;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [appActive, setAppActive] = useState(
@@ -65,8 +79,26 @@ export function TourProvider({
     Keyboard.dismiss();
     begin();
     setError(null);
+    setSectionTour(null);
     setStep(0);
   }, [begin]);
+  const startSection = useCallback(
+    (section: EntrySection) => {
+      if (
+        active.current ||
+        state.status === "new" ||
+        seenSections.includes(section)
+      )
+        return;
+      active.current = true;
+      Keyboard.dismiss();
+      begin();
+      setError(null);
+      setSectionTour(section);
+      setStep(0);
+    },
+    [begin, state.status, seenSections],
+  );
   const started = useRef(false);
   useEffect(() => {
     if (ready && state.status === "new" && !started.current) {
@@ -75,17 +107,19 @@ export function TourProvider({
     }
   }, [ready, start, state.status]);
   useEffect(() => {
-    if (step !== null) navigateTo(tourSteps[step].section);
-  }, [navigateTo, step]);
+    if (currentStep) navigateTo(currentStep.section);
+  }, [navigateTo, currentStep]);
   const leave = useCallback(async () => {
     if (saving.current) return;
     saving.current = true;
     setBusy(true);
     setError(null);
     try {
-      await finish();
+      if (sectionTour) await finishSection(sectionTour);
+      else await finish();
       restore();
       setStep(null);
+      setSectionTour(null);
       active.current = false;
     } catch {
       setError("Не удалось сохранить знакомство. Попробуйте ещё раз.");
@@ -93,19 +127,29 @@ export function TourProvider({
       saving.current = false;
       setBusy(false);
     }
-  }, [finish, restore]);
-  const move = useCallback((direction: -1 | 1) => {
-    if (saving.current) return;
-    setError(null);
-    setStep((current) =>
-      current === null
-        ? null
-        : Math.max(0, Math.min(tourSteps.length - 1, current + direction)),
-    );
-  }, []);
+  }, [finish, finishSection, sectionTour, restore]);
+  const move = useCallback(
+    (direction: -1 | 1) => {
+      if (saving.current) return;
+      setError(null);
+      setStep((current) =>
+        current === null
+          ? null
+          : Math.max(0, Math.min(stepCount - 1, current + direction)),
+      );
+    },
+    [stepCount],
+  );
   const value = useMemo(
-    () => ({ step, start, register }),
-    [step, start, register],
+    () => ({
+      step,
+      start,
+      register,
+      sectionTour,
+      currentSection: currentStep?.section ?? null,
+      startSection,
+    }),
+    [step, start, register, sectionTour, currentStep, startSection],
   );
   return (
     <TourContext.Provider value={value}>
@@ -135,6 +179,9 @@ export function TourProvider({
           <TourOverlay
             key={step}
             step={step}
+            currentStep={currentStep!}
+            stepCount={stepCount}
+            isSectionTour={sectionTour !== null}
             root={root}
             background={background}
             anchors={anchors}
@@ -144,9 +191,7 @@ export function TourProvider({
             busy={busy}
             error={error}
             onBack={() => move(-1)}
-            onNext={() =>
-              step === tourSteps.length - 1 ? void leave() : move(1)
-            }
+            onNext={() => (step === stepCount - 1 ? void leave() : move(1))}
             onSkip={() => void leave()}
           />
         )}

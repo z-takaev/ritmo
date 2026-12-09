@@ -1,4 +1,5 @@
 import { Text, View } from "react-native";
+import type { TourSection } from "../onboarding/steps";
 import { useTheme } from "../theme/ThemeProvider";
 import { ui } from "../components/ui";
 import { useCoins } from "../coins/CoinsProvider";
@@ -33,7 +34,7 @@ export function TaskList({
   groupByCompletion?: boolean;
   showCompletionHeading?: boolean;
   tourTaskId?: number;
-  tourSection?: "Tasks";
+  tourSection?: TourSection;
 }) {
   const coins = useCoins();
   const { colors } = useTheme();

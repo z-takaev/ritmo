@@ -31,3 +31,19 @@ export function validateOnboardingState(
   )
     throw new Error("Некорректные данные знакомства с приложением.");
 }
+
+export const sectionToursMetadataKey = "section_tours_v1";
+export function validateSeenSections(
+  value: unknown,
+): asserts value is import("./steps").EntrySection[] {
+  if (
+    !Array.isArray(value) ||
+    new Set(value).size !== value.length ||
+    value.some(
+      (section: unknown) =>
+        typeof section !== "string" ||
+        !["AllTasks", "Calendar", "Projects", "Profile"].includes(section),
+    )
+  )
+    throw new Error("Некорректные данные знакомства с разделами.");
+}

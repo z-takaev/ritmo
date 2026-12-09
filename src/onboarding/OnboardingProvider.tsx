@@ -14,10 +14,13 @@ import { hideStartupSplash } from "../components/startup";
 import { Content, LoadState, Screen } from "../components/ui";
 import { initialOnboardingState, type OnboardingState } from "./model";
 import { OnboardingRepository } from "./repository";
+import type { EntrySection } from "./steps";
 
 type OnboardingContext = {
   state: OnboardingState;
   finish: () => Promise<void>;
+  seenSections: EntrySection[];
+  finishSection: (section: EntrySection) => Promise<void>;
 };
 const Context = createContext<OnboardingContext | null>(null);
 
@@ -29,13 +32,18 @@ export function OnboardingProvider({ children }: PropsWithChildren) {
   );
   const [state, setState] = useState(initialOnboardingState(false));
   const [loading, setLoading] = useState(true);
+  const [seenSections, setSeenSections] = useState<EntrySection[]>([]);
   const [error, setError] = useState<string | null>(null);
   const active = useRef(true);
   const reload = useCallback(async () => {
     try {
-      const saved = await repository.load();
+      const [saved, sections] = await Promise.all([
+        repository.load(),
+        repository.seenSections(),
+      ]);
       if (active.current) {
         setState(saved);
+        setSeenSections(sections);
         setError(null);
       }
     } catch {
@@ -59,7 +67,17 @@ export function OnboardingProvider({ children }: PropsWithChildren) {
     const saved = await repository.finish();
     if (active.current) setState(saved);
   }, [repository]);
-  const value = useMemo(() => ({ state, finish }), [state, finish]);
+  const finishSection = useCallback(
+    async (section: EntrySection) => {
+      const sections = await repository.finishSection(section);
+      if (active.current) setSeenSections(sections);
+    },
+    [repository],
+  );
+  const value = useMemo(
+    () => ({ state, finish, seenSections, finishSection }),
+    [state, finish, seenSections, finishSection],
+  );
   if (loading) return <StartupScreen />;
   if (error)
     return (

@@ -21,13 +21,14 @@ import { PanelBackdrop } from "../components/PanelBackdrop";
 import { Button, ui } from "../components/ui";
 import {
   spotlightFrame,
+  spotlightBounds,
   tooltipPlacement,
   type LayoutRect,
   type SpotlightRect,
 } from "../components/spotlightLayout";
 import { useTheme } from "../theme/ThemeProvider";
 import type { TourAnchor } from "./TourContext";
-import { tourSteps, type TourTargetId } from "./steps";
+import { type TourStep, type TourTargetId } from "./steps";
 
 function measure(
   ref: RefObject<ComponentRef<typeof View> | null>,
@@ -57,6 +58,9 @@ function sameFrame(a: SpotlightRect | null, b: SpotlightRect) {
 
 export function TourOverlay({
   step,
+  currentStep,
+  stepCount,
+  isSectionTour,
   root,
   background,
   anchors,
@@ -70,6 +74,9 @@ export function TourOverlay({
   onSkip,
 }: {
   step: number;
+  currentStep: TourStep;
+  stepCount: number;
+  isSectionTour: boolean;
   root: RefObject<ComponentRef<typeof View> | null>;
   background: RefObject<ComponentRef<typeof BlurTargetView> | null>;
   anchors: Map<TourTargetId, TourAnchor>;
@@ -86,7 +93,8 @@ export function TourOverlay({
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [size, setSize] = useState(initialSize);
-  const [frame, setFrame] = useState<SpotlightRect | null>(null);
+  const [frames, setFrames] = useState<SpotlightRect[]>([]);
+  const frame = frames[0] ?? null;
   const [unavailable, setUnavailable] = useState(false);
   const [cardHeight, setCardHeight] = useState(0);
   const viewport = {
@@ -95,20 +103,23 @@ export function TourOverlay({
     width: Math.max(1, size.width - 32),
     height: Math.max(1, size.height - insets.top - insets.bottom - 16),
   };
-  const currentStep = tourSteps[step];
   useLayoutEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
-    let previous: SpotlightRect | null = null;
+    let previous: SpotlightRect[] = [];
     let attempts = 0;
-    setFrame(null);
+    setFrames([]);
     setUnavailable(false);
     if (!active) return;
     const poll = async () => {
       const anchor = anchors.get(currentStep.target);
-      const [container, target] = await Promise.all([
+      const navigation = currentStep.navigationTarget
+        ? anchors.get(currentStep.navigationTarget)
+        : undefined;
+      const [container, target, navigationTarget] = await Promise.all([
         measure(root),
         anchor?.focused() ? measure(anchor.ref) : Promise.resolve(null),
+        navigation?.focused() ? measure(navigation.ref) : Promise.resolve(null),
       ]);
       if (cancelled) return;
       if (container && container.width > 0 && container.height > 0) {
@@ -134,19 +145,40 @@ export function TourOverlay({
               bounds,
             )
           : null;
-        if (measured && sameFrame(previous, measured)) {
-          setFrame((current) =>
-            sameFrame(current, measured) ? current : measured,
+        const navigationFrame = navigationTarget
+          ? spotlightFrame(
+              {
+                ...navigationTarget,
+                x: navigationTarget.x - container.x,
+                y: navigationTarget.y - container.y,
+              },
+              bounds,
+            )
+          : null;
+        const measuredFrames = measured
+          ? [measured, ...(navigationFrame ? [navigationFrame] : [])]
+          : [];
+        const stable =
+          measuredFrames.length > 0 &&
+          measuredFrames.length === previous.length &&
+          measuredFrames.every((item, index) =>
+            sameFrame(previous[index] ?? null, item),
+          );
+        if (stable) {
+          setFrames((current) =>
+            current.length === measuredFrames.length &&
+            current.every((item, index) =>
+              sameFrame(item, measuredFrames[index]),
+            )
+              ? current
+              : measuredFrames,
           );
           setUnavailable(false);
-        } else {
-          // Не оставляем вырез на старом месте при прокрутке, повороте или переходе.
-          setFrame(null);
-        }
-        previous = measured;
+        } else setFrames([]);
+        previous = measuredFrames;
       }
       attempts += 1;
-      if (attempts >= 20 && !previous) setUnavailable(true);
+      if (attempts >= 20 && !previous.length) setUnavailable(true);
       timer = setTimeout(() => void poll(), 100);
     };
     void poll();
@@ -158,6 +190,7 @@ export function TourOverlay({
     active,
     anchors,
     currentStep.target,
+    currentStep.navigationTarget,
     root,
     layoutRevision,
     window.width,
@@ -184,20 +217,25 @@ export function TourOverlay({
     if (frame && !announced.current) {
       announced.current = true;
       AccessibilityInfo.announceForAccessibility(
-        `Шаг ${step + 1} из ${tourSteps.length}. ${currentStep.title}. ${currentStep.description}`,
+        `Шаг ${step + 1} из ${stepCount}. ${currentStep.title}. ${currentStep.description}`,
       );
     }
   }, [currentStep, frame, step]);
   const ready = frame !== null;
-  const placement = tooltipPlacement(frame, viewport, cardHeight || 240);
+  const placement = tooltipPlacement(
+    spotlightBounds(frames),
+    viewport,
+    cardHeight || 240,
+  );
   const showDescription = ready || unavailable;
   return (
     <View style={styles.overlay} accessibilityViewIsModal testID="guided-tour">
-      <PanelBackdrop target={background} spotlight={frame} viewport={size} />
-      {frame && (
+      <PanelBackdrop target={background} spotlights={frames} viewport={size} />
+      {frames.map((frame, index) => (
         <View
+          key={index}
           pointerEvents="none"
-          testID="tour-spotlight"
+          testID={index === 0 ? "tour-spotlight" : "tour-navigation-spotlight"}
           style={[
             styles.spotlight,
             {
@@ -210,7 +248,7 @@ export function TourOverlay({
             },
           ]}
         />
-      )}
+      ))}
       <View
         testID="tour-tooltip"
         pointerEvents={showDescription ? "auto" : "none"}
@@ -228,16 +266,49 @@ export function TourOverlay({
           },
         ]}
       >
-        <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
+        <ScrollView showsVerticalScrollIndicator bounces={false}>
           <View
             onLayout={({ nativeEvent }) =>
               setCardHeight(nativeEvent.layout.height + 2)
             }
             style={styles.content}
           >
-            <Text style={[ui.caption, { color: colors.secondary }]}>
-              Шаг {step + 1} из {tourSteps.length}
-            </Text>
+            <View style={styles.header}>
+              <View style={styles.actions}>
+                {!isSectionTour && (
+                  <Button
+                    label="Назад"
+                    disabled={busy || step === 0}
+                    onPress={onBack}
+                  />
+                )}
+                <Button
+                  label={
+                    busy
+                      ? "Сохранение…"
+                      : isSectionTour
+                        ? "Понятно"
+                        : step === stepCount - 1
+                          ? "Готово"
+                          : "Далее"
+                  }
+                  disabled={busy || !showDescription}
+                  tone="primary"
+                  onPress={onNext}
+                />
+              </View>
+              <Text
+                style={[
+                  ui.caption,
+                  styles.counter,
+                  { color: colors.secondary },
+                ]}
+              >
+                {isSectionTour
+                  ? "О разделе"
+                  : `Шаг ${step + 1} из ${stepCount}`}
+              </Text>
+            </View>
             <Text
               accessibilityRole="header"
               style={[ui.sectionTitle, { color: colors.text }]}
@@ -252,8 +323,9 @@ export function TourOverlay({
                 accessibilityRole="alert"
                 style={[ui.caption, { color: colors.secondary }]}
               >
-                Элемент пока не виден. Можно перейти дальше или повторить этот
-                шаг кнопкой «Назад».
+                {isSectionTour
+                  ? "Элемент пока не виден. Пояснение можно закрыть кнопкой «Понятно»."
+                  : "Элемент пока не виден. Можно перейти дальше или повторить этот шаг кнопкой «Назад»."}
               </Text>
             )}
             {error && (
@@ -264,29 +336,16 @@ export function TourOverlay({
                 {error}
               </Text>
             )}
-            <View style={styles.actions}>
-              {step > 0 && (
-                <Button label="Назад" disabled={busy} onPress={onBack} />
-              )}
+            {!isSectionTour && (
               <Button
-                label={
-                  busy
-                    ? "Сохранение…"
-                    : step === tourSteps.length - 1
-                      ? "Начать пользоваться"
-                      : "Далее"
-                }
-                disabled={busy || !showDescription}
-                tone="primary"
-                onPress={onNext}
+                label="Пропустить"
+                tone="secondary"
+                size="form"
+                style={{ backgroundColor: colors.accentSurface }}
+                disabled={busy}
+                onPress={onSkip}
               />
-            </View>
-            <Button
-              label="Пропустить"
-              tone="plain"
-              disabled={busy}
-              onPress={onSkip}
-            />
+            )}
           </View>
         </ScrollView>
       </View>
@@ -336,10 +395,18 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: "rgba(0,0,0,0.65)",
   },
+  header: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  counter: { marginLeft: "auto" },
   actions: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "flex-end",
+    justifyContent: "flex-start",
     alignItems: "center",
     gap: 8,
   },
