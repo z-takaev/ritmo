@@ -16,6 +16,7 @@ export type AppIconName =
   | "microphone"
   | "stop"
   | "today"
+  | "calendar"
   | "habits"
   | "goals"
   | "profile"
@@ -82,6 +83,12 @@ export function AppIcon({
           <Rect x={3.5} y={5} width={17} height={16} rx={4} />
           <Path d="M7.5 3v4M16.5 3v4M4 10h16" />
           <Path d="m8 15 2.5 2.5 5-5" />
+        </>
+      )}
+      {name === "calendar" && (
+        <>
+          <Rect x={3.5} y={5} width={17} height={16} rx={4} />
+          <Path d="M7.5 3v4M16.5 3v4M4 10h16M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01M16 17.5h.01" />
         </>
       )}
       {name === "habits" && (

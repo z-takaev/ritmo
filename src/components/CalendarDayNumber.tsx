@@ -7,14 +7,16 @@ export function CalendarDayNumber({
   selected,
   compact = false,
   muted = false,
+  dense = false,
 }: {
   day: number;
   selected: boolean;
   compact?: boolean;
   muted?: boolean;
+  dense?: boolean;
 }) {
   const { colors } = useTheme();
-  const size = compact ? 34 : 36;
+  const size = dense ? 22 : compact ? 34 : 36;
   return (
     <View
       pointerEvents="none"
@@ -48,8 +50,16 @@ export function CalendarDayNumber({
             width: size,
             height: size,
             lineHeight: size,
-            fontSize: compact ? 14 : 18,
-            fontWeight: compact ? (selected ? "700" : "400") : "600",
+            fontSize: dense ? 12 : compact ? 14 : 18,
+            fontWeight: dense
+              ? selected
+                ? "700"
+                : "400"
+              : compact
+                ? selected
+                  ? "700"
+                  : "400"
+                : "600",
             color: selected
               ? compact
                 ? colors.accentText

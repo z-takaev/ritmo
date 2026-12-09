@@ -194,12 +194,12 @@ export function SideMenuProvider({
                       <View
                         style={{
                           position: "absolute",
-                          top: -1,
-                          right: -1,
+                          top: 2,
+                          right: 2,
                           width: 7,
                           height: 7,
                           borderRadius: 4,
-                          backgroundColor: colors.accentText,
+                          backgroundColor: colors.notificationBadge,
                           borderWidth: 1,
                           borderColor: colors.surface,
                         }}

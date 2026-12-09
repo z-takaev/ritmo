@@ -1,5 +1,6 @@
 export const navigationItems = [
   { name: "Tasks", title: "Сегодня", icon: "today" },
+  { name: "Calendar", title: "Календарь", icon: "calendar" },
   { name: "Projects", title: "Проекты", icon: "projects" },
   { name: "Habits", title: "Привычки", icon: "habits" },
   { name: "Goals", title: "Цели", icon: "goals" },
@@ -45,6 +46,7 @@ export type SideMenuRouteName =
 export const defaultSideMenu: SideMenuRouteName[] =
   configurableSideMenuItems.map((item) => item.name);
 export const sideMenuMetadataKey = "side_menu";
+export const calendarMenuMetadataKey = "calendar_menu_added";
 export function validateSideMenu(
   value: unknown,
 ): asserts value is SideMenuRouteName[] {

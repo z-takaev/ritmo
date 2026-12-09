@@ -33,6 +33,7 @@ import { TaskFormScreen } from "../screens/TaskFormScreen";
 import { CoinHistoryScreen } from "../screens/CoinHistoryScreen";
 import { CoinSettingsScreen } from "../screens/CoinSettingsScreen";
 import { TasksScreen } from "../screens/TasksScreen";
+import { CalendarScreen } from "../screens/CalendarScreen";
 import { HabitsScreen } from "../screens/HabitsScreen";
 import { HabitFormScreen } from "../screens/HabitFormScreen";
 import { HabitDetailScreen } from "../screens/HabitDetailScreen";
@@ -53,6 +54,7 @@ const Stack = createNativeStackNavigator<RootStackParams>();
 
 const mainScreens = {
   Tasks: TasksScreen,
+  Calendar: CalendarScreen,
   Projects: ProjectsScreen,
   Habits: HabitsScreen,
   Goals: GoalsScreen,

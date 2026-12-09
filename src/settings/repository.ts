@@ -8,6 +8,7 @@ import {
 } from "../audio/model";
 import {
   defaultSideMenu,
+  calendarMenuMetadataKey,
   sideMenuMetadataKey,
   validateSideMenu,
   type SideMenuRouteName,
@@ -111,17 +112,41 @@ export class SettingsRepository {
     );
     const value: unknown = row ? JSON.parse(row.value) : [...defaultSideMenu];
     validateSideMenu(value);
+    // Один раз показываем новый раздел и в ранее настроенном меню.
+    // Последующее скрытие, включая пустое меню, сохраняется без изменений.
+    if (row && !value.includes("Calendar")) {
+      const marker = await this.database.getAllAsync<{ value: string }>(
+        "SELECT value FROM app_metadata WHERE key = ?",
+        calendarMenuMetadataKey,
+      );
+      if (!marker.length) {
+        const upgraded = [...value];
+        const todayIndex = upgraded.indexOf("Tasks");
+        upgraded.splice(
+          todayIndex < 0 ? upgraded.length : todayIndex + 1,
+          0,
+          "Calendar",
+        );
+        await this.saveSideMenu(upgraded);
+        return upgraded;
+      }
+    }
     return value;
   }
   async saveSideMenu(value: SideMenuRouteName[]): Promise<void> {
     validateSideMenu(value);
-    await inTransaction(this.database, (transaction) =>
-      transaction.runAsync(
+    await inTransaction(this.database, async (transaction) => {
+      await transaction.runAsync(
         "INSERT INTO app_metadata (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
         sideMenuMetadataKey,
         JSON.stringify(value),
-      ),
-    );
+      );
+      await transaction.runAsync(
+        "INSERT INTO app_metadata (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        calendarMenuMetadataKey,
+        "true",
+      );
+    });
   }
   async theme(): Promise<ThemePreference> {
     const [row] = await this.database.getAllAsync<{ theme: ThemePreference }>(
