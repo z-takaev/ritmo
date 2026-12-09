@@ -1,3 +1,4 @@
+import { SectionHint } from "../onboarding/SectionHint";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useMemo, useState } from "react";
@@ -78,6 +79,10 @@ export function CalendarScreen() {
           refreshControl={refreshControl}
           ListHeaderComponent={
             <View style={styles.header}>
+              <SectionHint
+                section="Calendar"
+                style={{ marginHorizontal: 16 }}
+              />
               <TaskMonthCalendar
                 availableHeight={availableHeight}
                 selected={selectedDate}

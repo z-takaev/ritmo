@@ -1,4 +1,5 @@
 import { OrbitEmptyState } from "../components/OrbitEmptyState";
+import { OnboardingOffer } from "../onboarding/OnboardingOffer";
 import { ReminderStatus } from "../reminders/ReminderStatus";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -28,6 +29,7 @@ export function TasksScreen() {
 
   const header = (
     <View style={styles.header}>
+      <OnboardingOffer />
       <ReminderStatus onSettings={() => navigation.navigate("Settings")} />
       <WeekCalendar
         selected={selectedDate}

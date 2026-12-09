@@ -1,4 +1,8 @@
 import { inTransaction } from "../database/transaction";
+import {
+  initialOnboardingState,
+  onboardingMetadataKey,
+} from "../onboarding/model";
 import type { TaskConnection, TaskDatabase } from "../tasks/repository";
 import {
   tableColumns,
@@ -102,6 +106,11 @@ export class BackupRepository {
         "INSERT INTO app_metadata (key, value) VALUES (?, ?)",
         "created_at",
         new Date().toISOString(),
+      );
+      await connection.runAsync(
+        "INSERT INTO app_metadata (key, value) VALUES (?, ?)",
+        onboardingMetadataKey,
+        JSON.stringify(initialOnboardingState(true)),
       );
       await connection.runAsync(
         "INSERT INTO app_settings VALUES (1, 'system')",

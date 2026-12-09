@@ -1,4 +1,5 @@
 import { NotificationsProvider } from "./src/notifications/NotificationsProvider";
+import { OnboardingProvider } from "./src/onboarding/OnboardingProvider";
 import { ProjectsProvider, useProjects } from "./src/projects/ProjectsProvider";
 import { FeedbackProvider } from "./src/components/FeedbackProvider";
 import { View } from "react-native";
@@ -66,7 +67,9 @@ export default function App() {
                               <GoalsProvider>
                                 <RemindersProvider>
                                   <NotificationsProvider>
-                                    <Application />
+                                    <OnboardingProvider>
+                                      <Application />
+                                    </OnboardingProvider>
                                   </NotificationsProvider>
                                 </RemindersProvider>
                               </GoalsProvider>

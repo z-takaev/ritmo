@@ -1,4 +1,6 @@
 import { SearchScreen } from "../screens/SearchScreen";
+import { OnboardingScreen } from "../screens/OnboardingScreen";
+import { useOnboarding } from "../onboarding/OnboardingProvider";
 import { NotificationsScreen } from "../screens/NotificationsScreen";
 import { IconButton } from "../components/controls";
 import { ProjectsScreen } from "../screens/ProjectsScreen";
@@ -121,6 +123,7 @@ function MainTabs() {
 }
 
 export const AppNavigator = memo(function AppNavigator() {
+  const { state: onboarding } = useOnboarding();
   const reducedMotion = useReducedNavigationMotion();
   const { colors, isDark } = useTheme();
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
@@ -140,6 +143,7 @@ export const AppNavigator = memo(function AppNavigator() {
     >
       <PanelBackdropProvider>
         <Stack.Navigator
+          initialRouteName={onboarding.status === "new" ? "Onboarding" : "Main"}
           screenLayout={({ children, route, navigation }) => {
             const routes = navigation.getState().routes;
             const index = routes.findIndex(
@@ -173,6 +177,11 @@ export const AppNavigator = memo(function AppNavigator() {
             animationDuration: navigationDuration,
           })}
         >
+          <Stack.Screen
+            name="Onboarding"
+            component={OnboardingScreen}
+            options={{ headerShown: false, gestureEnabled: false }}
+          />
           <Stack.Screen
             name="Main"
             component={MainTabs}

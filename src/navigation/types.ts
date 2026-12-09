@@ -7,6 +7,7 @@ export type RootStackParams = {
   Notifications: undefined;
   Settings: undefined;
   About: undefined;
+  Onboarding: { replay?: boolean } | undefined;
   AddMode: undefined;
   GoalForm: { goalId?: number } | undefined;
   CoinHistory: undefined;

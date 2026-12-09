@@ -1,3 +1,4 @@
+import { SectionHint } from "../onboarding/SectionHint";
 import { OrbitEmptyState } from "../components/OrbitEmptyState";
 import { useCoins } from "../coins/CoinsProvider";
 import { useNavigation } from "@react-navigation/native";
@@ -76,6 +77,7 @@ export function HabitsScreen() {
         reorderGroup={reorderGroup}
         header={
           <View style={{ gap: 16 }}>
+            <SectionHint section="Habits" />
             <LoadState
               loading={loading}
               error={error}

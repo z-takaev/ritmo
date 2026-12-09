@@ -4,6 +4,10 @@ import {
   completionSoundMetadataKey,
   validateCompletionSound,
 } from "../audio/model";
+import {
+  onboardingMetadataKey,
+  validateOnboardingState,
+} from "../onboarding/model";
 import { addModeMetadataKey, validateAddMode } from "../settings/repository";
 import {
   sideMenuMetadataKey,
@@ -231,6 +235,13 @@ export function validateBackupData(
   }
   const data = value as BackupData;
   for (const row of data.app_metadata) {
+    if (row.key === onboardingMetadataKey) {
+      try {
+        validateOnboardingState(JSON.parse(String(row.value)));
+      } catch {
+        invalid();
+      }
+    }
     if (row.key === rewardSoundMetadataKey) {
       try {
         validateRewardSound(JSON.parse(String(row.value)));

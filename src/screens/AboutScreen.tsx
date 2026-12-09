@@ -1,13 +1,18 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { RootStackParams } from "../navigation/types";
 import app from "../../app.json";
-import { Screen, ui } from "../components/ui";
+import { Button, Screen, ui } from "../components/ui";
 import { useTheme } from "../theme/ThemeProvider";
 
 export function AboutScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { colors } = useTheme();
   return (
     <Screen top={false}>
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         <Image
           source={require("../../assets/ritmo-icon.png")}
           accessibilityLabel="Логотип Ritmo"
@@ -22,13 +27,17 @@ export function AboutScreen() {
         <Text style={[ui.body, { color: colors.secondary }]}>
           Версия {app.expo.version}
         </Text>
-      </View>
+        <Button
+          label="Знакомство с Ritmo"
+          onPress={() => navigation.navigate("Onboarding", { replay: true })}
+        />
+      </ScrollView>
     </Screen>
   );
 }
 const styles = StyleSheet.create({
   content: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,

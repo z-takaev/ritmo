@@ -1,3 +1,4 @@
+import { SectionHint } from "../onboarding/SectionHint";
 import { AppIcon, type AppIconName } from "../components/AppIcon";
 import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -39,6 +40,7 @@ export function ProfileScreen() {
   return (
     <Screen top={false}>
       <Content onRefresh={reload} contentStyle={styles.content}>
+        <SectionHint section="Profile" />
         <View style={styles.periodPicker}>
           <ChoiceGroup
             label="Период статистики"
