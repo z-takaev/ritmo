@@ -1,0 +1,11 @@
+Use case: compositing / ads-marketing.
+Create one finished portrait Russian RuStore promotional screenshot for the real Android app Ritmo, matching an existing series, 941:1672 portrait proportions, high resolution.
+INPUT 1 is the approved poster used as STYLE / PHONE / COMPOSITION reference. Preserve its edge-to-edge deep graphite navy background, soft blue-periwinkle glow, fine sweeping blue arcs, one fine gold arc and tiny gold glowing point, large centered straight-on dark metallic Android phone with discreet centered camera. Same bold white sans serif Russian headline at top and muted cool grey-blue subtitle below it, generous spacing. Same phone scale and positioning; all corners and bottom of phone visible. No outer rounded poster border.
+INPUT 2 is the real app screenshot to insert INSIDE the phone, replacing the whole app screen of input 1. It shows the task creation bottom sheet over a dark heavily blurred underlying screen. Preserve this screenshot faithfully including the blurred upper region and the bottom sheet anchored at the bottom, original relative positions, muted disabled appearance, Russian labels and controls. In particular retain "Новая задача", close X, drag handle, "Что нужно сделать?" input with microphone button at right, "11 дек.", coral "Высокий", folder and bell buttons, "Дополнительно" switch OFF, disabled "Добавить задачу" button. Keep entire bottom sheet visible; do not crop out the button. Remove ONLY the personal Android system status strip at top (carrier/time/connectivity/battery).
+Preserve the actual screenshot as a faithful insert, not a redesigned form. Do not copy any task list or bottom navigation from INPUT 1 into this screen. Do not add a keyboard, waveform, fake voice transcript, AI logo, Telegram logo or new UI. Do not unblur the underlying screen. No reflections or extra lighting over the UI.
+Exact headline verbatim: "Просто скажите — и запишите"
+Exact subtitle verbatim: "Создавайте задачи голосом с помощью ИИ. После загрузки модели распознавание работает без интернета"
+Balance headline across two lines, subtitle across 3–4 lines as needed with legible typography and safe side margins. Keep the typography and overall restrained premium editorial aesthetic of the existing poster. No extra copy, no watermarks, no collage. One polished final image.
+
+Generation mode: built-in image_gen.
+

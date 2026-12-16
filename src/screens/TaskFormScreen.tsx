@@ -1,3 +1,6 @@
+import { MatrixOptions } from "../matrix/MatrixOptions";
+import { matrixGroupLabel, type MatrixGroup } from "../matrix/model";
+import { useSettings } from "../settings/SettingsProvider";
 import { useFormDirty } from "../components/useFormDirty";
 import { ProjectOptions } from "../projects/ProjectPicker";
 import { useProjects } from "../projects/ProjectsProvider";
@@ -61,6 +64,14 @@ export function TaskFormScreen({
   const id = route.params?.taskId;
   const task = tasks.find((item) => item.id === id);
   const initial = createTaskDraft(task, route.params?.initialDate);
+  const settings = useSettings();
+  const matrixVisible =
+    settings.bottomTabs.includes("Matrix") ||
+    settings.sideMenu.includes("Matrix");
+  const [matrixQuadrant, setMatrixQuadrant] = useState<MatrixGroup>(
+    task?.matrixQuadrant ?? route.params?.matrixQuadrant ?? null,
+  );
+  const [showMatrix, setShowMatrix] = useState(false);
   const projects = useProjects();
   const [projectId, setProjectId] = useState<number | null>(
     task?.projectId ?? route.params?.projectId ?? null,
@@ -129,6 +140,7 @@ export function TaskFormScreen({
         await reminders.requestPermission();
       }
       const input = {
+        matrixQuadrant,
         projectId,
         reminderTime,
         rewardOverride: reward.trim() ? Number(reward.trim()) : null,
@@ -158,6 +170,7 @@ export function TaskFormScreen({
   };
 
   const dirty = useFormDirty({
+    matrixQuadrant,
     title,
     description,
     checklist,
@@ -200,6 +213,7 @@ export function TaskFormScreen({
               disabled={disabled}
               onPress={() => {
                 Keyboard.dismiss();
+                setShowMatrix(false);
                 setShowDate(!showDate);
                 setShowDifficulty(false);
                 setShowProject(false);
@@ -220,6 +234,7 @@ export function TaskFormScreen({
               disabled={disabled}
               onPress={() => {
                 Keyboard.dismiss();
+                setShowMatrix(false);
                 setShowDifficulty(!showDifficulty);
                 setShowDate(false);
                 setShowProject(false);
@@ -240,6 +255,7 @@ export function TaskFormScreen({
                 disabled={disabled}
                 onPress={() => {
                   Keyboard.dismiss();
+                  setShowMatrix(false);
                   setShowProject(!showProject);
                   setShowDate(false);
                   setShowDifficulty(false);
@@ -270,6 +286,7 @@ export function TaskFormScreen({
               disabled={disabled || !!task?.completedAt || !date}
               onPress={() => {
                 Keyboard.dismiss();
+                setShowMatrix(false);
                 setShowDate(false);
                 setShowDifficulty(false);
                 setShowProject(false);
@@ -304,7 +321,38 @@ export function TaskFormScreen({
                 </Text>
               )}
             </FormChip>
+            {matrixVisible && (
+              <FormChip
+                accessibilityLabel={`Матрица: ${matrixGroupLabel(matrixQuadrant)}. Изменить`}
+                expanded={showMatrix}
+                disabled={disabled}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setShowMatrix(!showMatrix);
+                  setShowDate(false);
+                  setShowDifficulty(false);
+                  setShowProject(false);
+                }}
+              >
+                <AppIcon name="matrix" size={17} color={colors.accentText} />
+                {matrixQuadrant !== null && (
+                  <Text style={[styles.chipText, { color: colors.text }]}>
+                    {matrixGroupLabel(matrixQuadrant)}
+                  </Text>
+                )}
+              </FormChip>
+            )}
           </View>
+          {showMatrix && matrixVisible && (
+            <MatrixOptions
+              value={matrixQuadrant}
+              disabled={disabled}
+              onChange={(value) => {
+                setMatrixQuadrant(value);
+                setShowMatrix(false);
+              }}
+            />
+          )}
           <LoadState
             loading={projects.loading}
             error={projects.error}

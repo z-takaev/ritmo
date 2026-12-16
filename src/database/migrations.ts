@@ -287,6 +287,14 @@ export const migrations: readonly Migration[] = [
     CREATE INDEX tasks_project ON tasks(project_id);`,
   },
   { version: 16, sql: notificationsMigration },
+  {
+    version: 17,
+    sql: `ALTER TABLE tasks ADD COLUMN matrix_quadrant TEXT
+      CHECK (matrix_quadrant IS NULL OR matrix_quadrant IN ('do', 'plan', 'delegate', 'review'));
+    UPDATE app_metadata SET value = json_insert(value, '$[#]', 'Matrix')
+      WHERE key = 'side_menu' AND NOT EXISTS
+        (SELECT 1 FROM json_each(app_metadata.value) WHERE value = 'Matrix');`,
+  },
 ];
 
 export const SCHEMA_VERSION = migrations.at(-1)?.version ?? 0;

@@ -1,0 +1,123 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - strong [ref=f1e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f1e5]:
+      - option "320"
+      - option "360" [selected]
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f1e6]:
+      - option "Тёмная" [selected]
+      - option "Светлая"
+    - button "Задачи" [ref=f1e7]
+    - button "Матрица" [active] [ref=f1e8]
+    - button "Календарь" [ref=f1e9]
+    - button "Проекты" [ref=f1e10]
+    - button "Все задачи" [ref=f1e11]
+    - button "Привычки" [ref=f1e12]
+    - button "Цели" [ref=f1e13]
+    - button "Поиск" [ref=f1e14]
+    - button "Уведомления" [ref=f1e15]
+    - button "Знакомство" [ref=f1e16]
+    - button "О приложении" [ref=f1e17]
+    - button "Загрузка" [ref=f1e18]
+    - button "Профиль" [ref=f1e19]
+  - generic [ref=f1e24]:
+    - generic [ref=f1e26]:
+      - button "Открыть меню" [ref=f1e27] [cursor=pointer]
+      - button "Баланс 123456 монет. Открыть историю" [ref=f1e281] [cursor=pointer]:
+        - generic [ref=f1e282]: 123 456
+    - generic [ref=f1e290]:
+      - 'button "Проект: Все проекты. Выбрать" [ref=f1e293] [cursor=pointer]':
+        - generic [ref=f1e298]:
+          - generic [ref=f1e299]: Проект
+          - generic [ref=f1e300]: Все проекты
+      - generic [ref=f1e303]:
+        - generic [ref=f1e304]:
+          - generic [ref=f1e305]:
+            - 'heading "I. Срочно и важно. Активных задач: 0" [level=1] [ref=f1e306]':
+              - generic [ref=f1e307]: I
+              - generic [ref=f1e309]: Срочно и важно
+            - generic [ref=f1e310]: Нет задач
+          - generic [ref=f1e312]:
+            - 'heading "II. Не срочно, но важно. Активных задач: 0" [level=1] [ref=f1e313]':
+              - generic [ref=f1e314]: II
+              - generic [ref=f1e316]: Не срочно, но важно
+            - generic [ref=f1e317]: Нет задач
+        - generic [ref=f1e319]:
+          - generic [ref=f1e320]:
+            - 'heading "III. Срочно, но не важно. Активных задач: 0" [level=1] [ref=f1e321]':
+              - generic [ref=f1e322]: III
+              - generic [ref=f1e324]: Срочно, но не важно
+            - generic [ref=f1e325]: Нет задач
+          - generic [ref=f1e327]:
+            - 'heading "IV. Не срочно и не важно. Активных задач: 12" [level=1] [ref=f1e328]':
+              - generic [ref=f1e329]: IV
+              - generic [ref=f1e331]: Не срочно и не важно
+            - generic [ref=f1e333]:
+              - generic [ref=f1e336]:
+                - generic:
+                  - 'button "Удалить: Подготовить план на следующую неделю" [disabled]':
+                    - generic [ref=f1e337]: ⌫
+                - generic [ref=f1e339]:
+                  - 'checkbox "Завершить: Подготовить план на следующую неделю" [ref=f1e340] [cursor=pointer]':
+                    - generic [ref=f1e341]: ○
+                  - 'button "Редактировать задачу: Подготовить план на следующую неделю. Сложность: Средний. 16 декабря" [ref=f1e342] [cursor=pointer]':
+                    - generic [ref=f1e343]: Подготовить план на следующую неделю
+                    - generic [ref=f1e344]: 16 дек.
+              - generic [ref=f1e347]:
+                - generic:
+                  - 'button "Удалить: Разобрать накопившиеся документы" [disabled]':
+                    - generic [ref=f1e348]: ⌫
+                - generic [ref=f1e350]:
+                  - 'checkbox "Завершить: Разобрать накопившиеся документы" [ref=f1e351] [cursor=pointer]':
+                    - generic [ref=f1e352]: ○
+                  - 'button "Редактировать задачу: Разобрать накопившиеся документы. Сложность: Высокий. 16 декабря" [ref=f1e353] [cursor=pointer]':
+                    - generic [ref=f1e354]: Разобрать накопившиеся документы
+                    - generic [ref=f1e355]: 16 дек.
+              - generic [ref=f1e358]:
+                - generic:
+                  - 'button "Удалить: Отправить макет" [disabled]':
+                    - generic [ref=f1e359]: ⌫
+                - generic [ref=f1e361]:
+                  - 'checkbox "Завершить: Отправить макет" [ref=f1e362] [cursor=pointer]':
+                    - generic [ref=f1e363]: ○
+                  - 'button "Редактировать задачу: Отправить макет. Сложность: Средний. 16 декабря" [ref=f1e364] [cursor=pointer]':
+                    - generic [ref=f1e365]: Отправить макет
+                    - generic [ref=f1e366]: 16 дек.
+              - generic [ref=f1e369]:
+                - generic:
+                  - 'button "Удалить: Купить билеты" [disabled]':
+                    - generic [ref=f1e370]: ⌫
+                - generic [ref=f1e372]:
+                  - 'checkbox "Завершить: Купить билеты" [ref=f1e373] [cursor=pointer]':
+                    - generic [ref=f1e374]: ○
+                  - 'button "Редактировать задачу: Купить билеты. Сложность: Средний. 16 декабря" [ref=f1e375] [cursor=pointer]':
+                    - generic [ref=f1e376]: Купить билеты
+                    - generic [ref=f1e377]: 16 дек.
+              - generic [ref=f1e380]:
+                - generic:
+                  - 'button "Удалить: Забрать заказ" [disabled]':
+                    - generic [ref=f1e381]: ⌫
+                - generic [ref=f1e383]:
+                  - 'checkbox "Завершить: Забрать заказ" [ref=f1e384] [cursor=pointer]':
+                    - generic [ref=f1e385]: ○
+                  - 'button "Редактировать задачу: Забрать заказ. Сложность: Средний. 16 декабря" [ref=f1e386] [cursor=pointer]':
+                    - generic [ref=f1e387]: Забрать заказ
+                    - generic [ref=f1e388]: 16 дек.
+              - generic [ref=f1e391]:
+                - generic:
+                  - 'button "Удалить: Оплатить счета" [disabled]':
+                    - generic [ref=f1e392]: ⌫
+                - generic [ref=f1e394]:
+                  - 'checkbox "Завершить: Оплатить счета" [ref=f1e395] [cursor=pointer]':
+                    - generic [ref=f1e396]: ○
+                  - 'button "Редактировать задачу: Оплатить счета. Сложность: Средний. 16 декабря" [ref=f1e397] [cursor=pointer]':
+                    - generic [ref=f1e398]: Оплатить счета
+                    - generic [ref=f1e399]: 16 дек.
+      - button "Создать задачу" [ref=f1e400] [cursor=pointer]
+    - generic [ref=f1e249]:
+      - tab "Сегодня" [ref=f1e251] [cursor=pointer]
+      - tab "Привычки" [ref=f1e259] [cursor=pointer]
+      - tab "Цели" [ref=f1e266] [cursor=pointer]
+      - tab "Профиль" [ref=f1e274] [cursor=pointer]

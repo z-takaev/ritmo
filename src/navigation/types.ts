@@ -1,3 +1,4 @@
+import type { MatrixGroup } from "../matrix/model";
 import type { NavigatorScreenParams } from "@react-navigation/native";
 import type { RootTabs } from "./items";
 
@@ -9,6 +10,7 @@ export type RootStackParams = {
   About: undefined;
   AddMode: undefined;
   GoalForm: { goalId?: number } | undefined;
+  MatrixMove: { taskId: number };
   CoinHistory: undefined;
   CoinSettings: undefined;
   HabitForm: { habitId?: number; startDictation?: boolean } | undefined;
@@ -18,7 +20,8 @@ export type RootStackParams = {
   TaskForm:
     | {
         taskId?: number;
-        initialDate?: string;
+        initialDate?: string | null;
+        matrixQuadrant?: MatrixGroup;
         startDictation?: boolean;
         projectId?: number | null;
       }

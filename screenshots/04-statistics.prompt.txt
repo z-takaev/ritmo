@@ -1,0 +1,12 @@
+Use case: compositing / ads-marketing.
+Create ONE finished portrait Russian RuStore screenshot for Ritmo, part of an existing cohesive series. Match the first reference's canvas proportions (941:1672, approximately 9:16) and high quality.
+INPUT 1 is the approved poster STYLE AND LAYOUT reference. Keep its exact visual system: deep graphite navy edge-to-edge background, soft blue/periwinkle glow, thin sweeping blue arcs and a tiny warm gold point on a gold arc, centered large straight-on premium Android phone with dark metallic frame and discreet centered camera, bold white sans serif Russian headline above, smaller cool muted subtitle below. Match phone placement and scale, margins, typography and glow. No outer rounded border.
+INPUT 2 is the real screenshot to insert INSIDE the phone, replacing the reference phone's entire screen. Input 2 is the only source of app content. Statistics profile screen: week selected, 7–13 December 2026, 8 tasks and 7 habits, 15 completions, real stacked bar chart, part of habit streaks card, Профиль tab selected.
+Preserve Input 2's UI and all readable Russian labels, numbers, cards, chart, colors, layout, selected tab and icons faithfully, as an actual screenshot insert, not a redesigned UI. Do not mix in UI from Input 1. Remove only the personal system status strip at top (MTS, time, connectivity, battery), keeping the full app below it including the entire bottom navigation. Fit proportional screen into phone; no cropped-off app controls, no overlaid reflections, no invented functionality.
+Replace marketing copy with EXACT Russian text:
+Headline: "Замечайте свой прогресс"
+Subtitle: "Следите за выполненными делами и привычками за неделю и месяц."
+Use balanced line breaks: headline 2 lines where possible (up to 3 for the longer headline), subtitle 2–3 lines, readable and generously spaced. Keep the phone's size and top position close to reference; adjust headline font size slightly if necessary. No extra copy, no watermarks, no logos beyond genuine screenshot content. Output one polished image, no collage.
+
+Generation mode: built-in image_gen.
+

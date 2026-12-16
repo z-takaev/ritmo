@@ -1,6 +1,12 @@
 export const navigationItems = [
   { name: "Tasks", title: "Сегодня", icon: "today" },
   { name: "Calendar", title: "Календарь", icon: "calendar" },
+  {
+    name: "Matrix",
+    title: "Матрица Эйзенхауэра",
+    tabTitle: "Матрица",
+    icon: "matrix",
+  },
   { name: "Projects", title: "Проекты", icon: "projects" },
   { name: "Habits", title: "Привычки", icon: "habits" },
   { name: "Goals", title: "Цели", icon: "goals" },

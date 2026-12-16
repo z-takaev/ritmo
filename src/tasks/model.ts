@@ -1,3 +1,4 @@
+import { validateMatrixGroup, type MatrixGroup } from "../matrix/model";
 import { localDate, parseDate } from "./dates";
 
 export type Difficulty = "low" | "medium" | "high";
@@ -32,6 +33,7 @@ export function validateChecklist(value: unknown): ChecklistItem[] {
 }
 
 export type TaskInput = {
+  matrixQuadrant?: MatrixGroup;
   projectId?: number | null;
   checklist?: ChecklistItem[];
   title: string;
@@ -63,7 +65,7 @@ export const taskFilters: { value: TaskFilter; label: string }[] = [
 
 export function createTaskDraft(
   task?: Task,
-  today = localDate(),
+  today: string | null = localDate(),
 ): TaskInput & { difficulty: Difficulty } {
   return {
     ...(task?.projectId === undefined ? {} : { projectId: task.projectId }),
@@ -83,6 +85,8 @@ export function validateTask(
   const title = input.title.trim();
   if (!title) throw new Error("Введите название задачи.");
   if (input.scheduledDate !== null) parseDate(input.scheduledDate);
+  if (input.matrixQuadrant !== undefined)
+    validateMatrixGroup(input.matrixQuadrant);
   if (
     input.projectId != null &&
     (!Number.isSafeInteger(input.projectId) || input.projectId < 1)

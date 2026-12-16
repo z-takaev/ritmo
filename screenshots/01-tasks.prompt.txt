@@ -1,0 +1,12 @@
+Use case: compositing / ads-marketing.
+Create one finished portrait Russian RuStore promotional screenshot for the real Android productivity app Ritmo, approximately 9:16, highest available resolution.
+Input image: the attached screenshot is the exact supporting insert for the phone screen. Preserve its real app UI, Russian labels, four tasks, December 2026 calendar with 11 selected, 225 coin balance, 0% progress, floating plus, and all four bottom tabs. Do not invent, redesign or replace the interface. Remove ONLY the personal Android system status strip at the very top (carrier MTS, time, connection icons and battery); retain the complete app content below it. Fit this image faithfully inside a large straight-on modern Android phone, minimal premium dark graphite frame, no iPhone notch, no Apple symbols. No reflections or lighting over the UI, readable screen text.
+Design: original Ritmo store artwork, not a copy of a competitor. Edge-to-edge deep graphite/navy background #0F1828 with restrained diffuse periwinkle/blue glow behind the phone, subtle fine rhythmic arc lines, one tiny warm gold accent echoing the app's coins. Clean calm premium editorial composition, no busy decorations or extra objects.
+Layout: generous top margins, centered large bold white headline in two lines near top, smaller muted cool grey-blue subtitle below it, generous gap before phone. Phone centered below typography, occupies almost all remaining height, sufficiently large and readable, full bottom navigation visible and not clipped. Balanced outer margins; no rounded outer poster border, no watermark.
+Exact Russian headline, verbatim: "Всё получится по плану"
+Exact Russian subtitle, verbatim: "Планируйте дела на день, выполняйте задачи и получайте монеты"
+Use a beautiful modern sans serif, precise Cyrillic, headline heavy and subtitle regular. Break headline naturally as "Всё получится" / "по плану"; subtitle into 2–3 well-balanced lines. No additional marketing copy or logos.
+Preserve the screenshot as a faithful photographic insert. Deliver one polished final image.
+
+Generation mode: built-in image_gen.
+

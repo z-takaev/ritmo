@@ -1,3 +1,4 @@
+import { validateMatrixGroup, type MatrixGroup } from "../matrix/model";
 import {
   type Task,
   type TaskInput,
@@ -47,6 +48,13 @@ export class TaskRepository {
     return columns.some((column) => column.name === "checklist");
   }
 
+  private async supportsMatrix(): Promise<boolean> {
+    const columns = await this.database.getAllAsync<{ name: string }>(
+      "PRAGMA table_info(tasks)",
+    );
+    return columns.some((column) => column.name === "matrix_quadrant");
+  }
+
   private async supportsProjects(): Promise<boolean> {
     const columns = await this.database.getAllAsync<{ name: string }>(
       "PRAGMA table_info(tasks)",
@@ -68,6 +76,9 @@ export class TaskRepository {
   }
 
   async list(): Promise<Task[]> {
+    const matrixColumn = (await this.supportsMatrix())
+      ? "matrix_quadrant"
+      : "NULL";
     const projectColumn = (await this.supportsProjects())
       ? "project_id"
       : "NULL";
@@ -79,7 +90,7 @@ export class TaskRepository {
       : "NULL";
     const rows = await this.database.getAllAsync<
       Omit<Task, "checklist"> & { checklist: string }
-    >(`SELECT id, title, description, ${projectColumn} AS projectId,
+    >(`SELECT id, title, description, ${matrixColumn} AS matrixQuadrant, ${projectColumn} AS projectId,
       scheduled_date AS scheduledDate, completed_at AS completedAt,
       created_at AS createdAt, updated_at AS updatedAt, sort_order AS sortOrder, difficulty, reward_override AS rewardOverride, ${reminderColumn} AS reminderTime, ${checklistColumn} AS checklist
       FROM tasks WHERE 1 = 1${await this.visibleWhere()} ORDER BY sort_order, id`);
@@ -91,6 +102,9 @@ export class TaskRepository {
 
   async create(input: TaskInput): Promise<void> {
     const task = validateTask(input);
+    const hasMatrix = await this.supportsMatrix();
+    if (!hasMatrix && task.matrixQuadrant != null)
+      throw new Error("Обновите базу для использования матрицы.");
     const hasProjects = await this.supportsProjects();
     if (!hasProjects && task.projectId != null)
       throw new Error("Обновите базу для использования проектов.");
@@ -105,8 +119,8 @@ export class TaskRepository {
       await this.checkProject(transaction, task.projectId);
       return transaction.runAsync(
         `INSERT INTO tasks
-      (title, description, scheduled_date, created_at, updated_at, difficulty, reward_override${hasReminders ? ", reminder_time" : ""}${hasChecklist ? ", checklist" : ""}${hasProjects ? ", project_id" : ""}, sort_order)
-      SELECT ?, ?, ?, ?, ?, ?, ?${hasReminders ? ", ?" : ""}${hasChecklist ? ", ?" : ""}${hasProjects ? ", ?" : ""}, COALESCE(MAX(sort_order), -1) + 1 FROM tasks`,
+      (title, description, scheduled_date, created_at, updated_at, difficulty, reward_override${hasReminders ? ", reminder_time" : ""}${hasChecklist ? ", checklist" : ""}${hasProjects ? ", project_id" : ""}${hasMatrix ? ", matrix_quadrant" : ""}, sort_order)
+      SELECT ?, ?, ?, ?, ?, ?, ?${hasReminders ? ", ?" : ""}${hasChecklist ? ", ?" : ""}${hasProjects ? ", ?" : ""}${hasMatrix ? ", ?" : ""}, COALESCE(MAX(sort_order), -1) + 1 FROM tasks`,
         task.title,
         task.description,
         task.scheduledDate,
@@ -117,12 +131,16 @@ export class TaskRepository {
         ...(hasReminders ? [task.reminderTime ?? null] : []),
         ...(hasChecklist ? [JSON.stringify(task.checklist ?? [])] : []),
         ...(hasProjects ? [task.projectId ?? null] : []),
+        ...(hasMatrix ? [task.matrixQuadrant ?? null] : []),
       );
     });
   }
 
   async update(id: number, input: TaskInput): Promise<void> {
     const task = validateTask(input);
+    const hasMatrix = await this.supportsMatrix();
+    if (!hasMatrix && task.matrixQuadrant != null)
+      throw new Error("Обновите базу для использования матрицы.");
     const hasProjects = await this.supportsProjects();
     if (!hasProjects && task.projectId != null)
       throw new Error("Обновите базу для использования проектов.");
@@ -136,7 +154,7 @@ export class TaskRepository {
       await this.checkProject(transaction, task.projectId);
       return transaction.runAsync(
         `UPDATE tasks SET title = ?, description = ?,
-      scheduled_date = ?, difficulty = ?, reward_override = CASE WHEN ? THEN ? ELSE reward_override END${hasReminders ? ", reminder_time = CASE WHEN ? IS NULL THEN NULL WHEN ? THEN ? ELSE reminder_time END" : ""}${hasChecklist ? ", checklist = CASE WHEN ? THEN ? ELSE checklist END" : ""}${hasProjects ? ", project_id = CASE WHEN ? THEN ? ELSE project_id END" : ""}, updated_at = ? WHERE id = ?${await this.visibleWhere(transaction)}`,
+      scheduled_date = ?, difficulty = ?, reward_override = CASE WHEN ? THEN ? ELSE reward_override END${hasReminders ? ", reminder_time = CASE WHEN ? IS NULL THEN NULL WHEN ? THEN ? ELSE reminder_time END" : ""}${hasChecklist ? ", checklist = CASE WHEN ? THEN ? ELSE checklist END" : ""}${hasProjects ? ", project_id = CASE WHEN ? THEN ? ELSE project_id END" : ""}${hasMatrix ? ", matrix_quadrant = CASE WHEN ? THEN ? ELSE matrix_quadrant END" : ""}, updated_at = ? WHERE id = ?${await this.visibleWhere(transaction)}`,
         task.title,
         task.description,
         task.scheduledDate,
@@ -159,11 +177,37 @@ export class TaskRepository {
         ...(hasProjects
           ? [input.projectId !== undefined ? 1 : 0, task.projectId ?? null]
           : []),
+        ...(hasMatrix
+          ? [
+              input.matrixQuadrant !== undefined ? 1 : 0,
+              task.matrixQuadrant ?? null,
+            ]
+          : []),
         new Date().toISOString(),
         id,
       );
     });
     if (!result.changes) throw new Error("Задача не найдена.");
+  }
+
+  async moveToMatrix(id: number, quadrant: MatrixGroup): Promise<void> {
+    validateMatrixGroup(quadrant);
+    await inTransaction(this.database, async (transaction) => {
+      const [task] = await transaction.getAllAsync<{
+        matrixQuadrant: MatrixGroup;
+      }>(
+        `SELECT matrix_quadrant AS matrixQuadrant FROM tasks WHERE id = ?${await this.visibleWhere(transaction)}`,
+        id,
+      );
+      if (!task) throw new Error("Задача не найдена.");
+      if (task.matrixQuadrant === quadrant) return;
+      await transaction.runAsync(
+        "UPDATE tasks SET matrix_quadrant = ?, updated_at = ? WHERE id = ?",
+        quadrant,
+        new Date().toISOString(),
+        id,
+      );
+    });
   }
 
   async completionTimestamp(id: number): Promise<string | null> {

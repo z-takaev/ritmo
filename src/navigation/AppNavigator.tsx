@@ -1,3 +1,5 @@
+import { MatrixMoveScreen } from "../screens/MatrixMoveScreen";
+import { MatrixScreen } from "../screens/MatrixScreen";
 import { SearchScreen } from "../screens/SearchScreen";
 import { TourProvider, useOptionalTour } from "../onboarding/TourProvider";
 import type { TourSection } from "../onboarding/steps";
@@ -59,6 +61,7 @@ const Stack = createNativeStackNavigator<RootStackParams>();
 const mainScreens = {
   Tasks: TasksScreen,
   Calendar: CalendarScreen,
+  Matrix: MatrixScreen,
   Projects: ProjectsScreen,
   Habits: HabitsScreen,
   Goals: GoalsScreen,
@@ -250,6 +253,16 @@ export const AppNavigator = memo(function AppNavigator() {
               options={{
                 presentation: "transparentModal",
                 animation: reducedMotion ? "none" : "fade",
+                headerShown: false,
+                contentStyle: { backgroundColor: "transparent" },
+              }}
+            />
+            <Stack.Screen
+              name="MatrixMove"
+              component={MatrixMoveScreen}
+              options={{
+                presentation: "transparentModal",
+                animation: reducedMotion ? "none" : "slide_from_bottom",
                 headerShown: false,
                 contentStyle: { backgroundColor: "transparent" },
               }}

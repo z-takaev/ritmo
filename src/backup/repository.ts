@@ -74,6 +74,12 @@ export class BackupRepository {
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'notifications'",
           )
         ).length > 0;
+      const taskColumns = await connection.getAllAsync<{ name: string }>(
+        "PRAGMA table_info(tasks)",
+      );
+      const hasMatrix = taskColumns.some(
+        (column) => column.name === "matrix_quadrant",
+      );
       for (const table of tables) {
         if (table === "notifications" && !hasNotifications) {
           data.notifications = [];
@@ -84,9 +90,11 @@ export class BackupRepository {
           continue;
         }
         const columns = tableColumns[table].map((column) =>
-          table === "tasks" && column === "project_id" && !hasProjects
-            ? "NULL AS project_id"
-            : column,
+          table === "tasks" && column === "matrix_quadrant" && !hasMatrix
+            ? "NULL AS matrix_quadrant"
+            : table === "tasks" && column === "project_id" && !hasProjects
+              ? "NULL AS project_id"
+              : column,
         );
         data[table] = await connection.getAllAsync(
           `SELECT ${columns.join(", ")} FROM ${table} ORDER BY ${table === "sqlite_sequence" ? "name" : tableColumns[table][0]}`,

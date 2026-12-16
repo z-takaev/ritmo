@@ -1,3 +1,4 @@
+import { validateMatrixGroup } from "../matrix/model";
 import {
   rewardSoundMetadataKey,
   validateRewardSound,
@@ -37,6 +38,7 @@ export const tableColumns = {
   tasks: [
     "id",
     "project_id",
+    "matrix_quadrant",
     "title",
     "description",
     "checklist",
@@ -407,6 +409,11 @@ export function validateBackupData(
       .map((project) => project.id),
   );
   for (const task of data.tasks) {
+    try {
+      validateMatrixGroup(task.matrix_quadrant);
+    } catch {
+      invalid();
+    }
     if (
       task.project_id !== null &&
       (!Number.isSafeInteger(task.project_id) ||
@@ -464,7 +471,7 @@ export async function decodeBackup(
   if (payload.app !== "ritmo") invalid();
   if (
     payload.version !== BACKUP_VERSION ||
-    ![9, 10, 11, 12, 13, 14, 15, SCHEMA_VERSION].includes(
+    ![9, 10, 11, 12, 13, 14, 15, 16, SCHEMA_VERSION].includes(
       Number(payload.schemaVersion),
     )
   )
@@ -550,6 +557,37 @@ export async function decodeBackup(
   }
   if (payload.schemaVersion === 15 && record(payload.data)) {
     payload.data.notifications ??= [];
+    payload.schemaVersion = 16;
+  }
+  if (payload.schemaVersion === 16 && record(payload.data)) {
+    if (
+      !Array.isArray(payload.data.tasks) ||
+      !Array.isArray(payload.data.app_metadata)
+    )
+      invalid();
+    payload.data.tasks = payload.data.tasks.map((row: unknown) => {
+      if (!record(row)) invalid();
+      return { ...row, matrix_quadrant: row.matrix_quadrant ?? null };
+    });
+    payload.data.app_metadata = payload.data.app_metadata.map(
+      (row: unknown) => {
+        if (!record(row)) invalid();
+        if (row.key !== "side_menu") return row;
+        let menu: unknown;
+        try {
+          menu = JSON.parse(String(row.value));
+        } catch {
+          invalid();
+        }
+        validateSideMenu(menu);
+        return {
+          ...row,
+          value: JSON.stringify(
+            menu.includes("Matrix") ? menu : [...menu, "Matrix"],
+          ),
+        };
+      },
+    );
     payload.schemaVersion = SCHEMA_VERSION;
   }
   validateBackupData(payload.data);

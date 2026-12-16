@@ -101,6 +101,13 @@ export function MainTabBar({
             .map((route) => {
               const selected = selectedRoute.key === route.key;
               const options = descriptors[route.key].options;
+              const item = navigationItems.find(
+                (item) => item.name === route.name,
+              )!;
+              const label =
+                "tabTitle" in item
+                  ? item.tabTitle
+                  : (options.title ?? route.name);
               const color = selected ? colors.accentText : colors.text;
               return (
                 <TourTarget
@@ -125,7 +132,7 @@ export function MainTabBar({
                   <Pressable
                     accessibilityRole="tab"
                     accessibilityState={{ selected }}
-                    accessibilityLabel={options.title ?? route.name}
+                    accessibilityLabel={item.title}
                     style={({ pressed }) => [
                       styles.item,
                       {
@@ -163,12 +170,13 @@ export function MainTabBar({
                       />
                     </View>
                     <Text
+                      numberOfLines={route.name === "Matrix" ? 1 : undefined}
                       style={[
                         styles.label,
                         { color, fontWeight: selected ? "600" : "400" },
                       ]}
                     >
-                      {options.title ?? route.name}
+                      {label}
                     </Text>
                   </Pressable>
                 </TourTarget>

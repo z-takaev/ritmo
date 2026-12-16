@@ -1,3 +1,4 @@
+import type { MatrixGroup } from "../matrix/model";
 import { useOptimisticItems } from "../components/useOptimisticItems";
 import { restoreInOrder } from "../components/optimisticCollection";
 import { useFeedback } from "../components/FeedbackProvider";
@@ -28,6 +29,7 @@ type TasksContextValue = {
   update: (id: number, input: TaskInput) => Promise<void>;
   setCompleted: (id: number, completed: boolean) => Promise<void>;
   remove: (id: number) => Promise<void>;
+  moveToMatrix: (id: number, quadrant: MatrixGroup) => Promise<void>;
   reorder: (ids: readonly number[]) => Promise<void>;
 };
 const TasksContext = createContext<TasksContextValue | null>(null);
@@ -151,6 +153,17 @@ export function TasksProvider({ children }: PropsWithChildren) {
             }, "none"),
         });
       },
+      moveToMatrix: (id, quadrant) =>
+        mutate(() => {
+          generation.current++;
+          return change(
+            (items) =>
+              items.map((item) =>
+                item.id === id ? { ...item, matrixQuadrant: quadrant } : item,
+              ),
+            () => repository.moveToMatrix(id, quadrant),
+          );
+        }, "none"),
       reorder: (ids) => mutate(() => repository.reorder(ids)),
     }),
     [

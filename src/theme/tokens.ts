@@ -25,6 +25,10 @@ const light = {
   dangerSurface: "#FEECEB",
   difficultyMedium: "#8A6500",
   coin: "#A87716",
+  matrixDo: "#B84343",
+  matrixPlan: "#8A6500",
+  matrixDelegate: "#315EB4",
+  matrixReview: "#20745A",
 };
 
 export type ThemeColors = { [Key in keyof typeof light]: string };
@@ -46,6 +50,10 @@ const dark: ThemeColors = {
   dangerSurface: "#492B2C",
   difficultyMedium: "#F3D36C",
   coin: "#E8B84E",
+  matrixDo: "#FFACA5",
+  matrixPlan: "#F3D36C",
+  matrixDelegate: "#A8C3FF",
+  matrixReview: "#70C6AA",
 };
 
 export const palettes = { light, dark };
