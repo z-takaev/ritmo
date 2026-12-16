@@ -1,5 +1,7 @@
+import { CoinField } from "../coins/CoinField";
 import { useFormDirty } from "../components/useFormDirty";
 import { DatePicker } from "../components/DatePicker";
+import { Segments } from "../components/Segments";
 import { FormChip } from "../components/FormChip";
 import { AppIcon } from "../components/AppIcon";
 import { formatDate } from "../tasks/dates";
@@ -7,12 +9,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useRef, useState } from "react";
 import { Keyboard, Text, View } from "react-native";
 import { BottomSheet } from "../components/BottomSheet";
-import {
-  ChoiceGroup,
-  IconButton,
-  SwitchRow,
-  TextField,
-} from "../components/controls";
+import { IconButton, SwitchRow, TextField } from "../components/controls";
 import { Button, ui } from "../components/ui";
 import { useGoals } from "../goals/GoalsProvider";
 import {
@@ -92,14 +89,12 @@ export function GoalFormScreen({
     label: string,
     value: string,
     onChangeText: (value: string) => void,
-    numeric = false,
   ) => (
     <TextField
       label={label}
       value={value}
       onChangeText={onChangeText}
       editable={!disabled}
-      keyboardType={numeric ? "number-pad" : "default"}
     />
   );
   const dirty = useFormDirty({
@@ -113,17 +108,71 @@ export function GoalFormScreen({
   });
   return (
     <BottomSheet
+      icon="goals"
+      footer={
+        <View style={ui.formActions}>
+          <Button
+            label={
+              saving
+                ? "Сохраняем…"
+                : id === undefined
+                  ? "Создать цель"
+                  : "Сохранить"
+            }
+            tone="primary"
+            size="form"
+            disabled={disabled || !title.trim()}
+            onPress={save}
+          />
+          {goal && (
+            <IconButton
+              icon="trash"
+              label="Удалить цель"
+              tone="danger"
+              disabled={disabled}
+              onPress={() => void perform(() => remove(goal.id))}
+            />
+          )}
+        </View>
+      }
       dirty={dirty}
       title={id === undefined ? "Новая цель" : "Цель"}
       disabled={saving || busy}
       onClose={() => navigation.goBack()}
     >
+      <TextField
+        accessibilityLabel="Название цели"
+        placeholder={type === "wish" ? "Название награды" : "Название цели"}
+        value={title}
+        onChangeText={setTitle}
+        editable={!disabled}
+      />
       {id === undefined && (
-        <ChoiceGroup
+        <Segments<GoalType>
           label="Тип цели"
           options={creatableGoalTypes.map((value) => ({
             value,
             label: goalTypeLabels[value],
+            content: (
+              <>
+                <AppIcon
+                  name={value === "reward" ? "gift" : "coins"}
+                  size={17}
+                  color={value === type ? colors.accentText : colors.secondary}
+                />
+                <Text
+                  style={{
+                    flexShrink: 1,
+                    fontSize: 13,
+                    fontWeight: "500",
+                    color:
+                      value === type ? colors.accentText : colors.secondary,
+                  }}
+                >
+                  {value === "reward" ? "С наградой" : "За монеты"}
+                </Text>
+              </>
+            ),
           }))}
           value={type}
           onChange={setType}
@@ -135,18 +184,34 @@ export function GoalFormScreen({
           {goalTypeLabels[type]}
         </Text>
       )}
-      {field("Название", title, setTitle)}
-      {type !== "wish" && field("Условие достижения", condition, setCondition)}
-      {type === "reward" && field("Награда за достижение", reward, setReward)}
-      {type === "wish" && field("Цена в монетах", price, setPrice, true)}
-      {type === "wish" && (
-        <SwitchRow
-          label="Многоразовая награда"
-          value={repeatable}
-          disabled={disabled || !!goal?.purchasedAt}
-          onValueChange={setRepeatable}
-        />
-      )}
+
+      <View style={{ gap: 12 }}>
+        {type !== "wish" &&
+          field("Условие достижения", condition, setCondition)}
+        {type === "reward" && field("Награда за достижение", reward, setReward)}
+        {type === "wish" && (
+          <View style={[ui.row, { justifyContent: "space-between" }]}>
+            <Text style={[ui.body, { color: colors.text }]}>
+              Цена в монетах
+            </Text>
+            <CoinField
+              accessibilityLabel="Цена в монетах"
+              value={price}
+              onChangeText={setPrice}
+              editable={!disabled}
+              placeholder="0"
+            />
+          </View>
+        )}
+        {type === "wish" && (
+          <SwitchRow
+            label="Многоразовая награда"
+            value={repeatable}
+            disabled={disabled || !!goal?.purchasedAt}
+            onValueChange={setRepeatable}
+          />
+        )}
+      </View>
       <View style={{ gap: 4 }}>
         <View style={ui.row}>
           <FormChip
@@ -166,6 +231,7 @@ export function GoalFormScreen({
             <Text
               style={{
                 color: colors.text,
+                flexShrink: 1,
                 fontSize: 13,
                 lineHeight: 19,
                 fontWeight: "500",
@@ -201,24 +267,6 @@ export function GoalFormScreen({
           {error ?? loadError ?? "Цель недоступна."}
         </Text>
       )}
-      <View style={ui.row}>
-        <Button
-          label={saving ? "Сохраняем…" : "Сохранить"}
-          tone="primary"
-          size="form"
-          disabled={disabled || !title.trim()}
-          onPress={save}
-        />
-        {goal && (
-          <IconButton
-            icon="trash"
-            label="Удалить цель"
-            tone="danger"
-            disabled={disabled}
-            onPress={() => void perform(() => remove(goal.id))}
-          />
-        )}
-      </View>
     </BottomSheet>
   );
 }

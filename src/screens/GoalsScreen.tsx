@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { DisclosureRow } from "../components/controls";
-import { OrbitEmptyState } from "../components/OrbitEmptyState";
+import { ListDisclosure } from "../components/controls";
+import { EmptyList } from "../components/EmptyList";
 import { useToday } from "../tasks/useToday";
 import { ReorderableCollection } from "../components/ReorderableCollection";
 import { randomUUID } from "expo-crypto";
@@ -90,17 +90,18 @@ export function GoalsScreen() {
           "section" in item || isCompletedGoal(item) ? null : "active"
         }
         header={
-          <View style={{ gap: 16 }}>
+          loading || error ? (
             <LoadState
               loading={loading}
               error={error}
               retry={() => void reload()}
             />
-          </View>
+          ) : undefined
         }
         empty={
           !loading && !error ? (
-            <OrbitEmptyState
+            <EmptyList
+              icon="goals"
               title="Дай идее направление"
               description="Добавь цель с наградой или награду за монеты."
               label="Создать цель"
@@ -113,13 +114,11 @@ export function GoalsScreen() {
         }
         renderRow={(goal, controls) =>
           "section" in goal ? (
-            <View style={{ marginTop: active.length ? 16 : 0, gap: 8 }}>
-              <DisclosureRow
-                label={`Завершённые · ${completed.length}`}
-                expanded={showCompleted}
-                onPress={() => setShowCompleted(!showCompleted)}
-              />
-            </View>
+            <ListDisclosure
+              label={`Завершённые · ${completed.length}`}
+              expanded={showCompleted}
+              onPress={() => setShowCompleted(!showCompleted)}
+            />
           ) : (
             <GoalCard
               goal={goal}

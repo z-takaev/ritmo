@@ -32,13 +32,7 @@ export function CalendarDayNumber({
           cx={size / 2}
           cy={size / 2}
           r={size / 2}
-          fill={
-            selected
-              ? compact
-                ? colors.accentSurface
-                : colors.accent
-              : "transparent"
-          }
+          fill={selected ? colors.accentText : "transparent"}
         />
       </Svg>
       <Text
@@ -61,9 +55,7 @@ export function CalendarDayNumber({
                   : "400"
                 : "600",
             color: selected
-              ? compact
-                ? colors.accentText
-                : colors.background
+              ? colors.background
               : muted
                 ? colors.secondary
                 : colors.text,

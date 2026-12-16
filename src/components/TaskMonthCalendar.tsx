@@ -81,7 +81,11 @@ export function TaskMonthCalendar({
   return (
     <View>
       <View
-        style={[styles.toolbar, compact && styles.compactToolbar]}
+        style={[
+          styles.toolbar,
+          { backgroundColor: colors.surface },
+          compact && styles.compactToolbar,
+        ]}
         onLayout={({ nativeEvent }) =>
           setToolbarHeight(Math.ceil(nativeEvent.layout.height) + 4)
         }
@@ -116,6 +120,7 @@ export function TaskMonthCalendar({
           />
           {([-1, 1] as const).map((direction) => (
             <IconButton
+              tone="tinted"
               key={direction}
               icon={direction === -1 ? "previous" : "next"}
               label={direction === -1 ? "Предыдущий месяц" : "Следующий месяц"}
@@ -128,7 +133,6 @@ export function TaskMonthCalendar({
         ref={tourRef}
         collapsable={false}
         testID="tour-target-calendar-grid"
-        style={styles.monthGrid}
         {...swipe.panHandlers}
       >
         <View
@@ -255,7 +259,13 @@ export function TaskMonthCalendar({
 }
 
 const styles = StyleSheet.create({
-  toolbar: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
+  toolbar: {
+    borderRadius: 16,
+    paddingHorizontal: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 4,
+  },
   compactToolbar: { flexWrap: "wrap" },
   heading: {
     flex: 1,
@@ -271,13 +281,12 @@ const styles = StyleSheet.create({
   compactHeading: { flexBasis: "100%" },
   actions: { flexDirection: "row", alignItems: "center", marginLeft: "auto" },
   week: { flexDirection: "row", gap: 3 },
-  monthGrid: { marginHorizontal: -16, paddingHorizontal: 2 },
   weekday: { flex: 1, textAlign: "center", fontSize: 12, paddingVertical: 5 },
   grid: { gap: 3 },
   day: {
     flex: 1,
     minWidth: 0,
-    borderRadius: 4,
+    borderRadius: 7,
     paddingTop: 2,
     paddingBottom: 2,
     overflow: "hidden",

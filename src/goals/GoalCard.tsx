@@ -52,7 +52,15 @@ export function GoalCard({
           style={[styles.heading, { flex: 1 }]}
         >
           <View
-            style={[styles.icon, { backgroundColor: colors.accentSurface }]}
+            style={[
+              styles.icon,
+              {
+                backgroundColor:
+                  goal.type === "wish"
+                    ? colors.goalActionBackground
+                    : colors.accentSurface,
+              },
+            ]}
           >
             <AppIcon
               name={goal.type === "wish" ? "gift" : "goals"}
@@ -61,7 +69,7 @@ export function GoalCard({
             />
           </View>
           <Text
-            numberOfLines={1}
+            numberOfLines={2}
             ellipsizeMode="tail"
             style={[styles.title, { color: colors.text }]}
           >
@@ -70,6 +78,7 @@ export function GoalCard({
         </Pressable>
         <IconButton
           icon="edit"
+          tone="plain"
           compact
           label={`Редактировать: ${goal.title}`}
           disabled={disabled}
@@ -159,8 +168,7 @@ export function GoalCard({
 const styles = StyleSheet.create({
   card: {
     borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 10,
+    paddingHorizontal: 14,
     paddingVertical: 4,
     gap: 0,
     marginBottom: 8,
@@ -183,7 +191,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     fontSize: 16,
     lineHeight: 22,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   actions: {
     flexDirection: "row",

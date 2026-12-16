@@ -1,9 +1,10 @@
+import { TaskLoadState } from "../tasks/TaskLoadState";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useCallback, useMemo, useState, type ComponentRef } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { FloatingAddButton } from "../components/FloatingAddButton";
-import { LoadState, Screen } from "../components/ui";
+import { Screen } from "../components/ui";
 import { MatrixQuadrantView } from "../matrix/MatrixQuadrantView";
 import {
   groupMatrixTasks,
@@ -23,8 +24,9 @@ export function MatrixScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
-  const { tasks, busy, loading, error, reload, moveToMatrix } = useTasks();
+  const { width, height, fontScale } = useWindowDimensions();
+  const shortGrid = height < 750 || fontScale > 1.2;
+  const { tasks, busy, loading, error, moveToMatrix } = useTasks();
   const projects = useProjects();
   const today = useToday();
   const [projectFilter, setProjectFilter] = useState<ProjectFilter>("all");
@@ -82,13 +84,11 @@ export function MatrixScreen() {
             }}
           />
         </View>
-        <LoadState
-          loading={loading}
-          error={error}
-          retry={() => void reload()}
-        />
+        <View style={{ paddingHorizontal: 12 }}>
+          <TaskLoadState />
+        </View>
         {!loading && !error && (
-          <View style={styles.grid}>
+          <View style={[styles.grid, shortGrid && { marginBottom: 72 }]}>
             {[0, 1].map((row) => (
               <View key={row} style={styles.gridRow}>
                 {matrixQuadrants.slice(row * 2, row * 2 + 2).map((quadrant) => (
@@ -102,7 +102,7 @@ export function MatrixScreen() {
                     hovered={drag?.target === quadrant.value}
                     handlers={handlers}
                     today={today}
-                    reserveAddButton={quadrant.value === "review"}
+                    reserveAddButton={!shortGrid && quadrant.value === "review"}
                     cellRef={cellRefs[quadrant.value]!}
                     onLayout={onCellLayout}
                   />
@@ -153,7 +153,7 @@ export function MatrixScreen() {
 }
 const styles = StyleSheet.create({
   root: { flex: 1, minHeight: 0 },
-  filter: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 },
+  filter: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 12 },
   grid: {
     flex: 1,
     minHeight: 0,

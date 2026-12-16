@@ -134,6 +134,7 @@ export function ReorderableCollection<Item extends Identified>({
   empty,
   onRefresh,
   reorderGroup,
+
   reorderable = true,
   tourSection,
 }: {
@@ -143,7 +144,7 @@ export function ReorderableCollection<Item extends Identified>({
   busy: boolean;
   onReorder: (ids: readonly number[]) => Promise<void>;
   renderRow: RowRenderer<Item>;
-  header: ReactElement;
+  header?: ReactElement;
   empty: ReactElement;
   onRefresh?: () => Promise<void>;
   // null — неподвижный заголовок; сортировка действует только внутри группы.
@@ -226,7 +227,9 @@ export function ReorderableCollection<Item extends Identified>({
           showsVerticalScrollIndicator={false}
           refreshControl={refreshControl}
           alwaysBounceVertical
-          ListHeaderComponent={<View style={styles.header}>{header}</View>}
+          ListHeaderComponent={
+            header ? <View style={styles.header}>{header}</View> : undefined
+          }
           ListEmptyComponent={empty}
           onDragBegin={begin}
           onDragEnd={finish}
@@ -267,8 +270,8 @@ export function ReorderableCollection<Item extends Identified>({
   );
 }
 const styles = StyleSheet.create({
-  container: { flex: 1, minWidth: 0, marginHorizontal: 16 },
+  container: { flex: 1, minWidth: 0, marginHorizontal: 12 },
   list: { flex: 1 },
-  content: { flexGrow: 1, paddingTop: 16, paddingBottom: 96 },
-  header: { marginBottom: 16 },
+  content: { flexGrow: 1, paddingTop: 4, paddingBottom: 96 },
+  header: { marginBottom: 12 },
 });

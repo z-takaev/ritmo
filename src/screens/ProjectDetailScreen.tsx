@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Text, View } from "react-native";
 import { FloatingAddButton } from "../components/FloatingAddButton";
-import { OrbitEmptyState } from "../components/OrbitEmptyState";
-import { DisclosureRow, IconButton, ChoiceGroup } from "../components/controls";
+import { EmptyList } from "../components/EmptyList";
+import { IconButton, ChoiceGroup } from "../components/controls";
 import { Button, LoadState, Screen, ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
 import { ProjectBadge } from "../projects/ProjectBadge";
@@ -27,7 +27,7 @@ export function ProjectDetailScreen({
     (item) => item.id === route.params.projectId,
   );
   const [filter, setFilter] = useState<TaskFilter>("all");
-  const [showCompleted, setShowCompleted] = useState(false);
+
   const projectTasks = useMemo(
     () => tasksByProject(tasks.tasks, route.params.projectId),
     [tasks.tasks, route.params.projectId],
@@ -36,12 +36,6 @@ export function ProjectDetailScreen({
     () => filterTasks(projectTasks, filter, today),
     [projectTasks, filter, today],
   );
-  const active = filtered.filter((task) => !task.completedAt);
-  const completed = filtered.filter((task) => task.completedAt);
-  const onlyCompleted = filter === "completed";
-  const visible = onlyCompleted
-    ? completed
-    : [...active, ...(showCompleted ? completed : [])];
   const loading = projects.loading || tasks.loading;
   const error = projects.error || tasks.error;
   const disabled =
@@ -52,13 +46,12 @@ export function ProjectDetailScreen({
       startDictation: voice,
     });
   return (
-    <Screen top={false}>
+    <Screen top={false} bottom>
       <TaskList
-        tasks={loading || error || !project ? [] : visible}
+        tasks={loading || error || !project ? [] : filtered}
         today={today}
         showProject={false}
-        groupByCompletion
-        showCompletionHeading={false}
+        collapseCompleted={filter !== "completed"}
         onEdit={(id) => navigation.navigate("TaskForm", { taskId: id })}
         header={
           <View style={ui.stack}>
@@ -97,13 +90,6 @@ export function ProjectDetailScreen({
                   value={filter}
                   onChange={setFilter}
                 />
-                {!onlyCompleted && completed.length > 0 && (
-                  <DisclosureRow
-                    label={`Выполненные · ${completed.length}`}
-                    expanded={showCompleted}
-                    onPress={() => setShowCompleted(!showCompleted)}
-                  />
-                )}
               </>
             ) : (
               !loading &&
@@ -123,7 +109,8 @@ export function ProjectDetailScreen({
         }
         empty={
           !loading && !error && project ? (
-            <OrbitEmptyState
+            <EmptyList
+              icon="projects"
               title={
                 projectTasks.length
                   ? "Активных задач нет"
@@ -140,6 +127,7 @@ export function ProjectDetailScreen({
         }
       />
       <FloatingAddButton
+        aboveTabs={false}
         label="Создать задачу в проекте"
         disabled={disabled}
         onPress={() => add()}

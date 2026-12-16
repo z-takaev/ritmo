@@ -1,7 +1,7 @@
+import { CoinField } from "../coins/CoinField";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { TextField } from "../components/controls";
 import { useCoins } from "../coins/CoinsProvider";
 import type { CoinRates } from "../coins/ledger";
 import { Button, Content, LoadState, Screen, ui } from "../components/ui";
@@ -46,7 +46,7 @@ function RatesForm({ initial }: { initial: CoinRates }) {
     }
   };
   return (
-    <View style={ui.stack}>
+    <View style={[ui.panel, { backgroundColor: colors.surface }]}>
       <Text style={[ui.body, { color: colors.secondary }]}>
         Монеты за выполнение. Изменение тарифа не меняет прошлые операции.
       </Text>
@@ -56,16 +56,13 @@ function RatesForm({ initial }: { initial: CoinRates }) {
           style={[ui.row, { justifyContent: "space-between" }]}
         >
           <DifficultyBadge difficulty={difficulty} />
-          <TextField
+          <CoinField
             accessibilityLabel={`Тариф ${difficulty === "low" ? "низкой" : difficulty === "medium" ? "средней" : "высокой"} сложности`}
-            keyboardType="number-pad"
             value={values[difficulty]}
             editable={!saving}
             onChangeText={(value) =>
               setValues((previous) => ({ ...previous, [difficulty]: value }))
             }
-            containerStyle={{ width: 104 }}
-            style={{ textAlign: "right" }}
           />
         </View>
       ))}

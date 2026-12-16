@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useIsFocused } from "@react-navigation/native";
 import { useReducedNavigationMotion } from "../navigation/motion";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
+
 import { useHabits } from "../habits/HabitsProvider";
 import { isCompleted, isScheduled } from "../habits/model";
 import { useTaskDate } from "../navigation/TaskDateProvider";
@@ -11,7 +11,7 @@ import { dayProgress } from "../tasks/model";
 import { useToday } from "../tasks/useToday";
 import { useTheme } from "../theme/ThemeProvider";
 
-export function HeaderProgress({ section }: { section: string }) {
+export function HeaderProgress({ section }: { section: "Habits" | "Tasks" }) {
   const tasks = useTasks();
   const habits = useHabits();
   const { selectedDate } = useTaskDate();
@@ -31,13 +31,7 @@ export function HeaderProgress({ section }: { section: string }) {
     };
   }, [section, tasks.tasks, habits.habits, selectedDate, today]);
   const source = section === "Habits" ? habits : tasks;
-  if (
-    !["Tasks", "Habits"].includes(section) ||
-    source.loading ||
-    source.error ||
-    !progress.total
-  )
-    return null;
+  if (source.loading || source.error || !progress.total) return null;
   return (
     <View
       accessible
@@ -53,13 +47,17 @@ export function HeaderProgress({ section }: { section: string }) {
         now: progress.completed,
         text: `${progress.percent}%, ${progress.completed} из ${progress.total}`,
       }}
-      style={styles.container}
+      style={styles.day}
     >
-      <ProgressRing percent={progress.percent} />
+      <ProgressDisplay {...progress} />
     </View>
   );
 }
-function ProgressRing({ percent }: { percent: number }) {
+function ProgressDisplay({
+  percent,
+  completed,
+  total,
+}: ReturnType<typeof dayProgress>) {
   const { colors } = useTheme();
   const reducedMotion = useReducedNavigationMotion();
   const focused = useIsFocused();
@@ -89,57 +87,40 @@ function ProgressRing({ percent }: { percent: number }) {
     return () => transition.stop();
   }, [animatedPercent, percent, reducedMotion, focused]);
 
-  const circumference = 2 * Math.PI * 19;
   return (
     <>
-      <Svg width={44} height={44} viewBox="0 0 44 44" accessible={false}>
-        <Circle
-          cx={22}
-          cy={22}
-          r={19}
-          fill="none"
-          stroke={colors.border}
-          strokeWidth={2.5}
+      <Text style={[styles.summary, { color: colors.secondary }]}>
+        Выполнено {completed} из {total}
+      </Text>
+      <View style={[styles.track, { backgroundColor: colors.border }]}>
+        <View
+          style={{
+            width: `${displayedPercent}%`,
+            height: 5,
+            borderRadius: 3,
+            backgroundColor: colors.accentText,
+          }}
         />
-        <Circle
-          cx={22}
-          cy={22}
-          r={19}
-          fill="none"
-          stroke={colors.accentText}
-          strokeOpacity={0.75}
-          strokeWidth={2.5}
-          strokeLinecap="round"
-          strokeDasharray={`${circumference} ${circumference}`}
-          strokeDashoffset={circumference * (1 - displayedPercent / 100)}
-          rotation={-90}
-          origin="22, 22"
-        />
-      </Svg>
-      <Text
-        accessible={false}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        style={[styles.percent, { color: colors.secondary }]}
-      >
+      </View>
+      <Text style={[styles.summary, { color: colors.secondary }]}>
         {Math.round(displayedPercent)}%
       </Text>
     </>
   );
 }
-
 const styles = StyleSheet.create({
-  container: {
-    width: 44,
-    height: 44,
+  day: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 12,
+    paddingHorizontal: 4,
+    minHeight: 20,
   },
-  percent: {
-    position: "absolute",
-    maxWidth: 34,
-    fontSize: 10,
-    fontWeight: "600",
+  summary: {
+    fontSize: 13,
+    lineHeight: 19,
     fontVariant: ["tabular-nums"],
+    flexShrink: 1,
   },
+  track: { flex: 1, minWidth: 32, height: 5, borderRadius: 3 },
 });

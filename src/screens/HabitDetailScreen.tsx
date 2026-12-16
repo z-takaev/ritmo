@@ -1,9 +1,10 @@
+import { EmptyList } from "../components/EmptyList";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useMemo, useState } from "react";
 import { Alert, Text, View } from "react-native";
 
 import { IconButton, Section } from "../components/controls";
-import { Content, EmptyState, Screen, ui } from "../components/ui";
+import { Content, Screen, ui } from "../components/ui";
 import { WeekCalendar } from "../components/WeekCalendar";
 import { ActivityGrid } from "../habits/ActivityGrid";
 import { HabitCompletionControl } from "../habits/HabitRow";
@@ -31,7 +32,8 @@ export function HabitDetailScreen({
     return (
       <Screen bottom>
         <Content>
-          <EmptyState
+          <EmptyList
+            icon="habits"
             title="Привычка не найдена"
             description="Вернитесь к списку привычек."
           />

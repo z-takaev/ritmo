@@ -27,6 +27,8 @@ export type AppIconName =
   | "expand"
   | "collapse"
   | "close"
+  | "clock"
+  | "checklist"
   | "coins"
   | "gift"
   | "settings"
@@ -50,7 +52,7 @@ export function AppIcon({
       viewBox="0 0 24 24"
       fill="none"
       stroke={color}
-      strokeWidth={1.7}
+      strokeWidth={1.8}
       strokeLinecap="round"
       strokeLinejoin="round"
       accessible={false}
@@ -68,10 +70,10 @@ export function AppIcon({
       {name === "trash" && (
         <Path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
       )}
-      {name === "previous" && <Path d="m14 6-6 6 6 6" />}
-      {name === "next" && <Path d="m10 6 6 6-6 6" />}
+      {name === "previous" && <Path d="M15 6l-6 6 6 6" />}
+      {name === "next" && <Path d="M9 6l6 6-6 6" />}
       {name === "projects" && (
-        <Path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+        <Path d="M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2z" />
       )}
       {name === "text" && (
         <>
@@ -86,35 +88,24 @@ export function AppIcon({
         </>
       )}
       {name === "today" && (
-        <>
-          <Rect x={3.5} y={5} width={17} height={16} rx={4} />
-          <Path d="M7.5 3v4M16.5 3v4M4 10h16" />
-          <Path d="m8 15 2.5 2.5 5-5" />
-        </>
+        <Path d="M6 4h12q3 0 3 3v11q0 3-3 3H6q-3 0-3-3V7q0-3 3-3M7 2v4M17 2v4M3 9h18M8 15l3 3 5-6" />
       )}
       {name === "calendar" && (
-        <>
-          <Rect x={3.5} y={5} width={17} height={16} rx={4} />
-          <Path d="M7.5 3v4M16.5 3v4M4 10h16M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01M16 17.5h.01" />
-        </>
+        <Path d="M6 4h12q3 0 3 3v11q0 3-3 3H6q-3 0-3-3V7q0-3 3-3M7 2v4M17 2v4M3 9h18M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01" />
       )}
       {name === "habits" && (
         <>
-          <Path d="M19.5 9A8 8 0 0 0 5 6.5L3 9m0 0V4m0 5h5M4.5 15A8 8 0 0 0 19 17.5l2-2.5m0 0v5m0-5h-5" />
+          <Path d="M3 11a9 9 0 0 1 16-5l2 3m0-5v5h-5M21 13a9 9 0 0 1-16 5l-2-3m0 5v-5h5" />
           <Circle cx={12} cy={12} r={2} fill={color} stroke="none" />
         </>
       )}
       {name === "goals" && (
-        <>
-          <Path d="M20.5 11A8.5 8.5 0 1 1 13 3.5M16.5 11.5a4.5 4.5 0 1 1-4-4" />
-          <Path d="m12 12 8-8m-4 0h4v4" />
-          <Circle cx={12} cy={12} r={1} fill={color} stroke="none" />
-        </>
+        <Path d="M21 11a9 9 0 1 1-8-8M17 12a5 5 0 1 1-5-5M12 12l9-10M17 3v4h5" />
       )}
       {name === "profile" && (
         <>
-          <Circle cx={12} cy={8} r={4} />
-          <Path d="M4 21v-2a8 8 0 0 1 16 0v2" />
+          <Circle cx={12} cy={7} r={4} />
+          <Path d="M4 21q0-7 8-7t8 7" />
         </>
       )}
       {name === "tasks" && (
@@ -140,7 +131,7 @@ export function AppIcon({
           )}
         </>
       )}
-      {name === "menu" && <Path d="M4 6h16M4 12h16M4 18h16" />}
+      {name === "menu" && <Path d="M3 6h18M3 12h18M3 18h18" />}
       {name === "microphone" && (
         <>
           <Rect x={9} y={2} width={6} height={13} rx={3} />
@@ -177,9 +168,18 @@ export function AppIcon({
       )}
       {name === "coins" && (
         <>
-          <Circle cx={10} cy={10} r={7} />
-          <Path d="M16 7a7 7 0 1 1-9 9M10 7v6m-2-5h3a1 1 0 0 1 0 2H9a1 1 0 0 0 0 2h3" />
+          <Circle cx={12} cy={12} r={10} />
+          <Path d="M12 6l4 6-4 6-4-6z" />
         </>
+      )}
+      {name === "clock" && (
+        <>
+          <Circle cx={12} cy={12} r={10} />
+          <Path d="M12 6v6l4 2" />
+        </>
+      )}
+      {name === "checklist" && (
+        <Path d="M9 6h12M9 12h12M9 18h12M2 5l2 2 2-3M2 11l2 2 2-3M2 17l2 2 2-3" />
       )}
       {name === "bell" && (
         <>

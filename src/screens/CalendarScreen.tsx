@@ -1,3 +1,4 @@
+import { EmptyList } from "../components/EmptyList";
 import { useSectionTour } from "../onboarding/TourTarget";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -5,7 +6,7 @@ import { useMemo, useRef, useState } from "react";
 import { useTourScroll } from "../onboarding/TourTarget";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useCoins } from "../coins/CoinsProvider";
-import { DisclosureRow } from "../components/controls";
+import { ListDisclosure } from "../components/controls";
 import { FloatingAddButton } from "../components/FloatingAddButton";
 import { TaskMonthCalendar } from "../components/TaskMonthCalendar";
 import { LoadState, Screen, ui } from "../components/ui";
@@ -32,6 +33,7 @@ export function CalendarScreen() {
   const today = useToday();
   const [selectedDate, setSelectedDate] = useState(localDate);
   const [availableHeight, setAvailableHeight] = useState(0);
+  const compact = availableHeight > 0 && availableHeight < 650;
   const [expandedDate, setExpandedDate] = useState<string | null>(null);
   const showCompleted = expandedDate === selectedDate;
   const tasks = useTasks();
@@ -60,7 +62,7 @@ export function CalendarScreen() {
     });
   const disclosure =
     completed.length > 0 && !loading && !error ? (
-      <DisclosureRow
+      <ListDisclosure
         label={`Выполненные · ${completed.length}`}
         expanded={showCompleted}
         onPress={() => setExpandedDate(showCompleted ? null : selectedDate)}
@@ -75,90 +77,93 @@ export function CalendarScreen() {
           setAvailableHeight(Math.floor(nativeEvent.layout.height))
         }
       >
-        <FlatList
-          ref={listRef}
-          data={visible}
-          keyExtractor={(task) => String(task.id)}
-          initialNumToRender={12}
-          maxToRenderPerBatch={8}
-          windowSize={7}
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-          refreshControl={refreshControl}
-          ListHeaderComponent={
-            <View style={styles.header}>
-              <TaskMonthCalendar
-                availableHeight={availableHeight}
-                selected={selectedDate}
-                today={today}
-                tasksByDate={loading || error ? new Map() : tasksByDate}
-                projects={projects.projects}
-                onSelect={setSelectedDate}
-              />
-              <LoadState
-                loading={loading}
-                error={error}
-                retry={() => void reload()}
-              />
-              <View style={styles.dateHeading}>
-                <Text
-                  accessibilityRole="header"
+        <View style={[styles.viewport, compact && { marginBottom: 72 }]}>
+          <FlatList
+            ref={listRef}
+            data={visible}
+            keyExtractor={(task) => String(task.id)}
+            initialNumToRender={12}
+            maxToRenderPerBatch={8}
+            windowSize={7}
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+            refreshControl={refreshControl}
+            ListHeaderComponent={
+              <View style={styles.header}>
+                <TaskMonthCalendar
+                  availableHeight={Math.max(1, availableHeight - 76)}
+                  selected={selectedDate}
+                  today={today}
+                  tasksByDate={loading || error ? new Map() : tasksByDate}
+                  projects={projects.projects}
+                  onSelect={setSelectedDate}
+                />
+                <LoadState
+                  loading={loading}
+                  error={error}
+                  retry={() => void reload()}
+                />
+                <View
                   style={[
-                    ui.sectionTitle,
-                    styles.dateTitle,
-                    { color: colors.text },
+                    styles.dateHeading,
+                    !compact && { paddingRight: 64, minHeight: 64 },
                   ]}
                 >
-                  {formatDate(selectedDate, {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                    ...(selectedDate.slice(0, 4) !== today.slice(0, 4)
-                      ? { year: "numeric" }
-                      : {}),
-                  }).replace(/^./, (letter) =>
-                    letter.toLocaleUpperCase("ru-RU"),
-                  )}
-                </Text>
-                {!loading && !error && planned.length > 0 && (
-                  <Text style={[ui.caption, { color: colors.secondary }]}>
-                    {calendarTaskCount(planned.length)}
+                  <Text
+                    accessibilityRole="header"
+                    style={[
+                      ui.sectionTitle,
+                      styles.dateTitle,
+                      { color: colors.text },
+                    ]}
+                  >
+                    {formatDate(selectedDate, {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                      ...(selectedDate.slice(0, 4) !== today.slice(0, 4)
+                        ? { year: "numeric" }
+                        : {}),
+                    }).replace(/^./, (letter) =>
+                      letter.toLocaleUpperCase("ru-RU"),
+                    )}
                   </Text>
-                )}
+                  {!loading && !error && planned.length > 0 && (
+                    <Text style={[ui.caption, { color: colors.secondary }]}>
+                      {calendarTaskCount(planned.length)}
+                    </Text>
+                  )}
+                </View>
               </View>
-            </View>
-          }
-          renderItem={({ item, index }) => (
-            <View>
-              {showCompleted && index === active.length && disclosure}
-              <TaskRow
-                task={item}
-                today={today}
-                showDate={false}
-                interactionDisabled={disabled}
-                isFirst={index === 0 || index === active.length}
-                isLast={
-                  index === visible.length - 1 || index === active.length - 1
-                }
-                onEdit={() =>
-                  navigation.navigate("TaskForm", { taskId: item.id })
-                }
-              />
-            </View>
-          )}
-          ListEmptyComponent={
-            !loading && !error && !planned.length ? (
-              <Text
-                style={[ui.body, styles.empty, { color: colors.secondary }]}
-              >
-                На этот день задач нет.
-              </Text>
-            ) : undefined
-          }
-          ListFooterComponent={
-            !showCompleted ? (disclosure ?? undefined) : undefined
-          }
-        />
+            }
+            renderItem={({ item, index }) => (
+              <View>
+                {showCompleted && index === active.length && disclosure}
+                <TaskRow
+                  task={item}
+                  today={today}
+                  showDate={false}
+                  interactionDisabled={disabled}
+                  isFirst={index === 0 || index === active.length}
+                  isLast={
+                    index === visible.length - 1 || index === active.length - 1
+                  }
+                  onEdit={() =>
+                    navigation.navigate("TaskForm", { taskId: item.id })
+                  }
+                />
+              </View>
+            )}
+            ListEmptyComponent={
+              !loading && !error && !planned.length ? (
+                <EmptyList icon="calendar" title="На этот день задач нет." />
+              ) : undefined
+            }
+            ListFooterComponent={
+              !showCompleted ? (disclosure ?? undefined) : undefined
+            }
+          />
+        </View>
         <FloatingAddButton
           label="Создать задачу на выбранную дату"
           disabled={disabled}
@@ -174,7 +179,7 @@ const styles = StyleSheet.create({
   viewport: { flex: 1, minHeight: 0 },
   content: {
     flexGrow: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     paddingTop: 8,
     paddingBottom: 96,
   },
@@ -187,5 +192,4 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dateTitle: { fontSize: 16, flexShrink: 1 },
-  empty: { paddingVertical: 8 },
 });

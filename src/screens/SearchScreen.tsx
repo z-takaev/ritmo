@@ -1,5 +1,6 @@
+import { EmptyList } from "../components/EmptyList";
 import { useDeferredValue, useMemo, useState } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParams } from "../navigation/types";
 import { useTasks } from "../tasks/TasksProvider";
@@ -8,7 +9,7 @@ import { useGoals } from "../goals/GoalsProvider";
 import { useProjects } from "../projects/ProjectsProvider";
 import { useTheme } from "../theme/ThemeProvider";
 import { TextField } from "../components/controls";
-import { Screen, ui } from "../components/ui";
+import { Screen, ui, groupCorners } from "../components/ui";
 import { AppIcon, type AppIconName } from "../components/AppIcon";
 import {
   createSearchIndex,
@@ -63,15 +64,19 @@ export function SearchScreen({
           keyboardShouldPersistTaps="handled"
           initialNumToRender={12}
           ListEmptyComponent={
-            <Text
-              style={[ui.caption, { color: colors.secondary, paddingTop: 16 }]}
-            >
-              {query.trim()
-                ? "Ничего не найдено"
-                : "Поиск по задачам, привычкам, целям и проектам"}
-            </Text>
+            !(taskError || habitError || goalError || projectError) ? (
+              <EmptyList
+                icon="search"
+                title={query.trim() ? "Ничего не найдено" : "Поиск в Ritmo"}
+                description={
+                  query.trim()
+                    ? "Попробуйте другое название"
+                    : "Ищите задачи, привычки, цели и проекты по названию"
+                }
+              />
+            ) : undefined
           }
-          renderItem={({ item }) => (
+          renderItem={({ item, index }) => (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${item.title}. ${item.detail}`}
@@ -99,8 +104,10 @@ export function SearchScreen({
                 gap: 12,
                 padding: 12,
                 minHeight: 64,
-                borderRadius: 12,
-                marginBottom: 4,
+                ...groupCorners(index === 0, index === results.length - 1),
+                borderBottomWidth:
+                  index === results.length - 1 ? 0 : StyleSheet.hairlineWidth,
+                borderColor: colors.border,
                 backgroundColor: pressed
                   ? colors.accentSurface
                   : colors.surface,
@@ -113,7 +120,7 @@ export function SearchScreen({
               />
               <View style={{ flex: 1, gap: 4 }}>
                 <Text
-                  numberOfLines={1}
+                  numberOfLines={2}
                   style={[ui.body, { color: colors.text }]}
                 >
                   {item.title}

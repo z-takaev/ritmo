@@ -20,12 +20,7 @@ export function BalancePanel({ onHistory }: { onHistory: () => void }) {
         onPress={onHistory}
         style={styles.balance}
       >
-        <View
-          style={[
-            styles.surface,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
+        <View style={[styles.surface, { backgroundColor: colors.surface }]}>
           <View style={styles.coinIcon}>
             <AppIcon name="coins" color={colors.coin} size={18} />
           </View>
@@ -59,18 +54,17 @@ const styles = StyleSheet.create({
     minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 5,
   },
   surface: {
-    minHeight: 38,
+    minHeight: 35,
     flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 16,
   },
   coinIcon: {
     flexShrink: 0,
@@ -84,12 +78,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexShrink: 1,
     alignItems: "center",
-    gap: 8,
+    gap: 5,
   },
   value: {
     flexShrink: 1,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 14,
+    lineHeight: 20,
     includeFontPadding: false,
     fontWeight: "600",
     fontVariant: ["tabular-nums"],

@@ -52,10 +52,18 @@ export function MainTabBar({
         reducedMotion || !indicatorReady.current ? 0 : tabIndicatorDuration,
       easing: Easing.out(Easing.cubic),
     };
-    indicatorX.set(withTiming(selectedLayout.x, config));
-    indicatorWidth.set(withTiming(selectedLayout.width, config));
+    // Используем часть внутреннего поля панели, не меняя зоны нажатия вкладок.
+    const extra = bottomTabs.length > 1 ? 3 : 0;
+    indicatorX.set(withTiming(selectedLayout.x - extra, config));
+    indicatorWidth.set(withTiming(selectedLayout.width + 2 * extra, config));
     indicatorReady.current = true;
-  }, [selectedLayout, reducedMotion, indicatorX, indicatorWidth]);
+  }, [
+    selectedLayout,
+    bottomTabs.length,
+    reducedMotion,
+    indicatorX,
+    indicatorWidth,
+  ]);
 
   const indicatorStyle = useAnimatedStyle(() => ({
     width: indicatorWidth.get(),
@@ -74,12 +82,7 @@ export function MainTabBar({
         },
       ]}
     >
-      <View
-        style={[
-          styles.panel,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
+      <View style={[styles.panel, { backgroundColor: colors.surface }]}>
         <View style={styles.items}>
           {selectedLayout && (
             <Animated.View
@@ -108,7 +111,7 @@ export function MainTabBar({
                 "tabTitle" in item
                   ? item.tabTitle
                   : (options.title ?? route.name);
-              const color = selected ? colors.accentText : colors.text;
+              const color = selected ? colors.accentText : colors.secondary;
               return (
                 <TourTarget
                   key={route.key}
@@ -159,18 +162,13 @@ export function MainTabBar({
                     }
                   >
                     <View style={styles.icon}>
-                      <AppIcon
-                        name={
-                          navigationItems.find(
-                            (item) => item.name === route.name,
-                          )!.icon
-                        }
-                        color={color}
-                        size={23}
-                      />
+                      <AppIcon name={item.icon} size={21} color={color} />
                     </View>
                     <Text
-                      numberOfLines={route.name === "Matrix" ? 1 : undefined}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.85}
+                      maxFontSizeMultiplier={1.2}
                       style={[
                         styles.label,
                         { color, fontWeight: selected ? "600" : "400" },
@@ -188,12 +186,13 @@ export function MainTabBar({
   );
 }
 const styles = StyleSheet.create({
-  outer: { paddingHorizontal: 16, paddingTop: 8 },
+  outer: { paddingHorizontal: 12, paddingTop: 8 },
   panel: {
     flexDirection: "row",
-    borderWidth: 1,
+    boxShadow: "0px 2px 10px #0f274309",
     borderRadius: 999,
-    padding: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
     maxWidth: 680,
     width: "100%",
     alignSelf: "center",
@@ -204,22 +203,23 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   items: { flex: 1, flexDirection: "row" },
-  anchor: { flexGrow: 1, flexShrink: 1, minWidth: 48 },
+  anchor: { flexBasis: 0, flexGrow: 1, flexShrink: 1, minWidth: 48 },
   item: {
     flexGrow: 1,
     flexShrink: 1,
     minWidth: 48,
-    minHeight: 56,
+    minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+    gap: 3,
+    paddingTop: 4,
+    paddingBottom: 6,
+    paddingHorizontal: 2,
     borderRadius: 999,
   },
   icon: {
-    width: 28,
-    height: 28,
+    width: 21,
+    height: 21,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",

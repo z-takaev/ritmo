@@ -29,7 +29,7 @@ export function IconButton({
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  tone?: "secondary" | "danger" | "plain";
+  tone?: "secondary" | "danger" | "plain" | "tinted";
 }) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
@@ -50,12 +50,15 @@ export function IconButton({
       <View
         style={[
           styles.iconSurface,
+          tone === "tinted" && { width: 32, height: 32, borderRadius: 11 },
           compact && { width: 30, height: 30, borderRadius: 8 },
           {
             backgroundColor:
               tone === "danger"
                 ? colors.dangerSurface
-                : focused || icon === "edit"
+                : focused ||
+                    tone === "tinted" ||
+                    (icon === "edit" && tone !== "plain")
                   ? colors.accentSurface
                   : "transparent",
             borderColor: focused
@@ -195,12 +198,7 @@ export function Section({
 }: PropsWithChildren<{ title: string; subtitle?: string }>) {
   const { colors } = useTheme();
   return (
-    <View
-      style={[
-        ui.panel,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-      ]}
-    >
+    <View style={[ui.panel, { backgroundColor: colors.surface }]}>
       <View style={{ gap: spacing.xs }}>
         <Text
           accessibilityRole="header"
@@ -225,31 +223,96 @@ export function SwitchRow({
   onValueChange,
   disabled,
   icon,
+  accessibilityLabel = label,
 }: {
   label: string;
   value: boolean;
   onValueChange: (value: boolean) => void;
+  accessibilityLabel?: string;
   disabled?: boolean;
   icon?: AppIconName;
 }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.switchRow}>
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ checked: value, disabled }}
+      aria-checked={value}
+      onPress={() => onValueChange(!value)}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.switchRow,
+        { opacity: pressed ? 0.7 : 1 },
+      ]}
+    >
       {icon && (
         <AppIcon name={icon} size={control.icon} color={colors.accentText} />
       )}
       <Text style={[ui.body, { color: colors.text, flex: 1 }]}>{label}</Text>
-      <Switch
-        accessibilityLabel={label}
-        value={value}
-        onValueChange={onValueChange}
-        disabled={disabled}
-        trackColor={{ false: colors.border, true: colors.accent }}
-      />
-    </View>
+      <View
+        pointerEvents="none"
+        importantForAccessibility="no-hide-descendants"
+        aria-hidden
+        accessibilityElementsHidden
+      >
+        <Switch
+          accessible={false}
+          focusable={false}
+          value={value}
+          onValueChange={onValueChange}
+          disabled={disabled}
+          thumbColor={value ? colors.accentText : colors.secondary}
+          trackColor={{ false: colors.border, true: colors.accentSurface }}
+        />
+      </View>
+    </Pressable>
   );
 }
 
+export function ListDisclosure({
+  inForm = false,
+  label,
+  expanded,
+  disabled,
+  onPress,
+}: {
+  inForm?: boolean;
+  label: string;
+  expanded: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ expanded, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.listDisclosure,
+        inForm && { marginVertical: 0, marginHorizontal: 0 },
+        { backgroundColor: pressed ? colors.accentSurface : "transparent" },
+      ]}
+    >
+      <AppIcon
+        name={expanded ? "expand" : "next"}
+        size={18}
+        color={colors.secondary}
+      />
+      <Text
+        style={[
+          ui.caption,
+          { color: colors.secondary, fontWeight: "500", flexShrink: 1 },
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
 export function DisclosureRow({
   label,
   value,
@@ -284,6 +347,7 @@ export function DisclosureRow({
       >
         {label}
       </Text>
+      {!value && <View style={{ flex: 1 }} />}
       {value && (
         <Text
           style={[
@@ -328,6 +392,7 @@ export function ChoiceGroup<T extends string>({
         <Button
           key={option.value}
           label={option.label}
+          style={{ borderRadius: 18, paddingHorizontal: scrollable ? 12 : 8 }}
           accessibilityRole="radio"
           selected={value === option.value}
           disabled={disabled}
@@ -400,6 +465,17 @@ const styles = StyleSheet.create({
     minHeight: control.touch,
     gap: spacing.sm,
   },
+  listDisclosure: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: control.touch,
+    paddingHorizontal: 10,
+    marginHorizontal: spacing.xs,
+    marginVertical: spacing.md,
+    borderRadius: radius.sm,
+  },
   disclosure: {
     flexDirection: "row",
     alignItems: "center",
@@ -409,7 +485,7 @@ const styles = StyleSheet.create({
   choices: {
     flexDirection: "row",
     flexWrap: "wrap",
-    columnGap: spacing.sm,
+    columnGap: 6,
     rowGap: 0,
   },
   listRow: {

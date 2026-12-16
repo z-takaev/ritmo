@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { AppIcon } from "../components/AppIcon";
 import { FormChip } from "../components/FormChip";
-import { LoadState, ui } from "../components/ui";
+import { ui } from "../components/ui";
 import { useTheme } from "../theme/ThemeProvider";
 import { useProjects } from "./ProjectsProvider";
 import type { ProjectFilter } from "./model";
@@ -29,7 +29,7 @@ export function ProjectOptions({
 }: ProjectOptionsProps) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const { projects, loading, error, reload } = useProjects();
+  const { projects, loading, error } = useProjects();
   const options = [
     ...(allowAll
       ? [
@@ -49,7 +49,6 @@ export function ProjectOptions({
   ];
   return (
     <View style={styles.options}>
-      <LoadState loading={loading} error={error} retry={() => void reload()} />
       {!loading && !error && (
         <>
           <ScrollView
@@ -115,7 +114,7 @@ export function ProjectPicker({
   disabled = false,
 }: ProjectOptionsProps) {
   const { colors } = useTheme();
-  const { projects, loading, error, reload } = useProjects();
+  const { projects, loading, error } = useProjects();
   const [expanded, setExpanded] = useState(false);
   const project = projects.find((item) => item.id === value);
   const title =
@@ -135,7 +134,7 @@ export function ProjectPicker({
           styles.filter,
           {
             backgroundColor: colors.surface,
-            borderColor: expanded ? colors.accentText : colors.border,
+            borderColor: expanded ? colors.accentText : "transparent",
             opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
           },
         ]}
@@ -162,7 +161,7 @@ export function ProjectPicker({
           color={colors.secondary}
         />
       </Pressable>
-      <LoadState loading={loading} error={error} retry={() => void reload()} />
+
       {expanded && (
         <ProjectOptions
           value={value}
@@ -183,16 +182,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 10,
+    paddingVertical: 8,
     paddingHorizontal: 12,
     minHeight: 56,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
   },
   filterText: { flex: 1, minWidth: 0, gap: 2 },
   label: { fontSize: 12, lineHeight: 16, includeFontPadding: false },
   filterTitle: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 20,
     fontWeight: "500",
     includeFontPadding: false,

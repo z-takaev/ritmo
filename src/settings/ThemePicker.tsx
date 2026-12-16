@@ -1,4 +1,6 @@
-import { ChoiceGroup } from "../components/controls";
+import { Segments } from "../components/Segments";
+import { useTheme } from "../theme/ThemeProvider";
+import { Text } from "react-native";
 import type { ThemePreference } from "./repository";
 const themes = [
   { value: "system", label: "Системная" },
@@ -14,10 +16,27 @@ export function ThemePicker({
   disabled: boolean;
   onChange: (theme: ThemePreference) => void;
 }) {
+  const { colors } = useTheme();
   return (
-    <ChoiceGroup
+    <Segments
       label="Тема приложения"
-      options={themes}
+      options={themes.map((item) => ({
+        ...item,
+        content: (
+          <Text
+            style={{
+              flexShrink: 1,
+              textAlign: "center",
+              fontSize: 13,
+              fontWeight: "500",
+              color:
+                item.value === value ? colors.accentText : colors.secondary,
+            }}
+          >
+            {item.label}
+          </Text>
+        ),
+      }))}
       value={value}
       onChange={onChange}
       disabled={disabled}

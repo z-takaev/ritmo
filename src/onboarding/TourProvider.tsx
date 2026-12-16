@@ -9,7 +9,7 @@ import {
 } from "react";
 import { AppState, Keyboard, View } from "react-native";
 import { BlurTargetView } from "expo-blur";
-import { useOnboarding } from "./OnboardingProvider";
+import { onboardingEnabled, useOnboarding } from "./OnboardingProvider";
 import {
   sectionTours,
   tourSteps,
@@ -22,18 +22,27 @@ import { TourOverlay } from "./TourOverlay";
 import { TourContext, type TourAnchor } from "./TourContext";
 export { useTour, useOptionalTour } from "./TourContext";
 
-export function TourProvider({
+type TourProviderProps = PropsWithChildren<{
+  begin: () => void;
+  navigateTo: (section: TourSection) => void;
+  restore: () => void;
+  ready?: boolean;
+}>;
+
+export function TourProvider(props: TourProviderProps) {
+  return onboardingEnabled ? (
+    <ActiveTourProvider {...props} />
+  ) : (
+    <>{props.children}</>
+  );
+}
+function ActiveTourProvider({
   children,
   begin,
   navigateTo,
   restore,
   ready = false,
-}: PropsWithChildren<{
-  begin: () => void;
-  navigateTo: (section: TourSection) => void;
-  restore: () => void;
-  ready?: boolean;
-}>) {
+}: TourProviderProps) {
   const { finish, state, seenSections, finishSection } = useOnboarding();
   const [step, setStep] = useState<number | null>(null);
   const [sectionTour, setSectionTour] = useState<EntrySection | null>(null);

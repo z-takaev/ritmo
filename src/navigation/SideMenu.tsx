@@ -25,6 +25,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
 import { AppIcon } from "../components/AppIcon";
 import { PanelBackdrop } from "../components/PanelBackdrop";
 import { useTheme } from "../theme/ThemeProvider";
@@ -52,7 +53,7 @@ export function SideMenuProvider({
   const { sideMenu } = useSettings();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const panelWidth = Math.min(320, width - 48);
+  const panelWidth = Math.min(328, width - 40);
   const reducedMotion = useReducedNavigationMotion();
   const target = useRef<ComponentRef<typeof View>>(null);
   const [visible, setVisible] = useState(false);
@@ -182,14 +183,13 @@ export function SideMenuProvider({
                     closeMenu();
                     onNotifications();
                   }}
-                  style={styles.iconButton}
+                  style={({ pressed }) => [
+                    styles.iconButton,
+                    { opacity: pressed ? 0.6 : 1 },
+                  ]}
                 >
-                  <View style={{ width: 22, height: 22 }}>
-                    <AppIcon
-                      name="bell"
-                      size={22}
-                      color={unread ? colors.accentText : colors.secondary}
-                    />
+                  <View style={{ width: 21, height: 21 }}>
+                    <AppIcon name="bell" size={21} color={colors.secondary} />
                     {unread > 0 && (
                       <View
                         style={{
@@ -214,17 +214,23 @@ export function SideMenuProvider({
                     closeMenu();
                     onSearch();
                   }}
-                  style={styles.iconButton}
+                  style={({ pressed }) => [
+                    styles.iconButton,
+                    { opacity: pressed ? 0.6 : 1 },
+                  ]}
                 >
-                  <AppIcon name="search" size={22} color={colors.secondary} />
+                  <AppIcon name="search" size={21} color={colors.secondary} />
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Закрыть боковую панель"
                   onPress={closeMenu}
-                  style={styles.iconButton}
+                  style={({ pressed }) => [
+                    styles.iconButton,
+                    { opacity: pressed ? 0.6 : 1 },
+                  ]}
                 >
-                  <AppIcon name="close" size={22} color={colors.text} />
+                  <AppIcon name="close" size={21} color={colors.secondary} />
                 </Pressable>
               </View>
               <ScrollView
@@ -258,10 +264,21 @@ export function SideMenuProvider({
                     >
                       <AppIcon
                         name={item.icon}
-                        size={23}
-                        color={colors.accentText}
+                        size={21}
+                        color={
+                          activeSection === item.name
+                            ? colors.accentText
+                            : colors.secondary
+                        }
                       />
-                      <Text style={[styles.itemText, { color: colors.text }]}>
+                      <Text
+                        style={[
+                          styles.itemText,
+                          activeSection === item.name
+                            ? { color: colors.accentText, fontWeight: "600" }
+                            : { color: colors.text },
+                        ]}
+                      >
                         {item.title}
                       </Text>
                     </Pressable>
@@ -297,7 +314,7 @@ export function SideMenuProvider({
                 >
                   <AppIcon
                     name="settings"
-                    size={23}
+                    size={21}
                     color={colors.accentText}
                   />
                   <Text style={[styles.itemText, { color: colors.text }]}>
@@ -312,7 +329,7 @@ export function SideMenuProvider({
                   }}
                   style={styles.item}
                 >
-                  <AppIcon name="info" size={23} color={colors.accentText} />
+                  <AppIcon name="info" size={21} color={colors.accentText} />
                   <Text style={[styles.itemText, { color: colors.text }]}>
                     О приложении
                   </Text>
@@ -342,18 +359,18 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  title: { flex: 1, fontSize: 20, fontWeight: "700" },
+  title: { flex: 1, fontSize: 21, letterSpacing: -0.6, fontWeight: "600" },
   iconButton: {
     width: 48,
     minHeight: 48,
     justifyContent: "center",
     alignItems: "center",
   },
-  items: { padding: 12 },
+  items: { padding: 12, gap: 3 },
   item: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 52,
+    minHeight: 48,
     gap: 12,
     padding: 12,
     borderRadius: 12,

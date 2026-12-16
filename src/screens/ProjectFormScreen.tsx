@@ -61,44 +61,10 @@ export function ProjectFormScreen({
   const dirty = useFormDirty({ title, color });
   return (
     <BottomSheet
-      dirty={dirty}
-      title={id === undefined ? "Новый проект" : "Изменить проект"}
-      disabled={busy || saving}
-      onClose={() => navigation.goBack()}
-    >
-      <LoadState
-        loading={loading}
-        error={loadError}
-        retry={() => void reload()}
-      />
-      {missing ? (
-        <Text style={[ui.body, { color: colors.danger }]}>
-          Проект не найден.
-        </Text>
-      ) : (
-        <>
-          <TextField
-            autoFocus={id === undefined}
-            accessibilityLabel="Название проекта, обязательное поле"
-            value={title}
-            onChangeText={setTitle}
-            editable={!disabled}
-            placeholder="Название проекта"
-            onSubmitEditing={() => {
-              if (title.trim()) void save();
-            }}
-          />
-          <ProjectBadge title={title.trim() || "Новый проект"} color={color} />
-          <ColorPicker value={color} onChange={setColor} disabled={disabled} />
-          {error && (
-            <Text
-              accessibilityRole="alert"
-              style={[ui.caption, { color: colors.danger }]}
-            >
-              {error}
-            </Text>
-          )}
-          <View style={ui.row}>
+      icon="projects"
+      footer={
+        !missing && (
+          <View style={ui.formActions}>
             <Button
               size="form"
               label={
@@ -139,6 +105,45 @@ export function ProjectFormScreen({
               />
             )}
           </View>
+        )
+      }
+      dirty={dirty}
+      title={id === undefined ? "Новый проект" : "Изменить проект"}
+      disabled={busy || saving}
+      onClose={() => navigation.goBack()}
+    >
+      <LoadState
+        loading={loading}
+        error={loadError}
+        retry={() => void reload()}
+      />
+      {missing ? (
+        <Text style={[ui.body, { color: colors.danger }]}>
+          Проект не найден.
+        </Text>
+      ) : (
+        <>
+          <TextField
+            autoFocus={id === undefined}
+            accessibilityLabel="Название проекта, обязательное поле"
+            value={title}
+            onChangeText={setTitle}
+            editable={!disabled}
+            placeholder="Название проекта"
+            onSubmitEditing={() => {
+              if (title.trim()) void save();
+            }}
+          />
+          <ProjectBadge title={title.trim() || "Новый проект"} color={color} />
+          <ColorPicker value={color} onChange={setColor} disabled={disabled} />
+          {error && (
+            <Text
+              accessibilityRole="alert"
+              style={[ui.caption, { color: colors.danger }]}
+            >
+              {error}
+            </Text>
+          )}
         </>
       )}
     </BottomSheet>

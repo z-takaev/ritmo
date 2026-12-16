@@ -14,19 +14,23 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useTheme } from "../theme/ThemeProvider";
-import { AppIcon } from "./AppIcon";
+import { AppIcon, type AppIconName } from "./AppIcon";
 import { PanelBackdrop } from "./PanelBackdrop";
 
 const AnimatedSafeAreaView = Animated.createAnimatedComponent(SafeAreaView);
 
 export function BottomSheet({
   title,
+  icon,
+  footer,
   onClose,
   disabled,
   dirty = false,
   children,
 }: PropsWithChildren<{
   title: string;
+  icon?: AppIconName;
+  footer?: React.ReactNode;
   onClose: () => void;
   disabled?: boolean;
   dirty?: boolean;
@@ -84,7 +88,7 @@ export function BottomSheet({
         style={[
           styles.sheet,
           { transform: [{ translateY: translation }] },
-          { backgroundColor: colors.surface, borderColor: colors.border },
+          { backgroundColor: colors.surface },
         ]}
       >
         <View
@@ -100,9 +104,19 @@ export function BottomSheet({
           contentContainerStyle={styles.content}
         >
           <View style={styles.heading}>
+            {icon && (
+              <View
+                style={[
+                  styles.symbol,
+                  { backgroundColor: colors.accentSurface },
+                ]}
+              >
+                <AppIcon name={icon} color={colors.accentText} size={21} />
+              </View>
+            )}
             <Text
               accessibilityRole="header"
-              style={[styles.title, { color: colors.secondary }]}
+              style={[styles.title, { color: colors.text }]}
             >
               {title}
             </Text>
@@ -118,6 +132,11 @@ export function BottomSheet({
           </View>
           {children}
         </ScrollView>
+        {footer && (
+          <View style={[styles.footer, { borderColor: colors.border }]}>
+            {footer}
+          </View>
+        )}
       </AnimatedSafeAreaView>
     </KeyboardAvoidingView>
   );
@@ -129,10 +148,9 @@ const styles = StyleSheet.create({
     maxHeight: "85%",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    borderTopWidth: 1,
     overflow: "hidden",
   },
-  handleTouch: { height: 28, alignItems: "center", justifyContent: "center" },
+  handleTouch: { height: 24, alignItems: "center", justifyContent: "center" },
   handle: {
     width: 32,
     height: 4,
@@ -141,8 +159,21 @@ const styles = StyleSheet.create({
   },
   scroll: { flexGrow: 0 },
   content: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
-  heading: { flexDirection: "row", alignItems: "center" },
-  title: { flex: 1, fontSize: 14, fontWeight: "600" },
+  footer: {
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  symbol: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heading: { gap: 10, flexDirection: "row", alignItems: "center" },
+  title: { flex: 1, fontSize: 18, lineHeight: 24, fontWeight: "600" },
   iconButton: {
     minWidth: 48,
     minHeight: 48,

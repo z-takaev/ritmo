@@ -4,7 +4,7 @@ import { useDragActivation } from "../components/DragActivation";
 import { useMemo } from "react";
 import { SwipeToDelete } from "../components/SwipeToDelete";
 import { AppIcon } from "../components/AppIcon";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { CompletionMark } from "../components/CompletionMark";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ListRow } from "../components/controls";
@@ -53,6 +53,15 @@ export function TaskRow({
   const { busy, setCompleted, remove } = useTasks();
   const disabled = busy || interactionDisabled;
   const completed = task.completedAt !== null;
+  const checklistCount = task.checklist?.length
+    ? `${task.checklist.filter((item) => item.completed).length}/${task.checklist.length}`
+    : null;
+  const hasMetadata = !!(
+    showDate ||
+    (showProject && project) ||
+    checklistCount ||
+    task.reminderTime
+  );
   const overdue =
     !completed && task.scheduledDate !== null && task.scheduledDate < today;
   const scheduledDateLabel = useMemo(
@@ -64,6 +73,7 @@ export function TaskRow({
   );
   return (
     <SwipeToDelete
+      joined
       isFirst={isFirst}
       isLast={isLast}
       label={task.title}
@@ -74,7 +84,20 @@ export function TaskRow({
         )
       }
     >
-      <ListRow style={styles.row}>
+      {!isFirst && (
+        <View
+          style={{
+            position: "absolute",
+            left: 48,
+            right: 0,
+            top: 0,
+
+            height: StyleSheet.hairlineWidth,
+            backgroundColor: colors.border,
+          }}
+        />
+      )}
+      <ListRow style={[styles.row, hasMetadata && { minHeight: 66 }]}>
         <Pressable
           ref={tourRef}
           collapsable={false}
@@ -94,17 +117,12 @@ export function TaskRow({
             { opacity: busy ? 0.5 : pressed ? 0.7 : 1 },
           ]}
         >
-          <Ionicons
-            name={completed ? "checkmark-circle" : "ellipse-outline"}
-            size={23}
-            color={completed ? colors.accent : colors.secondary}
-            accessible={false}
-          />
+          <CompletionMark checked={completed} />
         </Pressable>
         <Pressable
           {...dragActivation}
           accessibilityRole="button"
-          accessibilityLabel={`Редактировать задачу: ${task.title}. Сложность: ${difficultyLabels[task.difficulty]}${task.reminderTime ? `. Напоминание в ${task.reminderTime}` : ""}${project ? `. Проект: ${project.title}` : ""}`}
+          accessibilityLabel={`Редактировать задачу: ${task.title}. Сложность: ${difficultyLabels[task.difficulty]}${task.reminderTime ? `. Напоминание в ${task.reminderTime}` : ""}${project ? `. Проект: ${project.title}` : ""}${checklistCount ? `. Чек-лист: ${checklistCount}` : ""}`}
           disabled={disabled}
           {...reorderAccessibility({
             canMoveUp,
@@ -118,9 +136,9 @@ export function TaskRow({
             { opacity: pressed ? 0.7 : 1 },
           ]}
         >
-          <View style={styles.titleRow}>
+          <View style={styles.copy}>
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               ellipsizeMode="tail"
               style={[
                 ui.body,
@@ -133,53 +151,56 @@ export function TaskRow({
             >
               {task.title}
             </Text>
-            <DifficultyBadge difficulty={task.difficulty} showLabel={false} />
-          </View>
-          {(showDate ||
-            (showProject && project) ||
-            !!task.checklist?.length ||
-            task.reminderTime) && (
-            <View style={styles.metadata}>
-              {showProject && project && (
-                <ProjectBadge title={project.title} color={project.color} />
-              )}
-              {!!task.checklist?.length && (
-                <Text
-                  style={[styles.metadataText, { color: colors.secondary }]}
-                >
-                  ✓ {task.checklist.filter((item) => item.completed).length}/
-                  {task.checklist.length}
-                </Text>
-              )}
-              {showDate && (
-                <Text
-                  style={[
-                    ui.caption,
-                    styles.metadataText,
-                    { color: overdue ? colors.danger : colors.secondary },
-                  ]}
-                >
-                  {task.scheduledDate
-                    ? `${overdue ? "Просрочена · " : ""}${scheduledDateLabel}`
-                    : "Без даты"}
-                </Text>
-              )}
-              {task.reminderTime && (
-                <View
-                  accessible
-                  accessibilityLabel={`Напоминание в ${task.reminderTime}`}
-                  style={styles.reminder}
-                >
-                  <AppIcon name="bell" size={16} color={colors.secondary} />
+            {hasMetadata && (
+              <View style={styles.metadata}>
+                {showProject && project && (
+                  <ProjectBadge
+                    compact
+                    title={project.title}
+                    color={project.color}
+                  />
+                )}
+                {showDate && (
                   <Text
-                    style={[styles.metadataText, { color: colors.secondary }]}
+                    style={[
+                      ui.caption,
+                      styles.metadataText,
+                      { color: overdue ? colors.danger : colors.secondary },
+                    ]}
                   >
-                    {task.reminderTime}
+                    {task.scheduledDate
+                      ? `${overdue ? "Просрочена · " : ""}${scheduledDateLabel}`
+                      : "Без даты"}
                   </Text>
-                </View>
-              )}
-            </View>
-          )}
+                )}
+                {task.reminderTime && (
+                  <View style={styles.detailItem}>
+                    <AppIcon name="clock" size={14} color={colors.secondary} />
+                    <Text
+                      style={[styles.metadataText, { color: colors.secondary }]}
+                    >
+                      {task.reminderTime}
+                    </Text>
+                  </View>
+                )}
+                {checklistCount && (
+                  <View style={styles.detailItem}>
+                    <AppIcon
+                      name="checklist"
+                      size={14}
+                      color={colors.secondary}
+                    />
+                    <Text
+                      style={[styles.metadataText, { color: colors.secondary }]}
+                    >
+                      {checklistCount}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
+          <DifficultyBadge difficulty={task.difficulty} showLabel={false} />
         </Pressable>
       </ListRow>
     </SwipeToDelete>
@@ -189,9 +210,9 @@ export function TaskRow({
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
-    paddingVertical: spacing.xs,
+    paddingVertical: 0,
     paddingLeft: 0,
-    paddingRight: spacing.sm,
+    paddingRight: spacing.md,
     alignItems: "center",
   },
   checkbox: {
@@ -206,23 +227,28 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 48,
-    padding: spacing.sm,
-    gap: spacing.xs,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  title: { flex: 1, minWidth: 0, fontWeight: "500" },
+  copy: { flex: 1, minWidth: 0, gap: 5, paddingVertical: 11 },
+  title: {
+    lineHeight: 21,
+    letterSpacing: -0.15,
+    minWidth: 0,
+    fontWeight: "500",
+  },
   metadata: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: 8,
-    minHeight: 20,
+    columnGap: 10,
+    rowGap: 4,
   },
-  reminder: {
+  detailItem: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    minHeight: 20,
   },
-  metadataText: { fontSize: 14, lineHeight: 20, includeFontPadding: false },
+  metadataText: { fontSize: 13, lineHeight: 17, includeFontPadding: false },
 });

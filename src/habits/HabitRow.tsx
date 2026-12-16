@@ -4,7 +4,7 @@ import { randomUUID } from "expo-crypto";
 import { SwipeToDelete } from "../components/SwipeToDelete";
 import { difficultyLabels } from "../tasks/model";
 import { AppIcon } from "../components/AppIcon";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { CompletionMark } from "../components/CompletionMark";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { reorderAccessibility } from "../components/ReorderableCollection";
@@ -53,6 +53,7 @@ export function HabitRow({
   );
   return (
     <SwipeToDelete
+      joined
       isFirst={isFirst}
       isLast={isLast}
       label={habit.title}
@@ -63,6 +64,16 @@ export function HabitRow({
         )
       }
     >
+      {!isFirst && (
+        <View
+          style={{
+            height: StyleSheet.hairlineWidth,
+            backgroundColor: colors.border,
+            marginLeft: 36,
+            marginRight: 12,
+          }}
+        />
+      )}
       <ListRow
         style={[
           styles.row,
@@ -86,26 +97,37 @@ export function HabitRow({
           <View style={styles.titleRow}>
             <DifficultyBadge difficulty={habit.difficulty} showLabel={false} />
             <Text
-              numberOfLines={1}
+              numberOfLines={habit.repeatable ? 3 : 2}
               ellipsizeMode="tail"
               style={[
                 ui.body,
-                { flex: 1, minWidth: 0, color: colors.text, fontWeight: "500" },
+                {
+                  flex: 1,
+                  minWidth: 0,
+                  lineHeight: 21,
+                  color: colors.text,
+                  fontWeight: "500",
+                },
               ]}
             >
               {habit.title}
             </Text>
-            <Text
-              numberOfLines={1}
-              accessibilityLabel={`Серия: ${streak} дней`}
-              style={[
-                ui.caption,
-                styles.streak,
-                { color: colors.secondary, backgroundColor: colors.background },
-              ]}
-            >
-              ×{streak}
-            </Text>
+            {streak > 0 && (
+              <Text
+                numberOfLines={1}
+                accessibilityLabel={`Серия: ${streak} дней`}
+                style={[
+                  ui.caption,
+                  styles.streak,
+                  {
+                    color: colors.secondary,
+                    backgroundColor: colors.background,
+                  },
+                ]}
+              >
+                ×{streak}
+              </Text>
+            )}
           </View>
         </Pressable>
 
@@ -166,18 +188,7 @@ export function HabitCompletionControl({
             )
           }
         >
-          <Ionicons
-            name={done ? "checkmark-circle" : "ellipse-outline"}
-            size={23}
-            color={
-              disabled && !done
-                ? colors.border
-                : done
-                  ? colors.accent
-                  : colors.secondary
-            }
-            accessible={false}
-          />
+          <CompletionMark checked={done} disabled={disabled} />
         </Pressable>
       )}
 
@@ -246,7 +257,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 4,
-    paddingHorizontal: 12,
+    paddingLeft: 12,
+    paddingRight: 4,
   },
   check: {
     width: 48,
@@ -288,10 +300,10 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     fontVariant: ["tabular-nums"],
     borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     fontSize: 12,
     lineHeight: 18,
   },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Ritmo",
     "slug": "ritmo",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/ritmo-icon.png",
     "userInterfaceStyle": "automatic",
@@ -13,7 +13,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.ritmo.app",
-      "versionCode": 1,
+      "versionCode": 8,
       "softwareKeyboardLayoutMode": "resize",
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -46,9 +46,9 @@
         "expo-splash-screen",
         {
           "image": "./assets/ritmo-icon.png",
-          "imageWidth": 200,
+          "imageWidth": 112,
           "resizeMode": "contain",
-          "backgroundColor": "#101A2B",
+          "backgroundColor": "#F4F7FC",
           "dark": {
             "backgroundColor": "#101A2B",
             "image": "./assets/ritmo-icon.png"

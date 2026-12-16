@@ -5,7 +5,6 @@ import {
   Animated,
   PanResponder,
   Pressable,
-  Switch,
   Text,
   View,
 } from "react-native";
@@ -206,24 +205,18 @@ export function NavigationEditor<Name extends string>({
                 ],
               }}
             >
-              <AppIcon name={item.icon} size={20} color={colors.secondary} />
-              <Text
-                style={[
-                  ui.caption,
-                  { flex: 1, color: colors.text, marginHorizontal: 10 },
-                ]}
-              >
-                {item.title}
-              </Text>
-              <Switch
-                accessibilityLabel={`Показывать: ${item.title}`}
-                disabled={locked || active !== null}
-                value
-                onValueChange={() =>
-                  void save(value.filter((entry) => entry !== name))
-                }
-                trackColor={{ true: colors.accent, false: colors.border }}
-              />
+              <View style={{ flex: 1 }}>
+                <SwitchRow
+                  icon={item.icon}
+                  label={item.title}
+                  accessibilityLabel={`Показывать: ${item.title}`}
+                  disabled={locked || active !== null}
+                  value
+                  onValueChange={() =>
+                    void save(value.filter((entry) => entry !== name))
+                  }
+                />
+              </View>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Изменить порядок: ${item.title}`}

@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useReducedNavigationMotion } from "../navigation/motion";
+import { groupCorners } from "./ui";
 import { useTheme } from "../theme/ThemeProvider";
 import { useDragInteraction } from "./DragActivation";
 
@@ -22,6 +23,7 @@ export function SwipeToDelete({
   backgroundColor,
   actionIcon = "trash-outline",
   deleteOnSwipe = false,
+  joined = false,
   isFirst = false,
   isLast = false,
 }: PropsWithChildren<{
@@ -31,6 +33,7 @@ export function SwipeToDelete({
   backgroundColor?: string;
   deleteOnSwipe?: boolean;
   actionIcon?: "trash-outline" | "close-outline";
+  joined?: boolean;
   isFirst?: boolean;
   isLast?: boolean;
 }>) {
@@ -105,11 +108,8 @@ export function SwipeToDelete({
         style={[
           styles.container,
           {
-            marginBottom: 4,
-            borderTopLeftRadius: isFirst ? 14 : 0,
-            borderTopRightRadius: isFirst ? 14 : 0,
-            borderBottomLeftRadius: isLast ? 14 : 0,
-            borderBottomRightRadius: isLast ? 14 : 0,
+            marginBottom: joined ? 0 : 4,
+            ...groupCorners(isFirst, isLast),
           },
         ]}
       >

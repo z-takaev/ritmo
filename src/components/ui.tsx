@@ -86,13 +86,17 @@ export function Button({
       style={({ pressed }) => [
         ui.buttonTouch,
         { opacity: disabled ? 0.5 : pressed ? 0.7 : 1 },
-        size === "form" && { flexGrow: 1 },
+        size === "form" && { alignSelf: "center" },
       ]}
     >
       <View
         style={[
           ui.button,
-          size === "form" && { minHeight: control.touch },
+          size === "form" && {
+            minHeight: 44,
+            paddingHorizontal: spacing.lg,
+            borderRadius: radius.sm,
+          },
           tone === "plain" && { paddingHorizontal: spacing.sm },
           {
             backgroundColor,
@@ -163,32 +167,6 @@ export function Content({
   );
 }
 
-export function EmptyState({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View
-      style={[
-        ui.panel,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-      ]}
-    >
-      <Text
-        accessibilityRole="header"
-        style={[ui.sectionTitle, { color: colors.text }]}
-      >
-        {title}
-      </Text>
-      <Text style={[ui.body, { color: colors.secondary }]}>{description}</Text>
-    </View>
-  );
-}
-
 export function LoadState({
   loading,
   error,
@@ -220,11 +198,19 @@ export function LoadState({
   );
 }
 
+export function groupCorners(first: boolean, last: boolean) {
+  return {
+    borderTopLeftRadius: first ? radius.md : 0,
+    borderTopRightRadius: first ? radius.md : 0,
+    borderBottomLeftRadius: last ? radius.md : 0,
+    borderBottomRightRadius: last ? radius.md : 0,
+  };
+}
 export const ui = StyleSheet.create({
   screen: { flex: 1, minWidth: 0 },
   content: {
     padding: spacing.lg,
-    gap: spacing.xl,
+    gap: spacing.lg,
     flexGrow: 1,
     width: "100%",
     maxWidth: 680,
@@ -237,6 +223,15 @@ export const ui = StyleSheet.create({
     gap: spacing.sm,
     flexWrap: "wrap",
   },
+  formGroup: { borderRadius: radius.md, paddingHorizontal: spacing.md },
+  formActions: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    flexWrap: "wrap",
+    justifyContent: "flex-start",
+    gap: spacing.md,
+    paddingTop: 0,
+  },
   iconActions: { flexDirection: "row", alignItems: "center", gap: 0 },
   title: typography.title,
   sectionTitle: typography.section,
@@ -245,7 +240,6 @@ export const ui = StyleSheet.create({
   panel: {
     padding: spacing.lg,
     borderRadius: radius.md,
-    borderWidth: 1,
     gap: spacing.md,
   },
   list: { borderRadius: radius.md, overflow: "hidden" },
@@ -254,14 +248,16 @@ export const ui = StyleSheet.create({
     minWidth: 48,
     flexShrink: 1,
     justifyContent: "center",
+    alignItems: "center",
   },
   button: {
     borderWidth: 1,
+    maxWidth: "100%",
     borderColor: "transparent",
     minHeight: control.button,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    borderRadius: 8,
+    borderRadius: control.radius,
     alignItems: "center",
     justifyContent: "center",
   },

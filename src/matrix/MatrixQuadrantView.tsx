@@ -1,6 +1,12 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { memo, useCallback, type ComponentRef, type Ref } from "react";
+import {
+  memo,
+  useCallback,
+  useState,
+  type ComponentRef,
+  type Ref,
+} from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
@@ -38,6 +44,11 @@ export const MatrixQuadrantView = memo(function MatrixQuadrantView({
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { colors } = useTheme();
+  // На коротком экране оставляем для прокрутки хотя бы одну полную строку.
+  const [listHeight, setListHeight] = useState(0);
+  const inset = reserveAddButton
+    ? Math.min(72, Math.max(0, listHeight - 88))
+    : 0;
   const renderTask = useCallback(
     ({ item }: { item: Task }) => (
       <MatrixTaskRow
@@ -63,7 +74,7 @@ export const MatrixQuadrantView = memo(function MatrixQuadrantView({
         styles.cell,
         {
           backgroundColor: hovered ? colors.accentSurface : colors.surface,
-          borderColor: hovered ? colors.accentText : colors.border,
+          borderColor: hovered ? colors.accentText : "transparent",
           borderWidth: hovered ? 2 : 1,
           padding: hovered ? 0 : 1,
         },
@@ -99,18 +110,29 @@ export const MatrixQuadrantView = memo(function MatrixQuadrantView({
           </Text>
         </View>
       ) : (
-        <FlatList
+        <View
           style={styles.list}
-          data={active}
-          keyExtractor={(task) => String(task.id)}
-          renderItem={renderTask}
-          scrollEnabled={!dragging}
-          nestedScrollEnabled
-          initialNumToRender={6}
-          maxToRenderPerBatch={6}
-          windowSize={5}
-          contentContainerStyle={{ paddingBottom: reserveAddButton ? 88 : 8 }}
-        />
+          onLayout={
+            reserveAddButton
+              ? (event) => setListHeight(event.nativeEvent.layout.height)
+              : undefined
+          }
+        >
+          <FlatList
+            style={[styles.list, { marginBottom: inset }]}
+            data={active}
+            keyExtractor={(task) => String(task.id)}
+            renderItem={renderTask}
+            scrollEnabled={!dragging}
+            nestedScrollEnabled
+            initialNumToRender={6}
+            maxToRenderPerBatch={6}
+            windowSize={5}
+            contentContainerStyle={{
+              paddingBottom: reserveAddButton ? 88 - inset : 8,
+            }}
+          />
+        </View>
       )}
     </View>
   );
@@ -127,8 +149,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    padding: 10,
-    minHeight: 64,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    minHeight: 56,
   },
   badge: {
     width: 24,

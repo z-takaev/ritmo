@@ -1,3 +1,4 @@
+import { CoinField } from "../coins/CoinField";
 import { SoundSettings } from "../audio/SoundSettings";
 import { AppIcon } from "../components/AppIcon";
 import { NavigationEditor } from "../settings/NavigationEditor";
@@ -12,7 +13,7 @@ import { ThemePicker } from "../settings/ThemePicker";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSQLiteContext } from "expo-sqlite";
 import { useRef, useState } from "react";
-import { Alert, Linking, Text, View } from "react-native";
+import { Alert, Linking, StyleSheet, Text, View } from "react-native";
 import { exportBackup, selectBackup } from "../backup/native";
 import { BackupRepository } from "../backup/repository";
 import type { BackupPayload } from "../backup/model";
@@ -22,7 +23,6 @@ import {
   IconButton,
   Section,
   SwitchRow,
-  TextField,
 } from "../components/controls";
 import { Button, Content, Screen, ui } from "../components/ui";
 import { useResetDataSession } from "../database/DataSession";
@@ -99,7 +99,10 @@ export function SettingsScreen({
   const caption = [ui.caption, { color: colors.secondary }];
   return (
     <Screen bottom>
-      <Content scrollEnabled={!dragging}>
+      <Content
+        contentStyle={{ gap: 12, paddingTop: 8 }}
+        scrollEnabled={!dragging}
+      >
         <Section title="Тема">
           <ThemePicker
             value={theme}
@@ -107,9 +110,9 @@ export function SettingsScreen({
             onChange={(value) => void run(() => saveTheme(value))}
           />
         </Section>
-        <Section title="Нижняя панель">
+        <Section title="Навигация">
           <DisclosureRow
-            label="Пункты навигации"
+            label="Нижняя панель"
             value={`${bottomTabs.length} из ${maxBottomTabs}`}
             expanded={tabsExpanded}
             disabled={busy || dragging}
@@ -133,10 +136,14 @@ export function SettingsScreen({
               onChange={(value) => run(() => saveBottomTabs(value))}
             />
           )}
-        </Section>
-        <Section title="Боковое меню">
+          <View
+            style={{
+              height: StyleSheet.hairlineWidth,
+              backgroundColor: colors.border,
+            }}
+          />
           <DisclosureRow
-            label="Пункты навигации"
+            label="Боковое меню"
             expanded={menuExpanded}
             disabled={busy || dragging}
             onPress={() => setMenuExpanded(!menuExpanded)}
@@ -275,16 +282,14 @@ export function SettingsScreen({
             <>
               <Text style={caption}>Новый баланс</Text>
               <View style={[ui.row, { alignItems: "center" }]}>
-                <TextField
+                <CoinField
                   accessibilityLabel="Новый баланс монет"
                   value={balanceDraft ?? String(coins.balance)}
                   onChangeText={(value) => {
                     if (balanceDraft === null) setBalanceAtEdit(coins.balance);
                     setBalanceDraft(value);
                   }}
-                  keyboardType="number-pad"
                   editable={!busy && !coins.loading && !coins.error}
-                  containerStyle={{ flex: 1, minWidth: 100 }}
                 />
                 <Button
                   label="Сохранить"

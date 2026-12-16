@@ -19,7 +19,7 @@ export function DifficultyBadge({
   const color = {
     low: colors.accentText,
     medium: colors.difficultyMedium,
-    high: colors.danger,
+    high: colors.difficultyHigh,
   }[difficulty];
   return (
     <View
@@ -28,21 +28,20 @@ export function DifficultyBadge({
       style={[styles.badge, { minHeight: labelSize + 6 }]}
     >
       <Svg
-        width={labelSize + 4}
+        width={showLabel ? labelSize + 4 : 13}
         height={labelSize + 4}
-        viewBox="0 0 16 16"
+        viewBox={showLabel ? "0 0 16 16" : "1 0 13 16"}
         accessible={false}
       >
         {[0, 1, 2].map((index) => (
           <Rect
             key={index}
             x={index * 5 + 1}
-            y={10 - index * 4}
+            y={(showLabel ? 10 : 9) - index * 4}
             width={3}
-            height={4 + index * 4}
+            height={(showLabel ? 4 : 5) + index * 4}
             rx={1}
-            fill={color}
-            opacity={index < levels[difficulty] ? 1 : 0.2}
+            fill={index < levels[difficulty] ? color : colors.border}
           />
         ))}
       </Svg>
@@ -62,5 +61,5 @@ export function DifficultyBadge({
 
 const styles = StyleSheet.create({
   badge: { flexDirection: "row", alignItems: "center", gap: 5 },
-  label: { fontWeight: "500", includeFontPadding: false },
+  label: { flexShrink: 1, fontWeight: "500", includeFontPadding: false },
 });

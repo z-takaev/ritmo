@@ -30,12 +30,7 @@ export function OnboardingOffer() {
     }
   };
   return (
-    <View
-      style={[
-        ui.panel,
-        { backgroundColor: colors.accentSurface, borderColor: colors.border },
-      ]}
-    >
+    <View style={[ui.panel, { backgroundColor: colors.surface, gap: 8 }]}>
       <Text
         accessibilityRole="header"
         style={[ui.sectionTitle, { color: colors.text }]}
@@ -47,7 +42,12 @@ export function OnboardingOffer() {
         награды.
       </Text>
       <View style={ui.row}>
-        <Button label="Посмотреть" disabled={busy} onPress={start} />
+        <Button
+          tone="primary"
+          label="Посмотреть"
+          disabled={busy}
+          onPress={start}
+        />
         <Button
           label="Не сейчас"
           tone="plain"

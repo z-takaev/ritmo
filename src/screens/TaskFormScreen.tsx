@@ -1,5 +1,11 @@
+import { RewardField } from "../coins/CoinField";
+import { TaskLoadState } from "../tasks/TaskLoadState";
 import { MatrixOptions } from "../matrix/MatrixOptions";
-import { matrixGroupLabel, type MatrixGroup } from "../matrix/model";
+import {
+  matrixQuadrants,
+  matrixGroupLabel,
+  type MatrixGroup,
+} from "../matrix/model";
 import { useSettings } from "../settings/SettingsProvider";
 import { useFormDirty } from "../components/useFormDirty";
 import { ProjectOptions } from "../projects/ProjectPicker";
@@ -21,8 +27,8 @@ import {
 
 import { AppIcon } from "../components/AppIcon";
 import { BottomSheet } from "../components/BottomSheet";
-import { SwitchRow, IconButton, TextField } from "../components/controls";
-import { Button, LoadState, ui } from "../components/ui";
+import { ListDisclosure, IconButton } from "../components/controls";
+import { Button, ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
 import { formatDate, localDate } from "../tasks/dates";
 import { TaskChecklist } from "../tasks/TaskChecklist";
@@ -71,7 +77,12 @@ export function TaskFormScreen({
   const [matrixQuadrant, setMatrixQuadrant] = useState<MatrixGroup>(
     task?.matrixQuadrant ?? route.params?.matrixQuadrant ?? null,
   );
-  const [showMatrix, setShowMatrix] = useState(false);
+  type Picker = "date" | "matrix" | "difficulty" | "project";
+  const [picker, setPicker] = useState<Picker | null>(null);
+  function togglePicker(next: Picker) {
+    Keyboard.dismiss();
+    setPicker((current) => (current === next ? null : next));
+  }
   const projects = useProjects();
   const [projectId, setProjectId] = useState<number | null>(
     task?.projectId ?? route.params?.projectId ?? null,
@@ -93,9 +104,6 @@ export function TaskFormScreen({
   const [reminderTime, setReminderTime] = useState<string | null>(
     task?.reminderTime ?? null,
   );
-  const [showDate, setShowDate] = useState(false);
-  const [showDifficulty, setShowDifficulty] = useState(false);
-  const [showProject, setShowProject] = useState(false);
   const selectedProject = projects.projects.find(
     (item) => item.id === projectId,
   );
@@ -182,12 +190,43 @@ export function TaskFormScreen({
   });
   return (
     <BottomSheet
+      icon="tasks"
+      footer={
+        !missing && (
+          <View style={ui.formActions}>
+            <Button
+              label={
+                saving || busy
+                  ? "Сохраняем…"
+                  : id === undefined
+                    ? "Добавить задачу"
+                    : "Сохранить"
+              }
+              tone="primary"
+              size="form"
+              disabled={disabled || !title.trim()}
+              onPress={() => void save()}
+            />
+            {task && (
+              <IconButton
+                icon="trash"
+                label="Удалить задачу"
+                tone="danger"
+                disabled={disabled}
+                onPress={deleteTask}
+              />
+            )}
+          </View>
+        )
+      }
       dirty={dirty}
       title={id === undefined ? "Новая задача" : "Изменить задачу"}
       onClose={() => navigation.goBack()}
       disabled={busy || saving || permissionBusy}
     >
-      {missing ? (
+      {missing && (loading || loadError) ? (
+        <TaskLoadState />
+      ) : missing ? (
         <Text style={[ui.body, { color: colors.danger }]}>
           Задача не найдена.
         </Text>
@@ -206,218 +245,227 @@ export function TaskFormScreen({
             }}
           />
           <DictationStatus dictation={dictation} />
-          <View style={styles.fields}>
-            <FormChip
-              accessibilityLabel={`Дата задачи: ${date ? formatDate(date) : "без даты"}. Изменить`}
-              expanded={showDate}
-              disabled={disabled}
-              onPress={() => {
-                Keyboard.dismiss();
-                setShowMatrix(false);
-                setShowDate(!showDate);
-                setShowDifficulty(false);
-                setShowProject(false);
-              }}
-            >
-              <AppIcon name="today" size={17} color={colors.accentText} />
-              <Text style={[styles.chipText, { color: colors.text }]}>
-                {date === localDate()
-                  ? "Сегодня"
-                  : date
-                    ? formatDate(date, { day: "numeric", month: "short" })
-                    : "Без даты"}
-              </Text>
-            </FormChip>
-            <FormChip
-              accessibilityLabel={`Сложность: ${difficultyLabels[difficulty]}. Изменить`}
-              expanded={showDifficulty}
-              disabled={disabled}
-              onPress={() => {
-                Keyboard.dismiss();
-                setShowMatrix(false);
-                setShowDifficulty(!showDifficulty);
-                setShowDate(false);
-                setShowProject(false);
-              }}
-            >
-              <View importantForAccessibility="no-hide-descendants">
-                <DifficultyBadge
-                  difficulty={difficulty}
-                  labelSize={13}
-                  showLabel={difficultyChosen}
-                />
-              </View>
-            </FormChip>
-            <View style={{ maxWidth: 160 }}>
+          <View>
+            <View style={styles.fields}>
               <FormChip
-                accessibilityLabel={`Проект: ${selectedProject?.title ?? "Без проекта"}. Выбрать`}
-                expanded={showProject}
+                accessibilityLabel={`Дата задачи: ${date ? formatDate(date) : "без даты"}. Изменить`}
+                expanded={picker === "date"}
                 disabled={disabled}
                 onPress={() => {
-                  Keyboard.dismiss();
-                  setShowMatrix(false);
-                  setShowProject(!showProject);
-                  setShowDate(false);
-                  setShowDifficulty(false);
+                  togglePicker("date");
                 }}
               >
-                <AppIcon
-                  name="projects"
-                  size={17}
-                  color={selectedProject?.color ?? colors.accentText}
-                />
-                {(id !== undefined || selectedProject) && (
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      styles.chipText,
-                      { color: colors.text, flexShrink: 1 },
-                    ]}
-                  >
-                    {selectedProject?.title ?? "Проект"}
-                  </Text>
-                )}
-              </FormChip>
-            </View>
-            <FormChip
-              accessibilityLabel={`Напоминание: ${reminderTime ?? "Выключено"}`}
-              accessibilityRole="checkbox"
-              selected={reminderTime !== null}
-              disabled={disabled || !!task?.completedAt || !date}
-              onPress={() => {
-                Keyboard.dismiss();
-                setShowMatrix(false);
-                setShowDate(false);
-                setShowDifficulty(false);
-                setShowProject(false);
-                if (reminderTime) {
-                  setReminderTime(null);
-                  return;
-                }
-                setError(null);
-                setPermissionBusy(true);
-                void reminders
-                  .requestPermission()
-                  .then(() => {
-                    const next = new Date(Date.now() + 60 * 60 * 1000);
-                    setReminderTime(
-                      `${String(next.getHours()).padStart(2, "0")}:${String(next.getMinutes()).padStart(2, "0")}`,
-                    );
-                  })
-                  .catch((reason: unknown) =>
-                    setError(
-                      reason instanceof Error
-                        ? reason.message
-                        : "Не удалось включить напоминание.",
-                    ),
-                  )
-                  .finally(() => setPermissionBusy(false));
-              }}
-            >
-              <AppIcon name="bell" size={17} color={colors.accentText} />
-              {(id !== undefined || reminderTime) && (
+                <AppIcon name="today" size={17} color={colors.accentText} />
                 <Text style={[styles.chipText, { color: colors.text }]}>
-                  {reminderTime ?? "Напомнить"}
+                  {date === localDate()
+                    ? "Сегодня"
+                    : date
+                      ? formatDate(date, { day: "numeric", month: "short" })
+                      : "Без даты"}
                 </Text>
-              )}
-            </FormChip>
-            {matrixVisible && (
+              </FormChip>
               <FormChip
-                accessibilityLabel={`Матрица: ${matrixGroupLabel(matrixQuadrant)}. Изменить`}
-                expanded={showMatrix}
+                accessibilityLabel={`Сложность: ${difficultyLabels[difficulty]}. Изменить`}
+                selected={difficultyChosen}
+                expanded={picker === "difficulty"}
                 disabled={disabled}
                 onPress={() => {
-                  Keyboard.dismiss();
-                  setShowMatrix(!showMatrix);
-                  setShowDate(false);
-                  setShowDifficulty(false);
-                  setShowProject(false);
+                  togglePicker("difficulty");
                 }}
               >
-                <AppIcon name="matrix" size={17} color={colors.accentText} />
-                {matrixQuadrant !== null && (
-                  <Text style={[styles.chipText, { color: colors.text }]}>
-                    {matrixGroupLabel(matrixQuadrant)}
-                  </Text>
-                )}
+                <View importantForAccessibility="no-hide-descendants">
+                  <DifficultyBadge
+                    difficulty={difficulty}
+                    labelSize={13}
+                    showLabel={difficultyChosen}
+                  />
+                </View>
               </FormChip>
-            )}
+              <View style={{ maxWidth: 160 }}>
+                <FormChip
+                  accessibilityLabel={`Проект: ${selectedProject?.title ?? "Без проекта"}. Выбрать`}
+                  selected={!!selectedProject}
+                  expanded={picker === "project"}
+                  disabled={disabled}
+                  onPress={() => {
+                    togglePicker("project");
+                  }}
+                >
+                  <AppIcon
+                    name="projects"
+                    size={17}
+                    color={selectedProject?.color ?? colors.accentText}
+                  />
+                  {(id !== undefined || selectedProject) && (
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.chipText,
+                        { color: colors.text, flexShrink: 1 },
+                      ]}
+                    >
+                      {selectedProject?.title ?? "Проект"}
+                    </Text>
+                  )}
+                </FormChip>
+              </View>
+              <View
+                style={{
+                  flexDirection: "row",
+                  gap: 0,
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                }}
+              >
+                <FormChip
+                  accessibilityLabel={`Напоминание: ${reminderTime ?? "Выключено"}`}
+                  accessibilityRole="checkbox"
+                  selected={reminderTime !== null}
+                  disabled={disabled || !!task?.completedAt || !date}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setPicker(null);
+                    if (reminderTime) {
+                      setReminderTime(null);
+                      return;
+                    }
+                    setError(null);
+                    setPermissionBusy(true);
+                    void reminders
+                      .requestPermission()
+                      .then(() => {
+                        const next = new Date(Date.now() + 60 * 60 * 1000);
+                        setReminderTime(
+                          `${String(next.getHours()).padStart(2, "0")}:${String(next.getMinutes()).padStart(2, "0")}`,
+                        );
+                      })
+                      .catch((reason: unknown) =>
+                        setError(
+                          reason instanceof Error
+                            ? reason.message
+                            : "Не удалось включить напоминание.",
+                        ),
+                      )
+                      .finally(() => setPermissionBusy(false));
+                  }}
+                >
+                  <AppIcon name="bell" size={17} color={colors.accentText} />
+                  {id !== undefined && !reminderTime && (
+                    <Text style={[styles.chipText, { color: colors.text }]}>
+                      Напомнить
+                    </Text>
+                  )}
+                </FormChip>
+                {reminderTime && (
+                  <FormChip
+                    selected
+                    accessibilityLabel={`Время напоминания: ${reminderTime}. Изменить`}
+                    disabled={disabled || !!task?.completedAt}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setPicker(null);
+                      const value = new Date();
+                      const [hour, minute] = reminderTime
+                        .split(":")
+                        .map(Number);
+                      value.setHours(hour, minute);
+                      DateTimePickerAndroid.open({
+                        value,
+                        mode: "time",
+                        is24Hour: true,
+                        onChange: (event, selected) => {
+                          if (event.type === "set" && selected)
+                            setReminderTime(
+                              `${String(selected.getHours()).padStart(2, "0")}:${String(selected.getMinutes()).padStart(2, "0")}`,
+                            );
+                        },
+                      });
+                    }}
+                  >
+                    {" "}
+                    <Text
+                      style={[styles.chipText, { color: colors.accentText }]}
+                    >
+                      {reminderTime}
+                    </Text>
+                    <AppIcon name="edit" size={14} color={colors.accentText} />
+                  </FormChip>
+                )}
+              </View>
+              {matrixVisible && (
+                <FormChip
+                  accessibilityLabel={`Матрица: ${matrixGroupLabel(matrixQuadrant)}. Изменить`}
+                  selected={matrixQuadrant !== null}
+                  expanded={picker === "matrix"}
+                  disabled={disabled}
+                  onPress={() => {
+                    togglePicker("matrix");
+                  }}
+                >
+                  <AppIcon name="matrix" size={17} color={colors.accentText} />
+                  {matrixQuadrant !== null && (
+                    <Text style={[styles.chipText, { color: colors.text }]}>
+                      {
+                        matrixQuadrants.find(
+                          (item) => item.value === matrixQuadrant,
+                        )?.numeral
+                      }
+                    </Text>
+                  )}
+                </FormChip>
+              )}
+            </View>
           </View>
-          {showMatrix && matrixVisible && (
+          {picker === "matrix" && matrixVisible && (
             <MatrixOptions
               value={matrixQuadrant}
               disabled={disabled}
               onChange={(value) => {
                 setMatrixQuadrant(value);
-                setShowMatrix(false);
+                setPicker(null);
               }}
             />
           )}
-          <LoadState
-            loading={projects.loading}
-            error={projects.error}
-            retry={() => void projects.reload()}
-          />
-          {showProject && (
+          <TaskLoadState />
+          {picker === "project" && (
             <ProjectOptions
               value={projectId}
               disabled={disabled}
               onChange={(value) => {
                 if (value !== "all") setProjectId(value);
-                setShowProject(false);
+                setPicker(null);
               }}
             />
           )}
-          {showDate && (
+          {picker === "date" && (
             <DatePicker
               value={date}
               disabled={disabled}
               onSelect={(value) => {
                 setDate(value);
                 if (!value) setReminderTime(null);
-                setShowDate(false);
+                setPicker(null);
               }}
             />
           )}
-          {showDifficulty && (
+          {picker === "difficulty" && (
             <DifficultyPicker
               value={difficulty}
               disabled={disabled}
               onChange={(value) => {
                 setDifficulty(value);
                 setDifficultyChosen(true);
-                setShowDifficulty(false);
+                setPicker(null);
               }}
             />
           )}
-          {reminderTime && (
-            <Button
-              label={`Время: ${reminderTime}`}
-              accessibilityLabel={`Время напоминания: ${reminderTime}. Изменить`}
-              disabled={disabled || !!task?.completedAt}
-              onPress={() => {
-                const value = new Date();
-                const [hour, minute] = reminderTime.split(":").map(Number);
-                value.setHours(hour, minute);
-                DateTimePickerAndroid.open({
-                  value,
-                  mode: "time",
-                  is24Hour: true,
-                  onChange: (event, selected) => {
-                    if (event.type === "set" && selected)
-                      setReminderTime(
-                        `${String(selected.getHours()).padStart(2, "0")}:${String(selected.getMinutes()).padStart(2, "0")}`,
-                      );
-                  },
-                });
-              }}
-            />
-          )}
-          <SwitchRow
+          <ListDisclosure
+            inForm
             label="Дополнительно"
-            value={showOptions}
+            expanded={showOptions}
             disabled={formBusy}
-            onValueChange={(expanded) => {
+            onPress={() => {
+              const expanded = !showOptions;
               if (
                 !expanded &&
                 dictation.field === "description" &&
@@ -480,49 +528,23 @@ export function TaskFormScreen({
                 onChange={setChecklist}
                 disabled={disabled}
               />
-              <TextField
-                label="Индивидуальная награда, монет"
+              <RewardField
+                difficulty={difficulty}
                 accessibilityLabel="Индивидуальная награда задачи"
                 value={reward}
                 onChangeText={setReward}
-                keyboardType="number-pad"
                 editable={!disabled}
-                placeholder="По тарифу сложности"
               />
             </View>
           )}
-          {(error || loadError) && (
+          {error && (
             <Text
               accessibilityRole="alert"
               style={[ui.caption, { color: colors.danger }]}
             >
-              {error || loadError}
+              {error}
             </Text>
           )}
-          <View style={ui.row}>
-            <Button
-              label={
-                saving || busy
-                  ? "Сохраняем…"
-                  : id === undefined
-                    ? "Добавить задачу"
-                    : "Сохранить"
-              }
-              tone="primary"
-              size="form"
-              disabled={disabled || !title.trim()}
-              onPress={() => void save()}
-            />
-            {task && (
-              <IconButton
-                icon="trash"
-                label="Удалить задачу"
-                tone="danger"
-                disabled={disabled}
-                onPress={deleteTask}
-              />
-            )}
-          </View>
         </>
       )}
     </BottomSheet>
@@ -540,13 +562,15 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   fields: {
+    marginHorizontal: -3,
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    columnGap: 8,
+    columnGap: 0,
     rowGap: 0,
   },
   chipText: {
+    flexShrink: 1,
     fontSize: 13,
     lineHeight: 19,
     includeFontPadding: false,

@@ -24,7 +24,16 @@ type OnboardingContext = {
 };
 const Context = createContext<OnboardingContext | null>(null);
 
+// Приостановка тура не меняет статус знакомства и просмотренные разделы.
+export const onboardingEnabled = false;
 export function OnboardingProvider({ children }: PropsWithChildren) {
+  return onboardingEnabled ? (
+    <ActiveOnboardingProvider>{children}</ActiveOnboardingProvider>
+  ) : (
+    <>{children}</>
+  );
+}
+function ActiveOnboardingProvider({ children }: PropsWithChildren) {
   const database = useSQLiteContext();
   const repository = useMemo(
     () => new OnboardingRepository(database),

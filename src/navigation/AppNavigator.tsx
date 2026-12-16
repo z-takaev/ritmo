@@ -205,7 +205,9 @@ export const AppNavigator = memo(function AppNavigator() {
                         onPress={() => navigation.navigate("Search")}
                       />
                     ),
-              headerStyle: { backgroundColor: colors.surface },
+              headerStyle: { backgroundColor: colors.background },
+              headerShadowVisible: false,
+              headerTitleStyle: { fontWeight: "600", fontSize: 21 },
               headerTintColor: colors.text,
               contentStyle: { backgroundColor: colors.background },
               animation: reducedMotion ? "none" : "slide_from_right",

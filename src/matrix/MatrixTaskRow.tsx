@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { CompletionMark } from "../components/CompletionMark";
 import { SwipeToDelete } from "../components/SwipeToDelete";
 import { difficultyLabels, type Task } from "../tasks/model";
 import { formatDate } from "../tasks/dates";
@@ -81,12 +81,7 @@ export const MatrixTaskRow = memo(function MatrixTaskRow({
                 )
               }
             >
-              <Ionicons
-                name={completed ? "checkmark-circle" : "ellipse-outline"}
-                size={21}
-                color={completed ? colors.accent : colors.secondary}
-                accessible={false}
-              />
+              <CompletionMark checked={completed} />
             </Pressable>
             <Pressable
               accessibilityRole="button"

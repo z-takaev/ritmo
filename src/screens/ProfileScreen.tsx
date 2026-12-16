@@ -46,7 +46,10 @@ export function ProfileScreen() {
         contentStyle={styles.content}
         tourSection="Profile"
       >
-        <TourTarget id="profile-period" style={styles.periodPicker}>
+        <TourTarget
+          id="profile-period"
+          style={[styles.periodPicker, { backgroundColor: colors.surface }]}
+        >
           <ChoiceGroup
             label="Период статистики"
             options={[
@@ -61,6 +64,7 @@ export function ProfileScreen() {
           />
           <View style={styles.period}>
             <IconButton
+              tone="plain"
               icon="previous"
               label="Предыдущий период"
               onPress={() => changePeriod(-1)}
@@ -73,6 +77,7 @@ export function ProfileScreen() {
                 : dateRange(period.from, period.to)}
             </Text>
             <IconButton
+              tone="plain"
               icon="next"
               label="Следующий период"
               disabled={period.to >= today}
@@ -207,19 +212,23 @@ function Metric({
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 16 },
-  periodPicker: { gap: 4 },
-  period: { flexDirection: "row", alignItems: "center", gap: 8 },
-  periodLabel: { flex: 1, textAlign: "center" },
-  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  content: { gap: 12, paddingTop: 8 },
+  periodPicker: { gap: 4, padding: 8, borderRadius: 16, alignItems: "center" },
+  period: {
+    alignSelf: "stretch",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  periodLabel: { fontWeight: "500", flex: 1, textAlign: "center" },
+  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   metric: {
     flexGrow: 1,
     flexBasis: "45%",
     minWidth: 120,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 1,
+    paddingVertical: 12,
+    borderRadius: 16,
     gap: 4,
   },
   metricValue: { fontSize: 22, lineHeight: 28, fontWeight: "700" },

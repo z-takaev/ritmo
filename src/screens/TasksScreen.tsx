@@ -1,4 +1,4 @@
-import { OrbitEmptyState } from "../components/OrbitEmptyState";
+import { EmptyList } from "../components/EmptyList";
 import { OnboardingOffer } from "../onboarding/OnboardingOffer";
 import { TourExampleTask } from "../onboarding/TourExampleTask";
 import { useOptionalTour } from "../onboarding/TourContext";
@@ -11,6 +11,7 @@ import { StyleSheet, View } from "react-native";
 
 import { FloatingAddButton } from "../components/FloatingAddButton";
 import { LoadState, Screen } from "../components/ui";
+import { HeaderProgress } from "../components/HeaderProgress";
 import { WeekCalendar } from "../components/WeekCalendar";
 import type { RootStackParams } from "../navigation/types";
 import { TaskList } from "../tasks/TaskList";
@@ -29,11 +30,15 @@ export function TasksScreen() {
   );
   const disabled = busy || loading || !!error;
   const tour = useOptionalTour();
-  const showExample = tour?.step === 1 && planned.length === 0;
+  const tourTaskId =
+    tour?.step === 1
+      ? planned.find((task) => !task.completedAt)?.id
+      : undefined;
+  const showExample = tour?.step === 1 && tourTaskId === undefined;
 
   const header = (
     <View style={styles.header}>
-      <OnboardingOffer />
+      {tour && <OnboardingOffer />}
       {tour?.step == null && (
         <ReminderStatus onSettings={() => navigation.navigate("Settings")} />
       )}
@@ -42,6 +47,7 @@ export function TasksScreen() {
         today={today}
         onSelect={setSelectedDate}
       />
+      <HeaderProgress section="Tasks" />
       <LoadState loading={loading} error={error} retry={() => void reload()} />
       {showExample && <TourExampleTask />}
     </View>
@@ -51,17 +57,18 @@ export function TasksScreen() {
     <Screen top={false}>
       <TaskList
         tourSection="Tasks"
-        tourTaskId={tour?.step === 1 ? planned[0]?.id : undefined}
+        collapseCompleted
+        tourTaskId={tourTaskId}
         tasks={loading || error ? [] : planned}
         today={today}
         showDate={false}
         header={header}
         empty={
           !loading && !error && !showExample ? (
-            <OrbitEmptyState
+            <EmptyList
+              icon="calendar"
               title="На этот день задач нет"
-              description="Добавь задачу или выбери другую дату."
-              label="Создать задачу"
+              label="Добавить задачу"
               disabled={disabled}
               onPress={() =>
                 navigation.navigate("TaskForm", {
@@ -96,5 +103,5 @@ export function TasksScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { gap: 16 },
+  header: { gap: 12 },
 });

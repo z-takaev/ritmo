@@ -5,6 +5,7 @@ import { useTheme } from "../theme/ThemeProvider";
 
 export function FormChip({
   children,
+
   accessibilityLabel,
   onPress,
   disabled,
@@ -41,12 +42,11 @@ export function FormChip({
       <View
         style={[
           styles.surface,
+
           {
-            backgroundColor: selected
-              ? colors.accentSurface
-              : colors.background,
-            borderColor:
-              selected || expanded ? colors.accentText : colors.border,
+            backgroundColor:
+              selected || expanded ? colors.accentSurface : colors.background,
+            borderColor: expanded ? colors.accentText : "transparent",
           },
         ]}
       >
@@ -60,17 +60,19 @@ const styles = StyleSheet.create({
   touch: {
     minHeight: control.touch,
     minWidth: control.touch,
+    maxWidth: "100%",
     justifyContent: "center",
   },
   surface: {
     minHeight: control.compact,
-    paddingHorizontal: spacing.md,
+    marginHorizontal: 3,
+    paddingHorizontal: 8,
     paddingVertical: spacing.sm,
-    borderRadius: control.radius,
+    borderRadius: 12,
     borderWidth: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: 4,
   },
 });

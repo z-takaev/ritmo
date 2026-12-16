@@ -5,7 +5,8 @@ import {
   type PropsWithChildren,
   useEffect,
 } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { RitmoMark } from "./RitmoMark";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useTheme } from "../theme/ThemeProvider";
@@ -24,13 +25,14 @@ export function StartupScreen({
   }, [failed]);
   if (!failed)
     return (
-      <View style={styles.logoScreen}>
-        <Image
-          source={require("../../assets/ritmo-icon.png")}
-          accessibilityLabel="Ritmo"
-          style={styles.logo}
-          resizeMode="contain"
-        />
+      <View style={[styles.logoScreen, { backgroundColor: colors.background }]}>
+        <RitmoMark size={96} />
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { color: colors.text, letterSpacing: -0.8 }]}
+        >
+          Ritmo
+        </Text>
       </View>
     );
   return (
@@ -38,6 +40,7 @@ export function StartupScreen({
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
       <View style={styles.content}>
+        <RitmoMark size={56} />
         <Text
           accessibilityRole="header"
           style={[styles.title, { color: colors.text }]}
@@ -98,12 +101,12 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#101A2B",
+    gap: 16,
   },
-  logo: { width: 200, height: 200 },
+
   screen: { flex: 1, justifyContent: "center", padding: spacing.xl },
   content: { alignItems: "center", gap: spacing.lg },
-  title: { fontSize: 26, fontWeight: "700" },
+  title: { textAlign: "center", fontSize: 24, fontWeight: "700" },
   description: {
     fontSize: 16,
     lineHeight: 24,

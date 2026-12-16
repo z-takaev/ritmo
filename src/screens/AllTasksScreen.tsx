@@ -1,9 +1,10 @@
+import { TaskLoadState } from "../tasks/TaskLoadState";
 import { TourTarget } from "../onboarding/TourTarget";
 import { useSectionTour } from "../onboarding/TourTarget";
 import { ProjectPicker } from "../projects/ProjectPicker";
 import { tasksByProject, type ProjectFilter } from "../projects/model";
 import { useProjects } from "../projects/ProjectsProvider";
-import { OrbitEmptyState } from "../components/OrbitEmptyState";
+import { EmptyList } from "../components/EmptyList";
 import { FloatingAddButton } from "../components/FloatingAddButton";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -11,7 +12,7 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 
 import { ChoiceGroup } from "../components/controls";
-import { LoadState, Screen, ui } from "../components/ui";
+import { Screen, ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
 import {
   filterTasks,
@@ -28,7 +29,7 @@ export function AllTasksScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const [filter, setFilter] = useState<TaskFilter>("all");
-  const { tasks, loading, error, busy, reload } = useTasks();
+  const { tasks, loading, error, busy } = useTasks();
   const today = useToday();
   const projects = useProjects();
   const [projectFilter, setProjectFilter] = useState<ProjectFilter>("all");
@@ -67,16 +68,13 @@ export function AllTasksScreen() {
               value={filter}
               onChange={setFilter}
             />
-            <LoadState
-              loading={loading}
-              error={error}
-              retry={() => void reload()}
-            />
+            <TaskLoadState />
           </TourTarget>
         }
         empty={
           !loading && !error ? (
-            <OrbitEmptyState
+            <EmptyList
+              icon="tasks"
               title="Задач пока нет"
               description="Добавь задачу или выбери другой фильтр."
               label="Создать задачу"

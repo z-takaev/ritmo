@@ -32,6 +32,7 @@ export function MatrixMoveScreen({
   };
   return (
     <BottomSheet
+      icon="matrix"
       title="Переместить задачу"
       disabled={busy}
       onClose={() => navigation.goBack()}
