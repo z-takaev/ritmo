@@ -20,6 +20,7 @@ export function SwipeToDelete({
   label,
   disabled,
   onDelete,
+  onReschedule,
   backgroundColor,
   actionIcon = "trash-outline",
   deleteOnSwipe = false,
@@ -30,6 +31,7 @@ export function SwipeToDelete({
   label: string;
   disabled: boolean;
   onDelete: () => void;
+  onReschedule?: () => void;
   backgroundColor?: string;
   deleteOnSwipe?: boolean;
   actionIcon?: "trash-outline" | "close-outline";
@@ -38,6 +40,7 @@ export function SwipeToDelete({
   isLast?: boolean;
 }>) {
   const { colors } = useTheme();
+  const width = onReschedule ? ACTION_WIDTH * 2 : ACTION_WIDTH;
   const dragging = useDragInteraction();
   const gestureDisabled = disabled || dragging;
   const reducedMotion = useReducedNavigationMotion();
@@ -63,7 +66,7 @@ export function SwipeToDelete({
       })
       .onUpdate((event) => {
         offset.value = Math.max(
-          -ACTION_WIDTH,
+          -width,
           Math.min(0, start.value + event.translationX),
         );
       })
@@ -75,9 +78,8 @@ export function SwipeToDelete({
           runOnJS(onDelete)();
           return;
         }
-        const shouldOpen =
-          offset.value + event.velocityX * 0.06 < -ACTION_WIDTH / 2;
-        settled.value = shouldOpen ? -ACTION_WIDTH : 0;
+        const shouldOpen = offset.value + event.velocityX * 0.06 < -width / 2;
+        settled.value = shouldOpen ? -width : 0;
         offset.value = withTiming(settled.value, { duration });
         runOnJS(setOpen)(shouldOpen);
       })
@@ -88,6 +90,7 @@ export function SwipeToDelete({
       });
     return pan;
   }, [
+    width,
     gestureDisabled,
     duration,
     offset,
@@ -114,11 +117,32 @@ export function SwipeToDelete({
         ]}
       >
         <Animated.View
-          style={[styles.actions, actionsStyle]}
+          style={[styles.actions, { width }, actionsStyle]}
           pointerEvents={open && !gestureDisabled ? "auto" : "none"}
           accessibilityElementsHidden={!open}
           importantForAccessibility={open ? "auto" : "no-hide-descendants"}
         >
+          {onReschedule && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Перенести: ${label}`}
+              disabled={gestureDisabled || !open}
+              onPress={() => {
+                settled.value = 0;
+                offset.value = withTiming(0, { duration });
+                setOpen(false);
+                onReschedule();
+              }}
+              style={[styles.delete, { backgroundColor: colors.accentText }]}
+            >
+              <Ionicons
+                name="calendar-outline"
+                size={23}
+                color={colors.surface}
+                accessible={false}
+              />
+            </Pressable>
+          )}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Удалить: ${label}`}
@@ -167,7 +191,7 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
     bottom: 0,
-    width: ACTION_WIDTH,
+    flexDirection: "row",
   },
   delete: {
     flex: 1,

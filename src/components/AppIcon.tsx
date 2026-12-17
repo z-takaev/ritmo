@@ -32,6 +32,7 @@ export type AppIconName =
   | "coins"
   | "gift"
   | "settings"
+  | "repeat"
   | "bell"
   | "streak"
   | "reorder";
@@ -180,6 +181,9 @@ export function AppIcon({
       )}
       {name === "checklist" && (
         <Path d="M9 6h12M9 12h12M9 18h12M2 5l2 2 2-3M2 11l2 2 2-3M2 17l2 2 2-3" />
+      )}
+      {name === "repeat" && (
+        <Path d="M17 2l4 4-4 4M21 6H7a4 4 0 0 0-4 4v2m4 10-4-4 4-4M3 18h14a4 4 0 0 0 4-4v-2" />
       )}
       {name === "bell" && (
         <>

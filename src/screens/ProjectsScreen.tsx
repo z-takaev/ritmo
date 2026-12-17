@@ -1,3 +1,5 @@
+import { compactSeries } from "../tasks/model";
+import { useToday } from "../tasks/useToday";
 import { useSectionTour } from "../onboarding/TourTarget";
 import { useMemo } from "react";
 import { useNavigation } from "@react-navigation/native";
@@ -89,14 +91,15 @@ export function ProjectsScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const projects = useProjects();
+  const today = useToday();
   const tasks = useTasks();
   const counts = useMemo(() => {
     const result = new Map<number, number>();
-    for (const task of tasks.tasks)
+    for (const task of compactSeries(tasks.tasks, today))
       if (!task.completedAt && task.projectId != null)
         result.set(task.projectId, (result.get(task.projectId) ?? 0) + 1);
     return result;
-  }, [tasks.tasks]);
+  }, [tasks.tasks, today]);
   const loading = projects.loading || tasks.loading;
   const error = projects.error || tasks.error;
   const disabled = projects.busy || tasks.busy || loading || !!error;

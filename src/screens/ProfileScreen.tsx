@@ -7,6 +7,7 @@ import { Button, Content, LoadState, Screen, ui } from "../components/ui";
 import { ActivityChart } from "../statistics/ActivityChart";
 import { periodFor, shiftPeriod, type PeriodKind } from "../statistics/model";
 import { calculateProfileStatistics } from "../statistics/profile";
+import { levelProgress } from "../statistics/experience";
 import { useStatistics } from "../statistics/useStatistics";
 import { formatDate } from "../tasks/dates";
 import { useToday } from "../tasks/useToday";
@@ -33,6 +34,7 @@ export function ProfileScreen() {
     [snapshot, period.from, period.to, today, kind],
   );
   const { current } = profile;
+  const xp = levelProgress(snapshot.experience ?? 0);
   const [allStreaks, setAllStreaks] = useState(false);
   const changePeriod = (direction: -1 | 1) => {
     if (direction === 1 && period.to >= today) return;
@@ -46,6 +48,45 @@ export function ProfileScreen() {
         contentStyle={styles.content}
         tourSection="Profile"
       >
+        {!loading && !error && (
+          <View
+            style={[ui.panel, { backgroundColor: colors.surface, gap: 8 }]}
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={`Уровень ${xp.level}`}
+            accessibilityValue={{
+              min: 0,
+              max: xp.required,
+              now: xp.earned,
+              text: `${xp.earned} из ${xp.required} XP`,
+            }}
+          >
+            <View style={[ui.row, { justifyContent: "space-between" }]}>
+              <Text style={[ui.sectionTitle, { color: colors.text }]}>
+                Уровень {xp.level}
+              </Text>
+              <Text style={[ui.caption, { color: colors.accentText }]}>
+                {xp.earned} / {xp.required} XP
+              </Text>
+            </View>
+            <View
+              style={{
+                height: 5,
+                borderRadius: 3,
+                backgroundColor: colors.border,
+              }}
+            >
+              <View
+                style={{
+                  height: 5,
+                  borderRadius: 3,
+                  backgroundColor: colors.accentText,
+                  width: `${(100 * xp.earned) / xp.required}%`,
+                }}
+              />
+            </View>
+          </View>
+        )}
         <TourTarget
           id="profile-period"
           style={[styles.periodPicker, { backgroundColor: colors.surface }]}

@@ -5,7 +5,8 @@ import { useTheme } from "../theme/ThemeProvider";
 
 export function FormChip({
   children,
-
+  compact = false,
+  onLongPress,
   accessibilityLabel,
   onPress,
   disabled,
@@ -13,6 +14,8 @@ export function FormChip({
   expanded,
   accessibilityRole = "button",
 }: PropsWithChildren<{
+  compact?: boolean;
+  onLongPress?: () => void;
   accessibilityLabel: string;
   onPress: () => void;
   disabled?: boolean;
@@ -34,6 +37,7 @@ export function FormChip({
       }}
       disabled={disabled}
       onPress={onPress}
+      onLongPress={onLongPress}
       style={({ pressed }) => [
         styles.touch,
         { opacity: disabled ? 0.5 : pressed ? 0.7 : 1 },
@@ -42,7 +46,7 @@ export function FormChip({
       <View
         style={[
           styles.surface,
-
+          compact && styles.compactSurface,
           {
             backgroundColor:
               selected || expanded ? colors.accentSurface : colors.background,
@@ -63,6 +67,7 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
     justifyContent: "center",
   },
+  compactSurface: { paddingHorizontal: 3, gap: 3 },
   surface: {
     minHeight: control.compact,
     marginHorizontal: 3,

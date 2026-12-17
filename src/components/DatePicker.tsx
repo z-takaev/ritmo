@@ -18,11 +18,13 @@ export function DatePicker({
   value,
   onSelect,
   disabled,
+  selectedDates,
   clearLabel = "Без даты",
 }: {
   value: string | null;
   onSelect: (date: string | null) => void;
   disabled: boolean;
+  selectedDates?: string[];
   clearLabel?: string;
 }) {
   const { colors } = useTheme();
@@ -43,7 +45,10 @@ export function DatePicker({
     <View style={[styles.panel, { backgroundColor: colors.background }]}>
       <View style={[styles.shortcuts, { borderBottomColor: colors.border }]}>
         {shortcuts.map(({ label, date }) => {
-          const selected = value === date;
+          const selected =
+            selectedDates && date
+              ? selectedDates.includes(date)
+              : value === date;
           return (
             <Pressable
               key={label}
@@ -122,7 +127,9 @@ export function DatePicker({
         {monthDates(month).map((week) => (
           <View key={week[0]} style={styles.week}>
             {week.map((date) => {
-              const selected = date === value;
+              const selected = selectedDates
+                ? selectedDates.includes(date)
+                : date === value;
               const current = date === today;
               return (
                 <Pressable

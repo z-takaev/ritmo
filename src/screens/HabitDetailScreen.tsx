@@ -11,7 +11,7 @@ import { HabitCompletionControl } from "../habits/HabitRow";
 import { useHabits } from "../habits/HabitsProvider";
 import { habitStats, scheduleFor, weekdays } from "../habits/model";
 import type { RootStackParams } from "../navigation/types";
-import { localDate } from "../tasks/dates";
+import { formatDate, localDate } from "../tasks/dates";
 import { useToday } from "../tasks/useToday";
 import { useTheme } from "../theme/ThemeProvider";
 
@@ -40,7 +40,8 @@ export function HabitDetailScreen({
         </Content>
       </Screen>
     );
-  const days = scheduleFor(habit, today);
+  const start = habit.schedules[0].effectiveFrom;
+  const days = scheduleFor(habit, start > today ? start : today);
   const deleteHabit = () => {
     if (!busy)
       void remove(habit.id)
@@ -76,6 +77,7 @@ export function HabitDetailScreen({
           </View>
         </View>
         <Text style={[ui.body, { color: colors.secondary }]}>
+          {start > today && `С ${formatDate(start)} · `}
           {weekdays
             .filter((day) => days.includes(day.value))
             .map((day) => day.label)

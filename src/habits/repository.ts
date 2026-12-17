@@ -3,8 +3,10 @@ import { inTransaction } from "../database/transaction";
 import { award, reverse } from "../coins/ledger";
 import type { TaskConnection, TaskDatabase } from "../tasks/repository";
 import {
+  unrestrictedStart,
   completionCount,
   isScheduled,
+  scheduleFor,
   validateHabit,
   type Habit,
   type HabitInput,
@@ -106,7 +108,7 @@ export class HabitRepository {
       await transaction.runAsync(
         "INSERT INTO habit_schedules (habit_id, effective_from, weekdays) VALUES (?, ?, ?)",
         rows[0].id,
-        "0001-01-01",
+        habit.startDate ?? unrestrictedStart,
         JSON.stringify(habit.weekdays),
       );
     });
@@ -124,6 +126,29 @@ export class HabitRepository {
     await inTransaction(this.database, async (transaction) => {
       const existing = (await readHabits(transaction, id))[0];
       if (!existing) throw new Error("Привычка недоступна для изменения.");
+      const first = existing.schedules[0].effectiveFrom;
+      const start = habit.startDate ?? first;
+      if (start !== first) {
+        if (existing.marks.some((mark) => mark.completed && mark.date < start))
+          throw new Error(
+            "Дата начала не может быть позже первого выполнения.",
+          );
+        const days =
+          start < first
+            ? existing.schedules[0].weekdays
+            : scheduleFor(existing, start);
+        await transaction.runAsync(
+          "DELETE FROM habit_schedules WHERE habit_id = ? AND effective_from <= ?",
+          id,
+          start < first ? first : start,
+        );
+        await transaction.runAsync(
+          "INSERT INTO habit_schedules (habit_id, effective_from, weekdays) VALUES (?, ?, ?)",
+          id,
+          start,
+          JSON.stringify(days),
+        );
+      }
       const counted = await supportsCounts(transaction);
       await transaction.runAsync(
         `UPDATE habits SET title = ?, difficulty = ?, reward_override = ?, updated_at = ?${counted ? ", repeatable = ?" : ""} WHERE id = ?`,
@@ -138,7 +163,7 @@ export class HabitRepository {
         `INSERT INTO habit_schedules (habit_id, effective_from, weekdays) VALUES (?, ?, ?)
         ON CONFLICT(habit_id, effective_from) DO UPDATE SET weekdays = excluded.weekdays`,
         id,
-        effectiveFrom,
+        start > effectiveFrom ? start : effectiveFrom,
         JSON.stringify(habit.weekdays),
       );
     });

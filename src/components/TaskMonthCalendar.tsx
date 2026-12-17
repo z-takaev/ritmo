@@ -28,6 +28,7 @@ export function TaskMonthCalendar({
   tasksByDate,
   projects,
   onSelect,
+  onChangeMonth,
   availableHeight,
 }: {
   selected: string;
@@ -35,6 +36,7 @@ export function TaskMonthCalendar({
   tasksByDate: ReadonlyMap<string, readonly Task[]>;
   projects: readonly Project[];
   onSelect: (date: string) => void;
+  onChangeMonth: (date: string) => void;
   availableHeight: number;
 }) {
   const { colors } = useTheme();
@@ -56,8 +58,8 @@ export function TaskMonthCalendar({
     () => new Map(projects.map((project) => [project.id, project.color])),
     [projects],
   );
-  const current = useRef({ selected, onSelect });
-  current.current = { selected, onSelect };
+  const current = useRef({ selected, onChangeMonth });
+  current.current = { selected, onChangeMonth };
   const swipe = useMemo(
     () =>
       PanResponder.create({
@@ -70,7 +72,7 @@ export function TaskMonthCalendar({
             Math.abs(gesture.dx) < Math.abs(gesture.dy) * 1.5
           )
             return;
-          const { selected: date, onSelect: select } = current.current;
+          const { selected: date, onChangeMonth: select } = current.current;
           select(shiftCalendarMonth(date, gesture.dx < 0 ? 1 : -1));
         },
         onPanResponderTerminationRequest: () => true,
@@ -124,7 +126,9 @@ export function TaskMonthCalendar({
               key={direction}
               icon={direction === -1 ? "previous" : "next"}
               label={direction === -1 ? "Предыдущий месяц" : "Следующий месяц"}
-              onPress={() => onSelect(shiftCalendarMonth(selected, direction))}
+              onPress={() =>
+                onChangeMonth(shiftCalendarMonth(selected, direction))
+              }
             />
           ))}
         </View>

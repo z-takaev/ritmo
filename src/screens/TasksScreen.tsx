@@ -3,9 +3,9 @@ import { OnboardingOffer } from "../onboarding/OnboardingOffer";
 import { TourExampleTask } from "../onboarding/TourExampleTask";
 import { useOptionalTour } from "../onboarding/TourContext";
 import { ReminderStatus } from "../reminders/ReminderStatus";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useTaskDate } from "../navigation/TaskDateProvider";
 import { StyleSheet, View } from "react-native";
 
@@ -23,7 +23,11 @@ export function TasksScreen() {
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const today = useToday();
   const { selectedDate, setSelectedDate } = useTaskDate();
-  const { tasks, loading, error, busy, reload } = useTasks();
+  const { tasks, loading, error, busy, reload, loadMonth } = useTasks();
+  const month = selectedDate.slice(0, 7);
+  useFocusEffect(
+    useCallback(() => loadMonth?.(month + "-01"), [month, loadMonth]),
+  );
   const planned = useMemo(
     () => tasks.filter((task) => task.scheduledDate === selectedDate),
     [tasks, selectedDate],

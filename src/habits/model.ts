@@ -6,7 +6,9 @@ import {
   type Task,
 } from "../tasks/model";
 
+export const unrestrictedStart = "0001-01-01";
 export type HabitInput = {
+  startDate?: string;
   repeatable?: boolean;
   title: string;
   weekdays: number[];
@@ -37,6 +39,7 @@ export const weekdays = [
 ];
 
 export function validateHabit(input: HabitInput): HabitInput {
+  if (input.startDate !== undefined) parseDate(input.startDate);
   if (input.repeatable !== undefined && typeof input.repeatable !== "boolean")
     throw new Error("Некорректный тип привычки.");
   const title = input.title.trim();
@@ -77,6 +80,7 @@ export function isCompleted(habit: Habit, date: string): boolean {
   return habit.marks.some((mark) => mark.date === date && mark.completed);
 }
 export function isScheduled(habit: Habit, date: string): boolean {
+  if (date < habit.schedules[0]?.effectiveFrom) return false;
   return (
     habit.marks.some((mark) => mark.date === date) ||
     scheduleFor(habit, date).includes(parseDate(date).getDay())
@@ -99,6 +103,8 @@ function countWeekdays(from: string, to: string, days: number[]): number {
   return result;
 }
 export function countPlanned(habit: Habit, from: string, to: string): number {
+  if (from < habit.schedules[0]?.effectiveFrom)
+    from = habit.schedules[0].effectiveFrom;
   const end = to;
   if (from > end) return 0;
   let result = 0;
@@ -121,6 +127,8 @@ export function countPlanned(habit: Habit, from: string, to: string): number {
   return result;
 }
 export function trackingStart(habit: Habit): string {
+  const first = habit.schedules[0]?.effectiveFrom;
+  if (first && first !== unrestrictedStart) return first;
   return habit.marks.reduce(
     (date, mark) => (mark.date < date ? mark.date : date),
     habit.createdDate,

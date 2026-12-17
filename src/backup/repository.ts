@@ -5,6 +5,7 @@ import {
 } from "../onboarding/model";
 import type { TaskConnection, TaskDatabase } from "../tasks/repository";
 import {
+  addLegacyExperience,
   tableColumns,
   validateBackupData,
   type BackupData,
@@ -20,6 +21,7 @@ const deletionOrder: BackupTable[] = [
   "goals",
   "habits",
   "tasks",
+  "task_series",
   "projects",
   "coin_rates",
   "app_settings",
@@ -80,7 +82,17 @@ export class BackupRepository {
       const hasMatrix = taskColumns.some(
         (column) => column.name === "matrix_quadrant",
       );
+      const hasExperience = taskColumns.some(
+        (column) => column.name === "completion_xp",
+      );
+      const hasSeries = taskColumns.some(
+        (column) => column.name === "series_id",
+      );
       for (const table of tables) {
+        if (table === "task_series" && !hasSeries) {
+          data.task_series = [];
+          continue;
+        }
         if (table === "notifications" && !hasNotifications) {
           data.notifications = [];
           continue;
@@ -90,16 +102,23 @@ export class BackupRepository {
           continue;
         }
         const columns = tableColumns[table].map((column) =>
-          table === "tasks" && column === "matrix_quadrant" && !hasMatrix
-            ? "NULL AS matrix_quadrant"
-            : table === "tasks" && column === "project_id" && !hasProjects
-              ? "NULL AS project_id"
-              : column,
+          !hasExperience && (column === "completion_xp" || column === "mark_xp")
+            ? `NULL AS ${column}`
+            : table === "tasks" &&
+                !hasSeries &&
+                (column === "series_id" || column === "occurrence_date")
+              ? `NULL AS ${column}`
+              : table === "tasks" && column === "matrix_quadrant" && !hasMatrix
+                ? "NULL AS matrix_quadrant"
+                : table === "tasks" && column === "project_id" && !hasProjects
+                  ? "NULL AS project_id"
+                  : column,
         );
         data[table] = await connection.getAllAsync(
           `SELECT ${columns.join(", ")} FROM ${table} ORDER BY ${table === "sqlite_sequence" ? "name" : tableColumns[table][0]}`,
         );
       }
+      if (!hasExperience) addLegacyExperience(data);
       validateBackupData(data);
       await checkConsistency(connection);
       return data;

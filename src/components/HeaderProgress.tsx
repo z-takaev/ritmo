@@ -4,10 +4,10 @@ import { useReducedNavigationMotion } from "../navigation/motion";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 
 import { useHabits } from "../habits/HabitsProvider";
-import { isCompleted, isScheduled } from "../habits/model";
+import { useCoins } from "../coins/CoinsProvider";
+import { dayRewards } from "../coins/dayRewards";
 import { useTaskDate } from "../navigation/TaskDateProvider";
 import { useTasks } from "../tasks/TasksProvider";
-import { dayProgress } from "../tasks/model";
 import { useToday } from "../tasks/useToday";
 import { useTheme } from "../theme/ThemeProvider";
 
@@ -16,22 +16,29 @@ export function HeaderProgress({ section }: { section: "Habits" | "Tasks" }) {
   const habits = useHabits();
   const { selectedDate } = useTaskDate();
   const today = useToday();
-  const progress = useMemo(() => {
-    if (section !== "Habits") return dayProgress(tasks.tasks, selectedDate);
-    const planned = habits.habits.filter((habit) => isScheduled(habit, today));
-    const completed = planned.filter((habit) =>
-      isCompleted(habit, today),
-    ).length;
-    return {
-      total: planned.length,
-      completed,
-      percent: planned.length
-        ? Math.round((completed / planned.length) * 100)
-        : 0,
-    };
-  }, [section, tasks.tasks, habits.habits, selectedDate, today]);
+  const coins = useCoins();
+  const date = section === "Tasks" ? selectedDate : today;
+  const progress = useMemo(
+    () =>
+      dayRewards(
+        section,
+        date,
+        tasks.tasks,
+        habits.habits,
+        coins.rates,
+        coins.history,
+      ),
+    [section, date, tasks.tasks, habits.habits, coins.rates, coins.history],
+  );
   const source = section === "Habits" ? habits : tasks;
-  if (source.loading || source.error || !progress.total) return null;
+  if (
+    coins.loading ||
+    coins.error ||
+    source.loading ||
+    source.error ||
+    !progress.total
+  )
+    return null;
   return (
     <View
       accessible
@@ -45,7 +52,7 @@ export function HeaderProgress({ section }: { section: "Habits" | "Tasks" }) {
         min: 0,
         max: progress.total,
         now: progress.completed,
-        text: `${progress.percent}%, ${progress.completed} из ${progress.total}`,
+        text: `Выполнено ${progress.percent}%, ${progress.completed} из ${progress.total}, получено монет ${progress.earned} из ${progress.available}`,
       }}
       style={styles.day}
     >
@@ -55,9 +62,9 @@ export function HeaderProgress({ section }: { section: "Habits" | "Tasks" }) {
 }
 function ProgressDisplay({
   percent,
-  completed,
-  total,
-}: ReturnType<typeof dayProgress>) {
+  earned,
+  available,
+}: ReturnType<typeof dayRewards>) {
   const { colors } = useTheme();
   const reducedMotion = useReducedNavigationMotion();
   const focused = useIsFocused();
@@ -87,11 +94,24 @@ function ProgressDisplay({
     return () => transition.stop();
   }, [animatedPercent, percent, reducedMotion, focused]);
 
+  const noun =
+    available % 10 === 1 && available % 100 !== 11 ? "монеты" : "монет";
   return (
     <>
-      <Text style={[styles.summary, { color: colors.secondary }]}>
-        Выполнено {completed} из {total}
-      </Text>
+      <View style={styles.labels}>
+        <Text style={[styles.summary, { color: colors.secondary }]}>
+          Получено {earned.toLocaleString("ru-RU")} из{" "}
+          {available.toLocaleString("ru-RU")} {noun}
+        </Text>
+        <Text
+          style={[
+            styles.summary,
+            { color: colors.accentText, fontWeight: "600" },
+          ]}
+        >
+          Выполнено {Math.round(displayedPercent)}%
+        </Text>
+      </View>
       <View style={[styles.track, { backgroundColor: colors.border }]}>
         <View
           style={{
@@ -102,17 +122,19 @@ function ProgressDisplay({
           }}
         />
       </View>
-      <Text style={[styles.summary, { color: colors.secondary }]}>
-        {Math.round(displayedPercent)}%
-      </Text>
     </>
   );
 }
 const styles = StyleSheet.create({
-  day: {
+  labels: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    columnGap: 6,
+  },
+  day: {
+    gap: 6,
     paddingHorizontal: 4,
     minHeight: 20,
   },
@@ -122,5 +144,5 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
     flexShrink: 1,
   },
-  track: { flex: 1, minWidth: 32, height: 5, borderRadius: 3 },
+  track: { height: 5, borderRadius: 3 },
 });

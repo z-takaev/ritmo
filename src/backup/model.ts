@@ -1,3 +1,4 @@
+import { experience } from "../statistics/experience";
 import { validateMatrixGroup } from "../matrix/model";
 import {
   rewardSoundMetadataKey,
@@ -18,7 +19,7 @@ import {
   bottomTabsMetadataKey,
   validateBottomTabs,
 } from "../navigation/items";
-import { validateChecklist } from "../tasks/model";
+import { validateChecklist, validateTask } from "../tasks/model";
 import { SCHEMA_VERSION } from "../database/migrations";
 import { parseDate } from "../tasks/dates";
 export const BACKUP_VERSION = 1;
@@ -35,8 +36,19 @@ export const tableColumns = {
     "updated_at",
     "deleted_at",
   ],
+  task_series: [
+    "id",
+    "start_date",
+    "end_date",
+    "weekdays",
+    "template",
+    "project_id",
+  ],
   tasks: [
     "id",
+    "completion_xp",
+    "series_id",
+    "occurrence_date",
     "project_id",
     "matrix_quadrant",
     "title",
@@ -75,7 +87,14 @@ export const tableColumns = {
     "created_at",
   ],
   habit_schedules: ["habit_id", "effective_from", "weekdays"],
-  habit_marks: ["habit_id", "date", "completed", "updated_at", "count"],
+  habit_marks: [
+    "habit_id",
+    "date",
+    "completed",
+    "updated_at",
+    "count",
+    "mark_xp",
+  ],
   coin_rates: ["difficulty", "amount"],
   coin_operations: [
     "id",
@@ -141,7 +160,9 @@ function record(value: unknown): value is Record<string, unknown> {
 const numeric = new Set([
   "id",
   "entity_id",
+  "completion_xp",
   "project_id",
+  "series_id",
   "habit_id",
   "goal_id",
   "operation_id",
@@ -161,6 +182,9 @@ const numeric = new Set([
   "expected_count",
 ]);
 const dates = new Set([
+  "start_date",
+  "end_date",
+  "occurrence_date",
   "deadline",
   "scheduled_date",
   "created_date",
@@ -408,7 +432,52 @@ export function validateBackupData(
       .filter((project) => project.deleted_at === null)
       .map((project) => project.id),
   );
+  for (const mark of data.habit_marks) {
+    if (typeof mark.mark_xp !== "string") invalid();
+    try {
+      const values = JSON.parse(mark.mark_xp);
+      if (
+        !Array.isArray(values) ||
+        values.length !== mark.count ||
+        values.some((value) => ![5, 10, 20].includes(value))
+      )
+        invalid();
+    } catch {
+      invalid();
+    }
+  }
+  const seriesIds = new Set(data.task_series.map((row) => row.id));
+  for (const row of data.task_series) {
+    if (
+      typeof row.id !== "number" ||
+      row.id < 1 ||
+      typeof row.start_date !== "string" ||
+      typeof row.weekdays !== "string" ||
+      typeof row.template !== "string" ||
+      (row.project_id !== null && !activeProjects.has(row.project_id))
+    )
+      invalid();
+    try {
+      validateTask({
+        ...JSON.parse(row.template),
+        scheduledDate: row.start_date,
+      });
+    } catch {
+      invalid();
+    }
+  }
   for (const task of data.tasks) {
+    if (
+      task.completed_at === null
+        ? task.completion_xp !== 0
+        : ![5, 10, 20].includes(Number(task.completion_xp))
+    )
+      invalid();
+    if (
+      (task.series_id === null) !== (task.occurrence_date === null) ||
+      (task.series_id !== null && !seriesIds.has(task.series_id))
+    )
+      invalid();
     try {
       validateMatrixGroup(task.matrix_quadrant);
     } catch {
@@ -424,6 +493,34 @@ export function validateBackupData(
     if (typeof task.checklist !== "string") invalid();
   }
 }
+export function addLegacyExperience(data: BackupData) {
+  const reward = (difficulty: Cell) =>
+    experience[difficulty as keyof typeof experience];
+  const habits = new Map(
+    data.habits.map((row) => [row.id, reward(row.difficulty)]),
+  );
+  for (const task of data.tasks)
+    task.completion_xp = task.completed_at ? reward(task.difficulty) : 0;
+  let remaining = Math.floor(MAX_BACKUP_BYTES / 2);
+  for (const mark of data.habit_marks) {
+    if (
+      typeof mark.count !== "number" ||
+      !Number.isSafeInteger(mark.count) ||
+      mark.count < 0 ||
+      mark.count > remaining
+    )
+      invalid();
+    remaining -= mark.count;
+    const amount = habits.get(mark.habit_id);
+    if (!amount) invalid();
+    mark.mark_xp = mark.count
+      ? `[${String(amount)
+          .concat(",")
+          .repeat(mark.count - 1)}${amount}]`
+      : "[]";
+  }
+}
+
 function checkSize(text: string): void {
   let bytes = 0;
   for (const character of text) {
@@ -471,7 +568,7 @@ export async function decodeBackup(
   if (payload.app !== "ritmo") invalid();
   if (
     payload.version !== BACKUP_VERSION ||
-    ![9, 10, 11, 12, 13, 14, 15, 16, SCHEMA_VERSION].includes(
+    ![9, 10, 11, 12, 13, 14, 15, 16, 17, 18, SCHEMA_VERSION].includes(
       Number(payload.schemaVersion),
     )
   )
@@ -588,6 +685,25 @@ export async function decodeBackup(
         };
       },
     );
+    payload.schemaVersion = 17;
+  }
+  if (payload.schemaVersion === 17 && record(payload.data)) {
+    if (!Array.isArray(payload.data.tasks)) invalid();
+    payload.data.task_series ??= [];
+    payload.data.tasks = payload.data.tasks.map((row) => {
+      if (!record(row)) invalid();
+      return { series_id: null, occurrence_date: null, ...row };
+    });
+    payload.schemaVersion = 18;
+  }
+  if (payload.schemaVersion === 18 && record(payload.data)) {
+    if (
+      !Array.isArray(payload.data.tasks) ||
+      !Array.isArray(payload.data.habits) ||
+      !Array.isArray(payload.data.habit_marks)
+    )
+      invalid();
+    addLegacyExperience(payload.data as BackupData);
     payload.schemaVersion = SCHEMA_VERSION;
   }
   validateBackupData(payload.data);

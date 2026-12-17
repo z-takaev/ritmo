@@ -1,3 +1,4 @@
+import { compactSeries } from "../tasks/model";
 import { TaskLoadState } from "../tasks/TaskLoadState";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -24,8 +25,7 @@ export function MatrixScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { colors } = useTheme();
-  const { width, height, fontScale } = useWindowDimensions();
-  const shortGrid = height < 750 || fontScale > 1.2;
+  const { width } = useWindowDimensions();
   const { tasks, busy, loading, error, moveToMatrix } = useTasks();
   const projects = useProjects();
   const today = useToday();
@@ -36,8 +36,11 @@ export function MatrixScreen() {
       ? "all"
       : projectFilter;
   const groups = useMemo(
-    () => groupMatrixTasks(tasksByProject(tasks, selectedProject)),
-    [tasks, selectedProject],
+    () =>
+      groupMatrixTasks(
+        compactSeries(tasksByProject(tasks, selectedProject), today),
+      ),
+    [tasks, selectedProject, today],
   );
   const disabled =
     busy || loading || !!error || projects.loading || !!projects.error;
@@ -88,7 +91,7 @@ export function MatrixScreen() {
           <TaskLoadState />
         </View>
         {!loading && !error && (
-          <View style={[styles.grid, shortGrid && { marginBottom: 72 }]}>
+          <View style={styles.grid}>
             {[0, 1].map((row) => (
               <View key={row} style={styles.gridRow}>
                 {matrixQuadrants.slice(row * 2, row * 2 + 2).map((quadrant) => (
@@ -102,7 +105,6 @@ export function MatrixScreen() {
                     hovered={drag?.target === quadrant.value}
                     handlers={handlers}
                     today={today}
-                    reserveAddButton={!shortGrid && quadrant.value === "review"}
                     cellRef={cellRefs[quadrant.value]!}
                     onLayout={onCellLayout}
                   />

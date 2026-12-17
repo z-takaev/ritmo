@@ -16,19 +16,21 @@ import {
 } from "react";
 
 import type { Task, TaskInput } from "./model";
+import { useToday } from "./useToday";
 import { TaskRepository } from "./repository";
 import { useCompletionSound } from "./useCompletionSound";
 
 type TasksContextValue = {
   tasks: Task[];
+  loadMonth: (date: string) => void;
   loading: boolean;
   busy: boolean;
   error: string | null;
   reload: () => Promise<void>;
   create: (input: TaskInput) => Promise<void>;
-  update: (id: number, input: TaskInput) => Promise<void>;
+  update: (id: number, input: TaskInput, following?: boolean) => Promise<void>;
   setCompleted: (id: number, completed: boolean) => Promise<void>;
-  remove: (id: number) => Promise<void>;
+  remove: (id: number, following?: boolean) => Promise<void>;
   moveToMatrix: (id: number, quadrant: MatrixGroup) => Promise<void>;
   reorder: (ids: readonly number[]) => Promise<void>;
 };
@@ -52,11 +54,13 @@ export function TasksProvider({ children }: PropsWithChildren) {
   const locked = useRef(false);
   const generation = useRef(0);
 
+  const today = useToday();
+  const month = useRef<string | undefined>(undefined);
   const reload = useCallback(async () => {
     if (collectionState.current.pending) return;
     const request = ++generation.current;
     try {
-      const data = await repository.list();
+      const data = await repository.list(month.current, today);
       if (request === generation.current) {
         setTasks(data);
         setError(null);
@@ -67,7 +71,17 @@ export function TasksProvider({ children }: PropsWithChildren) {
     } finally {
       if (request === generation.current) setLoading(false);
     }
-  }, [repository, collectionState, setTasks]);
+  }, [repository, collectionState, setTasks, today]);
+
+  const loadMonth = useCallback(
+    (date: string) => {
+      if (month.current === date) return;
+      month.current = date;
+      if (collectionState.current.items.some((task) => task.seriesId))
+        void reload();
+    },
+    [collectionState, reload],
+  );
 
   useEffect(() => {
     void reload();
@@ -97,12 +111,14 @@ export function TasksProvider({ children }: PropsWithChildren) {
   const value = useMemo<TasksContextValue>(
     () => ({
       tasks,
+      loadMonth,
       loading,
       busy,
       error,
       reload,
       create: (input) => mutate(() => repository.create(input)),
-      update: (id, input) => mutate(() => repository.update(id, input)),
+      update: (id, input, following) =>
+        mutate(() => repository.update(id, input, following)),
       setCompleted: async (id, completed) => {
         let completedAt: string | null = null;
         await mutate(async () => {
@@ -126,7 +142,19 @@ export function TasksProvider({ children }: PropsWithChildren) {
           });
         }
       },
-      remove: async (id) => {
+      remove: async (id, following) => {
+        if (following) {
+          await mutate(async () => {
+            const restore = await repository.deleteFollowing(id);
+            feedback.show({
+              key: `tasks:delete:${id}`,
+              message: "Повторы удалены",
+              actionLabel: "Восстановить",
+              action: () => mutate(restore),
+            });
+          });
+          return;
+        }
         const removed = collectionState.current.items.find(
           (item) => item.id === id,
         );
@@ -168,6 +196,7 @@ export function TasksProvider({ children }: PropsWithChildren) {
     }),
     [
       tasks,
+      loadMonth,
       loading,
       busy,
       error,

@@ -1,8 +1,9 @@
 import { EmptyList } from "../components/EmptyList";
 import { useSectionTour } from "../onboarding/TourTarget";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useMemo, useRef, useState } from "react";
+import { useReducedNavigationMotion } from "../navigation/motion";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTourScroll } from "../onboarding/TourTarget";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useCoins } from "../coins/CoinsProvider";
@@ -32,6 +33,21 @@ export function CalendarScreen() {
   const { colors } = useTheme();
   const today = useToday();
   const [selectedDate, setSelectedDate] = useState(localDate);
+  const reducedMotion = useReducedNavigationMotion();
+  const headingOffset = useRef(0);
+  const [selection, setSelection] = useState<{ animated: boolean } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!selection) return;
+    const frame = requestAnimationFrame(() => {
+      listRef.current?.scrollToOffset({
+        offset: headingOffset.current,
+        animated: selection.animated,
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selection]);
   const [availableHeight, setAvailableHeight] = useState(0);
   const compact = availableHeight > 0 && availableHeight < 650;
   const [expandedDate, setExpandedDate] = useState<string | null>(null);
@@ -39,6 +55,11 @@ export function CalendarScreen() {
   const tasks = useTasks();
   const projects = useProjects();
   const coins = useCoins();
+  const { loadMonth } = tasks;
+  const month = selectedDate.slice(0, 7);
+  useFocusEffect(
+    useCallback(() => loadMonth?.(month + "-01"), [month, loadMonth]),
+  );
   const tasksByDate = useMemo(
     () => calendarTasksByDate(tasks.tasks),
     [tasks.tasks],
@@ -96,7 +117,11 @@ export function CalendarScreen() {
                   today={today}
                   tasksByDate={loading || error ? new Map() : tasksByDate}
                   projects={projects.projects}
-                  onSelect={setSelectedDate}
+                  onChangeMonth={setSelectedDate}
+                  onSelect={(date) => {
+                    setSelectedDate(date);
+                    setSelection({ animated: !reducedMotion });
+                  }}
                 />
                 <LoadState
                   loading={loading}
@@ -104,6 +129,9 @@ export function CalendarScreen() {
                   retry={() => void reload()}
                 />
                 <View
+                  onLayout={({ nativeEvent }) => {
+                    headingOffset.current = nativeEvent.layout.y;
+                  }}
                   style={[
                     styles.dateHeading,
                     !compact && { paddingRight: 64, minHeight: 64 },

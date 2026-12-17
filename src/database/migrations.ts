@@ -295,6 +295,57 @@ export const migrations: readonly Migration[] = [
       WHERE key = 'side_menu' AND NOT EXISTS
         (SELECT 1 FROM json_each(app_metadata.value) WHERE value = 'Matrix');`,
   },
+  {
+    version: 18,
+    sql: `CREATE TABLE task_series (
+      id INTEGER PRIMARY KEY,
+      start_date TEXT NOT NULL,
+      end_date TEXT,
+      weekdays TEXT NOT NULL,
+      template TEXT NOT NULL,
+      project_id INTEGER REFERENCES projects(id)
+    );
+    ALTER TABLE tasks ADD COLUMN series_id INTEGER REFERENCES task_series(id);
+    ALTER TABLE tasks ADD COLUMN occurrence_date TEXT;
+    CREATE UNIQUE INDEX tasks_occurrence ON tasks(series_id, occurrence_date);
+    CREATE UNIQUE INDEX tasks_series_day ON tasks(series_id, scheduled_date)
+      WHERE deleted_at IS NULL AND series_id IS NOT NULL;`,
+  },
+  {
+    version: 19,
+    sql: `ALTER TABLE tasks ADD COLUMN completion_xp INTEGER NOT NULL DEFAULT 0
+      CHECK (completion_xp IN (0,5,10,20));
+    UPDATE tasks SET completion_xp=CASE difficulty WHEN 'low' THEN 5 WHEN 'high' THEN 20 ELSE 10 END
+      WHERE completed_at IS NOT NULL;
+    CREATE TRIGGER task_experience AFTER UPDATE OF completed_at ON tasks
+    WHEN OLD.completed_at IS NOT NEW.completed_at
+    BEGIN
+      UPDATE tasks SET completion_xp=CASE WHEN NEW.completed_at IS NULL THEN 0
+        WHEN NEW.difficulty='low' THEN 5 WHEN NEW.difficulty='high' THEN 20 ELSE 10 END WHERE id=NEW.id;
+    END;
+    ALTER TABLE habit_marks ADD COLUMN mark_xp TEXT;
+    UPDATE habit_marks SET mark_xp=(
+      WITH RECURSIVE ticks(n) AS (SELECT 1 WHERE habit_marks.count>0
+        UNION ALL SELECT n+1 FROM ticks WHERE n<habit_marks.count)
+      SELECT json_group_array(CASE h.difficulty WHEN 'low' THEN 5 WHEN 'high' THEN 20 ELSE 10 END)
+      FROM ticks JOIN habits h ON h.id=habit_marks.habit_id
+    );
+    CREATE TRIGGER habit_first_experience AFTER INSERT ON habit_marks WHEN NEW.mark_xp IS NULL
+    BEGIN
+      UPDATE habit_marks SET mark_xp=(SELECT json_array(CASE difficulty WHEN 'low' THEN 5
+        WHEN 'high' THEN 20 ELSE 10 END) FROM habits WHERE id=NEW.habit_id)
+        WHERE habit_id=NEW.habit_id AND date=NEW.date;
+    END;
+    CREATE TRIGGER habit_experience AFTER UPDATE OF count ON habit_marks WHEN NEW.count != OLD.count
+    BEGIN
+      UPDATE habit_marks SET mark_xp=CASE
+        WHEN NEW.count=0 THEN '[]'
+        WHEN NEW.count<OLD.count THEN json_remove(OLD.mark_xp, '$[#-1]')
+        ELSE json_insert(OLD.mark_xp, '$[#]', (SELECT CASE difficulty WHEN 'low' THEN 5
+          WHEN 'high' THEN 20 ELSE 10 END FROM habits WHERE id=NEW.habit_id)) END
+        WHERE habit_id=NEW.habit_id AND date=NEW.date;
+    END;`,
+  },
 ];
 
 export const SCHEMA_VERSION = migrations.at(-1)?.version ?? 0;

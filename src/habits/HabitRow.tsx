@@ -97,7 +97,7 @@ export function HabitRow({
           <View style={styles.titleRow}>
             <DifficultyBadge difficulty={habit.difficulty} showLabel={false} />
             <Text
-              numberOfLines={habit.repeatable ? 3 : 2}
+              numberOfLines={1}
               ellipsizeMode="tail"
               style={[
                 ui.body,

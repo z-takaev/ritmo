@@ -5,6 +5,7 @@ import { CompletionMark } from "../components/CompletionMark";
 import { SwipeToDelete } from "../components/SwipeToDelete";
 import { difficultyLabels, type Task } from "../tasks/model";
 import { formatDate } from "../tasks/dates";
+import { useTaskActions } from "../tasks/taskActions";
 import { useTasks } from "../tasks/TasksProvider";
 import { useTheme } from "../theme/ThemeProvider";
 
@@ -34,7 +35,8 @@ export const MatrixTaskRow = memo(function MatrixTaskRow({
   onMove: () => void;
 }) {
   const { colors } = useTheme();
-  const { setCompleted, remove } = useTasks();
+  const { setCompleted } = useTasks();
+  const actions = useTaskActions(task, today);
   const completed = !!task.completedAt;
   const overdue =
     !completed && task.scheduledDate !== null && task.scheduledDate < today;
@@ -59,11 +61,7 @@ export const MatrixTaskRow = memo(function MatrixTaskRow({
         <SwipeToDelete
           label={task.title}
           disabled={disabled || dragging}
-          onDelete={() =>
-            void remove(task.id).catch(() =>
-              Alert.alert("Ошибка", "Не удалось удалить задачу."),
-            )
-          }
+          {...actions}
         >
           <View style={[styles.row, { borderBottomColor: colors.border }]}>
             <Pressable
@@ -89,16 +87,24 @@ export const MatrixTaskRow = memo(function MatrixTaskRow({
               accessibilityLabel={`Редактировать задачу: ${task.title}. Сложность: ${difficultyLabels[task.difficulty]}${task.scheduledDate ? `. ${formatDate(task.scheduledDate)}` : ". Без даты"}`}
               accessibilityHint="Удерживайте для переноса. Переместить также можно в форме задачи."
               accessibilityActions={[
+                { name: "reschedule", label: "Перенести на другую дату" },
+                { name: "delete", label: "Удалить задачу" },
                 { name: "move", label: "Переместить задачу" },
               ]}
               onAccessibilityAction={(event) => {
+                if (disabled || dragging) return;
+                if (event.nativeEvent.actionName === "reschedule")
+                  actions.onReschedule();
+                if (event.nativeEvent.actionName === "delete")
+                  actions.onDelete();
                 if (event.nativeEvent.actionName === "move") onMove();
               }}
               onPress={onEdit}
               style={styles.details}
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
+                ellipsizeMode="tail"
                 style={[
                   styles.title,
                   {

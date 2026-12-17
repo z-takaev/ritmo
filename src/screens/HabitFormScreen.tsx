@@ -4,15 +4,17 @@ import { useFormDirty } from "../components/useFormDirty";
 import { useAutoDictation } from "../speech/useAutoDictation";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { ListDisclosure, IconButton, SwitchRow } from "../components/controls";
 import { BottomSheet } from "../components/BottomSheet";
 import { Button, ui } from "../components/ui";
 import { useHabits } from "../habits/HabitsProvider";
-import { weekdays } from "../habits/model";
+import { WeekdayPicker } from "../components/WeekdayPicker";
+import { chooseDate } from "../components/WeekCalendar";
+import { unrestrictedStart, weekdays } from "../habits/model";
 import type { RootStackParams } from "../navigation/types";
-import { addDays, localDate } from "../tasks/dates";
+import { addDays, formatDate, localDate } from "../tasks/dates";
 import { DifficultyPicker } from "../tasks/DifficultyPicker";
 import type { Difficulty } from "../tasks/model";
 import { useTheme } from "../theme/ThemeProvider";
@@ -42,6 +44,9 @@ export function HabitFormScreen({
   const dictation = useDictation((field, text) => {
     if (field === "title") setTitle(text);
   });
+  const [startDate, setStartDate] = useState(
+    habit?.schedules[0]?.effectiveFrom ?? localDate(),
+  );
   const [days, setDays] = useState(
     habit?.schedules.at(-1)?.weekdays ?? weekdays.map((day) => day.value),
   );
@@ -69,6 +74,7 @@ export function HabitFormScreen({
       if (reward.trim() && !/^\d+$/.test(reward.trim()))
         throw new Error("Награда должна быть целым неотрицательным числом.");
       const input = {
+        startDate,
         repeatable,
         title,
         weekdays: days,
@@ -88,6 +94,7 @@ export function HabitFormScreen({
   };
   const dirty = useFormDirty({
     title,
+    startDate,
     days: [...days].sort(),
     difficulty,
     reward,
@@ -154,58 +161,36 @@ export function HabitFormScreen({
             <Text style={[ui.caption, { color: colors.secondary }]}>
               Дни недели
             </Text>
-            <View style={styles.days}>
-              {weekdays.map((day) => {
-                const checked = days.includes(day.value);
-                return (
-                  <Pressable
-                    key={day.value}
-                    accessibilityLabel={day.label}
-                    accessibilityRole="checkbox"
-                    aria-checked={checked}
-                    accessibilityState={{ checked, disabled }}
-                    disabled={disabled}
-                    style={({ pressed }) => [
-                      styles.day,
-                      {
-                        opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
-                      },
-                    ]}
-                    onPress={() =>
-                      setDays((previous) =>
-                        checked
-                          ? previous.filter((value) => value !== day.value)
-                          : [...previous, day.value],
-                      )
-                    }
-                  >
-                    <View
-                      style={[
-                        styles.circle,
-                        {
-                          backgroundColor: checked
-                            ? colors.accentText
-                            : colors.background,
-                        },
-                      ]}
-                    >
-                      <Text
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        maxFontSizeMultiplier={1.35}
-                        style={{
-                          fontWeight: "600",
-                          fontSize: 14,
-                          color: checked ? colors.surface : colors.secondary,
-                        }}
-                      >
-                        {day.label}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <WeekdayPicker days={days} setDays={setDays} disabled={disabled} />
+            <Pressable
+              accessibilityRole="button"
+              disabled={disabled}
+              onPress={() =>
+                chooseDate(
+                  startDate === unrestrictedStart ? localDate() : startDate,
+                  setStartDate,
+                )
+              }
+              style={[
+                ui.row,
+                { minHeight: 48, justifyContent: "space-between" },
+              ]}
+            >
+              <Text style={[ui.caption, { color: colors.secondary }]}>
+                Дата начала
+              </Text>
+              <Text style={[ui.body, { color: colors.accentText }]}>
+                {startDate === unrestrictedStart
+                  ? "Без ограничения"
+                  : startDate === localDate()
+                    ? "Сегодня"
+                    : formatDate(startDate, {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+              </Text>
+            </Pressable>
             {habit && (
               <Text style={[ui.caption, { color: colors.secondary }]}>
                 Изменения расписания действуют с завтрашнего дня.
@@ -259,22 +244,3 @@ export function HabitFormScreen({
     </BottomSheet>
   );
 }
-const styles = StyleSheet.create({
-  days: { flexDirection: "row", marginHorizontal: -4 },
-  day: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  circle: {
-    width: 36,
-    maxWidth: "94%",
-    minHeight: 36,
-    paddingVertical: 4,
-    borderRadius: 24,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-});

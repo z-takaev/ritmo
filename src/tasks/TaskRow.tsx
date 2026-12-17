@@ -14,6 +14,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { spacing } from "../theme/tokens";
 import { formatDate } from "./dates";
 import { difficultyLabels, type Task } from "./model";
+import { useTaskActions } from "./taskActions";
 import { useTasks } from "./TasksProvider";
 import { DifficultyBadge } from "./DifficultyBadge";
 import { useTourAnchor } from "../onboarding/TourTarget";
@@ -50,8 +51,15 @@ export function TaskRow({
   const { projects } = useProjects();
   const project = projects.find((item) => item.id === task.projectId);
   const dragActivation = useDragActivation();
-  const { busy, setCompleted, remove } = useTasks();
+  const { busy, setCompleted } = useTasks();
   const disabled = busy || interactionDisabled;
+  const actions = useTaskActions(task, today);
+  const reorder = reorderAccessibility({
+    canMoveUp,
+    canMoveDown,
+    onMove,
+    disabled,
+  });
   const completed = task.completedAt !== null;
   const checklistCount = task.checklist?.length
     ? `${task.checklist.filter((item) => item.completed).length}/${task.checklist.length}`
@@ -78,11 +86,7 @@ export function TaskRow({
       isLast={isLast}
       label={task.title}
       disabled={busy || interactionDisabled}
-      onDelete={() =>
-        void remove(task.id).catch(() =>
-          Alert.alert("Ошибка", "Не удалось удалить. Повторите попытку."),
-        )
-      }
+      {...actions}
     >
       {!isFirst && (
         <View
@@ -122,14 +126,22 @@ export function TaskRow({
         <Pressable
           {...dragActivation}
           accessibilityRole="button"
-          accessibilityLabel={`Редактировать задачу: ${task.title}. Сложность: ${difficultyLabels[task.difficulty]}${task.reminderTime ? `. Напоминание в ${task.reminderTime}` : ""}${project ? `. Проект: ${project.title}` : ""}${checklistCount ? `. Чек-лист: ${checklistCount}` : ""}`}
+          accessibilityLabel={`Редактировать задачу: ${task.title}. ${task.seriesId ? "Повторяется. " : ""}Сложность: ${difficultyLabels[task.difficulty]}${task.reminderTime ? `. Напоминание в ${task.reminderTime}` : ""}${project ? `. Проект: ${project.title}` : ""}${checklistCount ? `. Чек-лист: ${checklistCount}` : ""}`}
           disabled={disabled}
-          {...reorderAccessibility({
-            canMoveUp,
-            canMoveDown,
-            onMove,
-            disabled: busy || interactionDisabled,
-          })}
+          accessibilityHint={reorder.accessibilityHint}
+          accessibilityActions={[
+            { name: "reschedule", label: "Перенести на другую дату" },
+            { name: "delete", label: "Удалить задачу" },
+            ...(reorder.accessibilityActions ?? []),
+          ]}
+          onAccessibilityAction={(event) => {
+            if (disabled) return;
+            if (event.nativeEvent.actionName === "reschedule")
+              actions.onReschedule();
+            else if (event.nativeEvent.actionName === "delete")
+              actions.onDelete();
+            else reorder.onAccessibilityAction?.(event);
+          }}
           onPress={onEdit}
           style={({ pressed }) => [
             styles.details,
@@ -138,7 +150,7 @@ export function TaskRow({
         >
           <View style={styles.copy}>
             <Text
-              numberOfLines={2}
+              numberOfLines={1}
               ellipsizeMode="tail"
               style={[
                 ui.body,
@@ -200,6 +212,9 @@ export function TaskRow({
               </View>
             )}
           </View>
+          {task.seriesId != null && (
+            <AppIcon name="repeat" size={15} color={colors.secondary} />
+          )}
           <DifficultyBadge difficulty={task.difficulty} showLabel={false} />
         </Pressable>
       </ListRow>

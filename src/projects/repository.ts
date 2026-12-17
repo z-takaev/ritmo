@@ -5,6 +5,7 @@ import { validateProject, type Project, type ProjectInput } from "./model";
 export type ProjectRemoval = {
   id: number;
   taskIds: number[];
+  seriesIds?: number[];
   detachedAt: string;
 };
 export class ProjectRepository {
@@ -65,7 +66,21 @@ export class ProjectRepository {
         detachedAt,
         id,
       );
-      return { id, taskIds: tasks.map((task) => task.id), detachedAt };
+      const [seriesTable] = await connection.getAllAsync(
+        "SELECT name FROM sqlite_master WHERE name='task_series'",
+      );
+      const series = seriesTable
+        ? await connection.getAllAsync<{ id: number }>(
+            "UPDATE task_series SET project_id=NULL WHERE project_id=? RETURNING id",
+            id,
+          )
+        : [];
+      return {
+        id,
+        taskIds: tasks.map((task) => task.id),
+        detachedAt,
+        ...(series.length ? { seriesIds: series.map((row) => row.id) } : {}),
+      };
     });
   }
   async restore(removal: ProjectRemoval): Promise<void> {
@@ -78,6 +93,12 @@ export class ProjectRepository {
         removal.detachedAt,
       );
       if (!result.changes) return;
+      for (const id of removal.seriesIds ?? [])
+        await connection.runAsync(
+          "UPDATE task_series SET project_id=? WHERE id=? AND project_id IS NULL",
+          removal.id,
+          id,
+        );
       for (const id of removal.taskIds)
         await connection.runAsync(
           `UPDATE tasks SET project_id = ?, updated_at = ?

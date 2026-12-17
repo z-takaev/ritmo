@@ -1,12 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import {
-  memo,
-  useCallback,
-  useState,
-  type ComponentRef,
-  type Ref,
-} from "react";
+import { memo, useCallback, type ComponentRef, type Ref } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
@@ -27,7 +21,6 @@ export const MatrixQuadrantView = memo(function MatrixQuadrantView({
   today,
   cellRef,
   onLayout,
-  reserveAddButton,
 }: {
   quadrant: Quadrant;
   active: Task[];
@@ -39,16 +32,10 @@ export const MatrixQuadrantView = memo(function MatrixQuadrantView({
   today: string;
   cellRef: Ref<ComponentRef<typeof View>>;
   onLayout: () => void;
-  reserveAddButton: boolean;
 }) {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { colors } = useTheme();
-  // На коротком экране оставляем для прокрутки хотя бы одну полную строку.
-  const [listHeight, setListHeight] = useState(0);
-  const inset = reserveAddButton
-    ? Math.min(72, Math.max(0, listHeight - 88))
-    : 0;
   const renderTask = useCallback(
     ({ item }: { item: Task }) => (
       <MatrixTaskRow
@@ -110,16 +97,9 @@ export const MatrixQuadrantView = memo(function MatrixQuadrantView({
           </Text>
         </View>
       ) : (
-        <View
-          style={styles.list}
-          onLayout={
-            reserveAddButton
-              ? (event) => setListHeight(event.nativeEvent.layout.height)
-              : undefined
-          }
-        >
+        <View style={styles.list}>
           <FlatList
-            style={[styles.list, { marginBottom: inset }]}
+            style={styles.list}
             data={active}
             keyExtractor={(task) => String(task.id)}
             renderItem={renderTask}
@@ -129,7 +109,7 @@ export const MatrixQuadrantView = memo(function MatrixQuadrantView({
             maxToRenderPerBatch={6}
             windowSize={5}
             contentContainerStyle={{
-              paddingBottom: reserveAddButton ? 88 - inset : 8,
+              paddingBottom: 8,
             }}
           />
         </View>

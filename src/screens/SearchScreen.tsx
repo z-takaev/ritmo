@@ -1,3 +1,5 @@
+import { compactSeries } from "../tasks/model";
+import { useToday } from "../tasks/useToday";
 import { EmptyList } from "../components/EmptyList";
 import { useDeferredValue, useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
@@ -28,13 +30,15 @@ export function SearchScreen({
   const { colors } = useTheme();
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
+  const today = useToday();
   const { tasks, error: taskError } = useTasks();
   const { habits, error: habitError } = useHabits();
   const { goals, error: goalError } = useGoals();
   const { projects, error: projectError } = useProjects();
   const index = useMemo(
-    () => createSearchIndex(tasks, habits, goals, projects),
-    [tasks, habits, goals, projects],
+    () =>
+      createSearchIndex(compactSeries(tasks, today), habits, goals, projects),
+    [tasks, habits, goals, projects, today],
   );
   const results = useMemo(
     () => searchIndex(deferredQuery, index),

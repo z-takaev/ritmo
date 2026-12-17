@@ -16,6 +16,7 @@ export type ActivityTask = {
 };
 export type StatisticsHabit = Habit & { deletedAt: string | null };
 export type StatisticsSnapshot = {
+  experience?: number;
   tasks: ActivityTask[];
   habits: StatisticsHabit[];
   operations: Pick<CoinOperation, "kind" | "amount" | "createdAt">[];
@@ -133,7 +134,9 @@ export function calculateStatistics(
     0,
   );
   const streaks = (options.includeStreaks === false ? [] : snapshot.habits)
-    .filter((habit) => !habit.deletedAt)
+    .filter(
+      (habit) => !habit.deletedAt && habit.schedules[0]?.effectiveFrom <= today,
+    )
     .map((habit) => ({
       id: habit.id,
       title: habit.title,

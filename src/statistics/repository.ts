@@ -22,7 +22,13 @@ export class StatisticsRepository {
       >(
         "SELECT kind, amount, created_at AS createdAt FROM coin_operations ORDER BY id",
       );
-      return { tasks, habits, operations };
+      if (!columns.some((column) => column.name === "completion_xp"))
+        return { tasks, habits, operations };
+      const [row] = await connection.getAllAsync<{ total: number }>(
+        `SELECT COALESCE((SELECT SUM(completion_xp) FROM tasks), 0)
+          + COALESCE((SELECT SUM(xp.value) FROM habit_marks m, json_each(m.mark_xp) xp), 0) AS total`,
+      );
+      return { tasks, habits, operations, experience: row.total };
     });
   }
 }

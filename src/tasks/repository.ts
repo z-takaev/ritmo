@@ -1,3 +1,11 @@
+import {
+  checkSeriesDate,
+  createSeries,
+  expandSeries,
+  stopSeries,
+  updateFollowing,
+} from "./series";
+import { localDate, parseDate } from "./dates";
 import { validateMatrixGroup, type MatrixGroup } from "../matrix/model";
 import {
   type Task,
@@ -75,7 +83,20 @@ export class TaskRepository {
       throw new Error("Проект недоступен. Выберите другой проект.");
   }
 
-  async list(): Promise<Task[]> {
+  private async supportsSeries() {
+    const columns = await this.database.getAllAsync<{ name: string }>(
+      "PRAGMA table_info(tasks)",
+    );
+    return columns.some((column) => column.name === "series_id");
+  }
+
+  async list(selected?: string, today = localDate()): Promise<Task[]> {
+    const series = await this.supportsSeries();
+    const rules = series
+      ? await inTransaction(this.database, (db) =>
+          expandSeries(db, today, selected),
+        )
+      : undefined;
     const matrixColumn = (await this.supportsMatrix())
       ? "matrix_quadrant"
       : "NULL";
@@ -90,12 +111,15 @@ export class TaskRepository {
       : "NULL";
     const rows = await this.database.getAllAsync<
       Omit<Task, "checklist"> & { checklist: string }
-    >(`SELECT id, title, description, ${matrixColumn} AS matrixQuadrant, ${projectColumn} AS projectId,
+    >(`SELECT id, title, description, ${series ? "series_id AS seriesId, occurrence_date AS occurrenceDate," : ""} ${matrixColumn} AS matrixQuadrant, ${projectColumn} AS projectId,
       scheduled_date AS scheduledDate, completed_at AS completedAt,
       created_at AS createdAt, updated_at AS updatedAt, sort_order AS sortOrder, difficulty, reward_override AS rewardOverride, ${reminderColumn} AS reminderTime, ${checklistColumn} AS checklist
       FROM tasks WHERE 1 = 1${await this.visibleWhere()} ORDER BY sort_order, id`);
-    return rows.map((task) => ({
+    return rows.map(({ seriesId, occurrenceDate, ...task }) => ({
       ...task,
+      ...(seriesId == null
+        ? {}
+        : { seriesId, occurrenceDate, seriesRule: rules?.get(seriesId) }),
       checklist: validateChecklist(JSON.parse(task.checklist)),
     }));
   }
@@ -117,26 +141,47 @@ export class TaskRepository {
     const now = new Date().toISOString();
     await inTransaction(this.database, async (transaction) => {
       await this.checkProject(transaction, task.projectId);
-      return transaction.runAsync(
-        `INSERT INTO tasks
+      if (task.repeat) {
+        await createSeries(transaction, task, task.repeat);
+        await expandSeries(
+          transaction,
+          localDate(),
+          task.scheduledDate ?? undefined,
+        );
+        return;
+      }
+      const dates = task.dates
+        ? [...new Set(task.dates)].sort()
+        : [task.scheduledDate];
+      if (!dates.length) throw new Error("Выберите хотя бы одну дату.");
+      for (const date of dates) {
+        if (date !== null) parseDate(date);
+        await transaction.runAsync(
+          `INSERT INTO tasks
       (title, description, scheduled_date, created_at, updated_at, difficulty, reward_override${hasReminders ? ", reminder_time" : ""}${hasChecklist ? ", checklist" : ""}${hasProjects ? ", project_id" : ""}${hasMatrix ? ", matrix_quadrant" : ""}, sort_order)
       SELECT ?, ?, ?, ?, ?, ?, ?${hasReminders ? ", ?" : ""}${hasChecklist ? ", ?" : ""}${hasProjects ? ", ?" : ""}${hasMatrix ? ", ?" : ""}, COALESCE(MAX(sort_order), -1) + 1 FROM tasks`,
-        task.title,
-        task.description,
-        task.scheduledDate,
-        now,
-        now,
-        task.difficulty,
-        task.rewardOverride ?? null,
-        ...(hasReminders ? [task.reminderTime ?? null] : []),
-        ...(hasChecklist ? [JSON.stringify(task.checklist ?? [])] : []),
-        ...(hasProjects ? [task.projectId ?? null] : []),
-        ...(hasMatrix ? [task.matrixQuadrant ?? null] : []),
-      );
+          task.title,
+          task.description,
+          date,
+          now,
+          now,
+          task.difficulty,
+          task.rewardOverride ?? null,
+          ...(hasReminders ? [task.reminderTime ?? null] : []),
+          ...(hasChecklist ? [JSON.stringify(task.checklist ?? [])] : []),
+          ...(hasProjects ? [task.projectId ?? null] : []),
+          ...(hasMatrix ? [task.matrixQuadrant ?? null] : []),
+        );
+      }
     });
   }
 
-  async update(id: number, input: TaskInput): Promise<void> {
+  async deleteFollowing(id: number) {
+    const undo = await inTransaction(this.database, (db) => stopSeries(db, id));
+    return () => inTransaction(this.database, undo);
+  }
+
+  async update(id: number, input: TaskInput, following = false): Promise<void> {
     const task = validateTask(input);
     const hasMatrix = await this.supportsMatrix();
     if (!hasMatrix && task.matrixQuadrant != null)
@@ -150,8 +195,28 @@ export class TaskRepository {
     const hasReminders = await this.supportsReminders();
     if (!hasReminders && task.reminderTime != null)
       throw new Error("Обновите базу для использования напоминаний.");
+    const series = await this.supportsSeries();
     const result = await inTransaction(this.database, async (transaction) => {
       await this.checkProject(transaction, task.projectId);
+      if (series) await checkSeriesDate(transaction, id, task.scheduledDate);
+      if (following) await updateFollowing(transaction, id, task);
+      else if (input.changeRule !== undefined)
+        throw new Error("Расписание меняется для последующих повторов.");
+      if (task.repeat) {
+        if (!task.scheduledDate) throw new Error("Укажите начало повторений.");
+        if (
+          !task.repeat.weekdays.includes(parseDate(task.scheduledDate).getDay())
+        )
+          throw new Error("Включите день первой задачи в расписание.");
+        const seriesId = await createSeries(transaction, task, task.repeat);
+        const linked = await transaction.runAsync(
+          "UPDATE tasks SET series_id=?, occurrence_date=? WHERE id=? AND series_id IS NULL AND deleted_at IS NULL",
+          seriesId,
+          task.scheduledDate,
+          id,
+        );
+        if (!linked.changes) throw new Error("Задача уже входит в серию.");
+      }
       return transaction.runAsync(
         `UPDATE tasks SET title = ?, description = ?,
       scheduled_date = ?, difficulty = ?, reward_override = CASE WHEN ? THEN ? ELSE reward_override END${hasReminders ? ", reminder_time = CASE WHEN ? IS NULL THEN NULL WHEN ? THEN ? ELSE reminder_time END" : ""}${hasChecklist ? ", checklist = CASE WHEN ? THEN ? ELSE checklist END" : ""}${hasProjects ? ", project_id = CASE WHEN ? THEN ? ELSE project_id END" : ""}${hasMatrix ? ", matrix_quadrant = CASE WHEN ? THEN ? ELSE matrix_quadrant END" : ""}, updated_at = ? WHERE id = ?${await this.visibleWhere(transaction)}`,
