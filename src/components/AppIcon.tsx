@@ -3,6 +3,8 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 export type AppIconName =
   | "matrix"
+  | "help"
+  | "pause"
   | "play"
   | "edit"
   | "trash"
@@ -64,6 +66,13 @@ export function AppIcon({
           <Path d="M12 3v18M3 12h18" />
         </>
       )}
+      {name === "help" && (
+        <>
+          <Circle cx={12} cy={12} r={9} />
+          <Path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1-1.5 2M12 16.5h.01" />
+        </>
+      )}
+      {name === "pause" && <Path d="M8 5v14M16 5v14" />}
       {name === "play" && <Path d="m9 5 11 7-11 7Z" />}
       {name === "edit" && (
         <Path d="m15 4 5 5M4 20l5-1L21 7a2.1 2.1 0 0 0-5-5L4 14Z" />

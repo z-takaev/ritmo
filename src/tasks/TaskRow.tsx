@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { useProjects } from "../projects/ProjectsProvider";
 import { ProjectBadge } from "../projects/ProjectBadge";
 import { useDragActivation } from "../components/DragActivation";
@@ -122,6 +123,7 @@ export function TaskRow({
           ]}
         >
           <CompletionMark checked={completed} />
+          <TouchHint target="task"/>
         </Pressable>
         <Pressable
           {...dragActivation}

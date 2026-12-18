@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useReducedNavigationMotion } from "../navigation/motion";
@@ -98,6 +99,7 @@ export function FloatingAddButton({
           color={colors.surface}
         />
       </Animated.View>
+          <TouchHint target="add"/>
     </Pressable>
   );
 }

@@ -223,3 +223,41 @@ test("подсказки разделов: ошибка сохранения д�
     database.native.close();
   }
 });
+
+test("приветствие сохраняется до выхода, не переносится копией и возвращается после сброса", async () => {
+  const database = openTestDatabase();
+  try {
+    await applyMigrations(database.adapter);
+    const repository = new OnboardingRepository(database.adapter);
+    const backup = new BackupRepository(database.adapter);
+    await repository.initialize(true);
+    assert.equal(await repository.welcomePending(), true);
+    await repository.initialize(false);
+    assert.equal(await repository.welcomePending(), true);
+    const data = await backup.exportData();
+    await repository.finishWelcome();
+    await repository.finishWelcome();
+    await repository.initialize(false);
+    assert.equal(await repository.welcomePending(), false);
+    assert.equal((await repository.load()).status, "new");
+    await backup.clear();
+    assert.equal(await repository.welcomePending(), true);
+    await backup.restore(data);
+    assert.equal(await repository.welcomePending(), false);
+  } finally {
+    database.native.close();
+  }
+});
+
+test("обновление со старым непоказанным туром не открывает приветствие", async () => {
+  const database = openTestDatabase();
+  try {
+    await applyMigrations(database.adapter);
+    const repository = new OnboardingRepository(database.adapter);
+    database.native.prepare("INSERT INTO app_metadata VALUES (?, ?)").run(onboardingMetadataKey, JSON.stringify({ status:"new", dismissedHints:[] }));
+    await repository.initialize(false);
+    assert.equal(await repository.welcomePending(),false);
+  } finally {
+    database.native.close();
+  }
+});

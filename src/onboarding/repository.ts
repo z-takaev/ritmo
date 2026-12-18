@@ -3,6 +3,7 @@ import type { TaskConnection, TaskDatabase } from "../tasks/repository";
 import {
   initialOnboardingState,
   onboardingMetadataKey,
+  welcomePendingKey,
   validateOnboardingState,
   sectionToursMetadataKey,
   validateSeenSections,
@@ -15,11 +16,34 @@ export class OnboardingRepository {
   constructor(private readonly database: TaskDatabase) {}
 
   async initialize(freshInstall: boolean): Promise<void> {
-    await inTransaction(this.database, (connection) =>
-      connection.runAsync(
+    await inTransaction(this.database, async (connection) => {
+      const result = await connection.runAsync(
         "INSERT OR IGNORE INTO app_metadata (key, value) VALUES (?, ?)",
         onboardingMetadataKey,
         JSON.stringify(initialOnboardingState(freshInstall)),
+      );
+      // У существующих установок старый тур тоже мог остаться в статусе new.
+      if (freshInstall && result.changes === 1)
+        await connection.runAsync(
+          "INSERT OR IGNORE INTO app_metadata (key, value) VALUES (?, '1')",
+          welcomePendingKey,
+        );
+    });
+  }
+
+  async welcomePending(): Promise<boolean> {
+    const rows = await this.database.getAllAsync(
+      "SELECT 1 FROM app_metadata WHERE key = ? AND value = '1'",
+      welcomePendingKey,
+    );
+    return rows.length > 0;
+  }
+
+  async finishWelcome(): Promise<void> {
+    await inTransaction(this.database, (connection) =>
+      connection.runAsync(
+        "DELETE FROM app_metadata WHERE key = ?",
+        welcomePendingKey,
       ),
     );
   }

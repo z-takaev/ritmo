@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { CoinField } from "../coins/CoinField";
 import { useFormDirty } from "../components/useFormDirty";
 import { DatePicker } from "../components/DatePicker";
@@ -25,6 +26,18 @@ export function GoalFormScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParams, "GoalForm">) {
+  return <GoalForm navigation={navigation} route={route} />;
+}
+
+export function GoalForm({
+  navigation,
+  route,
+  preview,
+}: {
+  navigation: { goBack: () => void };
+  route: { params?: RootStackParams["GoalForm"] };
+  preview?: { title: string; type: GoalType; price: string; reward: string };
+}) {
   const {
     goals,
     create,
@@ -37,11 +50,15 @@ export function GoalFormScreen({
   const id = route.params?.goalId;
   const goal = goals.find((item) => item.id === id);
   const { colors } = useTheme();
-  const [type, setType] = useState<GoalType>(goal?.type ?? "reward");
-  const [title, setTitle] = useState(goal?.title ?? "");
+  const [draftType, setType] = useState<GoalType>(goal?.type ?? "reward");
+  const [draftTitle, setTitle] = useState(goal?.title ?? "");
+  const title = preview?.title ?? draftTitle;
   const [condition, setCondition] = useState(goal?.condition ?? "");
-  const [reward, setReward] = useState(goal?.reward ?? "");
-  const [price, setPrice] = useState(String(goal?.price || ""));
+  const [draftReward, setReward] = useState(goal?.reward ?? "");
+  const reward = preview?.reward ?? draftReward;
+  const [draftPrice, setPrice] = useState(String(goal?.price || ""));
+  const type = preview?.type ?? draftType;
+  const price = preview?.price ?? draftPrice;
   const [deadline, setDeadline] = useState<string | null>(
     goal?.deadline ?? null,
   );
@@ -171,6 +188,7 @@ export function GoalFormScreen({
                 >
                   {value === "reward" ? "С наградой" : "За монеты"}
                 </Text>
+                {value === "wish" && <TouchHint target="wish" />}
               </>
             ),
           }))}

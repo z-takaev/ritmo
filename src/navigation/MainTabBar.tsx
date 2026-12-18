@@ -29,6 +29,45 @@ export function MainTabBar({
   descriptors,
   navigation,
 }: BottomTabBarProps) {
+  return (
+    <TabBarContent
+      routes={state.routes}
+      index={state.index}
+      onPress={(route) => {
+        const event = navigation.emit({
+          type: "tabPress",
+          target: route.key,
+          canPreventDefault: true,
+        });
+        if (
+          state.routes[state.index].key !== route.key &&
+          !event.defaultPrevented
+        )
+          navigation.navigate(route.name, route.params);
+      }}
+      onLongPress={(route) =>
+        navigation.emit({ type: "tabLongPress", target: route.key })
+      }
+      title={(route) => descriptors[route.key].options.title}
+    />
+  );
+}
+
+type TabRoute = BottomTabBarProps["state"]["routes"][number];
+
+export function TabBarContent({
+  routes,
+  index,
+  onPress,
+  onLongPress,
+  title,
+}: {
+  routes: readonly TabRoute[];
+  index: number;
+  onPress?: (route: TabRoute) => void;
+  onLongPress?: (route: TabRoute) => void;
+  title?: (route: TabRoute) => string | undefined;
+}) {
   const { colors } = useTheme();
   const { bottomTabs } = useSettings();
   const insets = useSafeAreaInsets();
@@ -36,7 +75,7 @@ export function MainTabBar({
   const tour = useOptionalTour();
   const reducedMotion = systemReducedMotion || tour?.step != null;
   const [layouts, setLayouts] = useState<Record<string, LayoutRectangle>>({});
-  const activeRoute = state.routes[state.index];
+  const activeRoute = routes[index];
   const selectedRoute = activeRoute;
   const selectedLayout = bottomTabs.some((name) => name === selectedRoute.name)
     ? layouts[selectedRoute.key]
@@ -100,17 +139,16 @@ export function MainTabBar({
             />
           )}
           {bottomTabs
-            .map((name) => state.routes.find((route) => route.name === name)!)
+            .map((name) => routes.find((route) => route.name === name)!)
             .map((route) => {
               const selected = selectedRoute.key === route.key;
-              const options = descriptors[route.key].options;
               const item = navigationItems.find(
                 (item) => item.name === route.name,
               )!;
               const label =
                 "tabTitle" in item
                   ? item.tabTitle
-                  : (options.title ?? route.name);
+                  : (title?.(route) ?? item.title);
               const color = selected ? colors.accentText : colors.secondary;
               return (
                 <TourTarget
@@ -142,24 +180,8 @@ export function MainTabBar({
                         opacity: pressed ? 0.65 : 1,
                       },
                     ]}
-                    onPress={() => {
-                      const event = navigation.emit({
-                        type: "tabPress",
-                        target: route.key,
-                        canPreventDefault: true,
-                      });
-                      if (
-                        activeRoute.key !== route.key &&
-                        !event.defaultPrevented
-                      )
-                        navigation.navigate(route.name, route.params);
-                    }}
-                    onLongPress={() =>
-                      navigation.emit({
-                        type: "tabLongPress",
-                        target: route.key,
-                      })
-                    }
+                    onPress={() => onPress?.(route)}
+                    onLongPress={() => onLongPress?.(route)}
                   >
                     <View style={styles.icon}>
                       <AppIcon name={item.icon} size={21} color={color} />

@@ -39,11 +39,13 @@ export const useSideMenu = () => useContext(SideMenuContext);
 export function SideMenuProvider({
   children,
   onNavigate,
+  onHelp,
   onAbout,
   onSearch,
   onNotifications,
 }: PropsWithChildren<{
   onNavigate: (screen: MainRouteName) => void;
+  onHelp: () => void;
   onAbout: () => void;
   onSearch: () => void;
   onNotifications: () => void;
@@ -319,6 +321,19 @@ export function SideMenuProvider({
                   />
                   <Text style={[styles.itemText, { color: colors.text }]}>
                     Настройки
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    closeMenu();
+                    onHelp();
+                  }}
+                  style={styles.item}
+                >
+                  <AppIcon name="help" size={21} color={colors.accentText} />
+                  <Text style={[styles.itemText, { color: colors.text }]}>
+                    Как пользоваться
                   </Text>
                 </Pressable>
                 <Pressable

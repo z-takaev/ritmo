@@ -150,3 +150,5 @@ export function useSettings() {
   if (!context) throw new Error("Настройки недоступны.");
   return context;
 }
+
+export const SettingsScope = Context.Provider;

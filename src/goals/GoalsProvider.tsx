@@ -181,3 +181,5 @@ export function useGoals(): GoalsContextValue {
   if (!context) throw new Error("Хранилище целей недоступно.");
   return context;
 }
+
+export const GoalsScope = GoalsContext.Provider;

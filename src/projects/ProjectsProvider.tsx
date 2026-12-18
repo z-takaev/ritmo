@@ -101,3 +101,5 @@ export function useProjects() {
   if (!context) throw new Error("Хранилище проектов недоступно.");
   return context;
 }
+
+export const ProjectsScope = Context.Provider;

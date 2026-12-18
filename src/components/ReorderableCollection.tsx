@@ -1,5 +1,7 @@
 import {
   useCallback,
+  useContext,
+  createContext,
   useMemo,
   useRef,
   useState,
@@ -125,6 +127,7 @@ function SortableRow<Item extends Identified>({
     </DragActivationContext.Provider>
   );
 }
+export const StaticListContext = createContext(false);
 export function ReorderableCollection<Item extends Identified>({
   items,
   busy,
@@ -150,6 +153,7 @@ export function ReorderableCollection<Item extends Identified>({
   // null — неподвижный заголовок; сортировка действует только внутри группы.
   reorderGroup?: (item: Item) => string | null;
 }) {
+  const staticList = useContext(StaticListContext);
   const [pendingItems, setPendingItems] = useState<Item[] | null>(null);
   const listRef = useRef<FlatList<Item>>(null);
   useTourScroll(tourSection, () =>
@@ -214,6 +218,7 @@ export function ReorderableCollection<Item extends Identified>({
         <DragList<Item>
           ref={listRef}
           data={visible}
+          scrollEnabled={!staticList}
           initialNumToRender={12}
           maxToRenderPerBatch={8}
           windowSize={7}

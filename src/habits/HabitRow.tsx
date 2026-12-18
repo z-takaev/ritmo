@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { useDragActivation } from "../components/DragActivation";
 import { useMemo } from "react";
 import { randomUUID } from "expo-crypto";
@@ -189,6 +190,7 @@ export function HabitCompletionControl({
           }
         >
           <CompletionMark checked={done} disabled={disabled} />
+          <TouchHint target="habit"/>
         </Pressable>
       )}
 

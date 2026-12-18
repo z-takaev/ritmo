@@ -87,3 +87,5 @@ export function useCoins(): CoinsValue {
   if (!value) throw new Error("Журнал монет недоступен.");
   return value;
 }
+
+export const CoinsScope = Context.Provider;

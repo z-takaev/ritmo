@@ -376,7 +376,7 @@ export function ChoiceGroup<T extends string>({
   scrollable = false,
 }: {
   label: string;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; touchHint?: "week" | "month" }[];
   value: T;
   onChange: (value: T) => void;
   disabled?: boolean;
@@ -391,6 +391,7 @@ export function ChoiceGroup<T extends string>({
       {options.map((option) => (
         <Button
           key={option.value}
+          touchHint={option.touchHint}
           label={option.label}
           style={{ borderRadius: 18, paddingHorizontal: scrollable ? 12 : 8 }}
           accessibilityRole="radio"

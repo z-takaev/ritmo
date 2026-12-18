@@ -131,6 +131,9 @@ export function GoalCard({
               disabled={
                 disabled || (!(goal.purchasedAt && !goal.repeatable) && !canBuy)
               }
+              touchHint={
+                goal.purchasedAt && !goal.repeatable ? undefined : "buy"
+              }
               onPress={onBuy}
               tone={
                 goal.purchasedAt && !goal.repeatable

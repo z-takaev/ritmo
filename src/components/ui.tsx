@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { usePullToRefresh } from "./usePullToRefresh";
 import { useRef, type ComponentRef, type PropsWithChildren } from "react";
 import { useTourScroll } from "../onboarding/TourTarget";
@@ -19,6 +20,7 @@ import { control, radius, spacing, typography } from "../theme/tokens";
 
 type ButtonProps = {
   label: string;
+  touchHint?: "week" | "month" | "buy";
   accessibilityLabel?: string;
   onPress: () => void;
   onLongPress?: () => void;
@@ -34,6 +36,7 @@ type ButtonProps = {
 
 export function Button({
   label,
+  touchHint,
   accessibilityLabel,
   onPress,
   onLongPress,
@@ -107,6 +110,8 @@ export function Button({
         ]}
       >
         <Text style={[ui.buttonLabel, { color }]}>{label}</Text>
+        {touchHint && <TouchHint target={touchHint} />}
+        {size === "form" && <TouchHint target="save" />}
       </View>
     </Pressable>
   );

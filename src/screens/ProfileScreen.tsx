@@ -24,9 +24,24 @@ const dateRange = (from: string, to: string) => {
 export function ProfileScreen() {
   useSectionTour("Profile");
   const today = useToday();
+  const statistics = useStatistics(today);
+  return <ProfileContent today={today} {...statistics} />;
+}
+
+export function ProfileContent({
+  today,
+  snapshot,
+  previewPeriod,
+  loading,
+  error,
+  reload,
+}: ReturnType<typeof useStatistics> & {
+  today: string;
+  previewPeriod?: PeriodKind;
+}) {
   const { colors } = useTheme();
-  const { snapshot, loading, error, reload } = useStatistics(today);
-  const [kind, setKind] = useState<PeriodKind>("week");
+  const [selectedKind, setKind] = useState<PeriodKind>("week");
+  const kind = previewPeriod ?? selectedKind;
   const [selected, setSelected] = useState<string | null>(null);
   const period = periodFor(selected ?? today, kind);
   const profile = useMemo(
@@ -94,8 +109,8 @@ export function ProfileScreen() {
           <ChoiceGroup
             label="Период статистики"
             options={[
-              { value: "week", label: "Неделя" },
-              { value: "month", label: "Месяц" },
+              { value: "week", label: "Неделя", touchHint: "week" },
+              { value: "month", label: "Месяц", touchHint: "month" },
             ]}
             value={kind}
             onChange={(value) => {

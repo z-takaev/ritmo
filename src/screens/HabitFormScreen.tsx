@@ -28,6 +28,18 @@ export function HabitFormScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParams, "HabitForm">) {
+  return <HabitForm navigation={navigation} route={route} />;
+}
+
+export function HabitForm({
+  navigation,
+  route,
+  preview,
+}: {
+  navigation: { goBack: () => void };
+  route: { params?: RootStackParams["HabitForm"] };
+  preview?: { title: string };
+}) {
   const { colors } = useTheme();
   const {
     habits,
@@ -40,7 +52,8 @@ export function HabitFormScreen({
   } = useHabits();
   const id = route.params?.habitId;
   const habit = habits.find((item) => item.id === id);
-  const [title, setTitle] = useState(habit?.title ?? "");
+  const [draftTitle, setTitle] = useState(habit?.title ?? "");
+  const title = preview?.title ?? draftTitle;
   const dictation = useDictation((field, text) => {
     if (field === "title") setTitle(text);
   });
@@ -150,7 +163,7 @@ export function HabitFormScreen({
             dictation={dictation}
             entityName="привычки"
             accessibilityLabel="Название привычки"
-            autoFocus={id === undefined && !autoDictation}
+            autoFocus={!preview && id === undefined && !autoDictation}
             value={title}
             onChangeText={setTitle}
             disabled={formBusy}

@@ -220,3 +220,5 @@ export function useTasks(): TasksContextValue {
   if (!context) throw new Error("Хранилище задач недоступно.");
   return context;
 }
+
+export const TasksScope = TasksContext.Provider;

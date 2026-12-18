@@ -1,3 +1,4 @@
+export const welcomePendingKey = "welcome_pending_v1";
 export const onboardingMetadataKey = "onboarding_v1";
 // Поле старого знакомства сохраняется для совместимости резервных копий.
 const legacyHintSections = ["Habits", "Goals", "Calendar", "Profile"] as const;

@@ -7,6 +7,7 @@ export type RootStackParams = {
   Search: undefined;
   Notifications: undefined;
   Settings: undefined;
+  Welcome: { replay: true } | undefined;
   About: undefined;
   AddMode: undefined;
   GoalForm: { goalId?: number } | undefined;

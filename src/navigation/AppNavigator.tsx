@@ -8,6 +8,7 @@ import { IconButton } from "../components/controls";
 import { ProjectsScreen } from "../screens/ProjectsScreen";
 import { ProjectDetailScreen } from "../screens/ProjectDetailScreen";
 import { ProjectFormScreen } from "../screens/ProjectFormScreen";
+import { WelcomeScreen } from "../screens/WelcomeScreen";
 import { AboutScreen } from "../screens/AboutScreen";
 import { AddModeScreen } from "../screens/AddModeScreen";
 import { TaskDateProvider } from "./TaskDateProvider";
@@ -82,6 +83,7 @@ function MainTabs() {
       <SideMenuProvider
         onSearch={() => navigation.navigate("Search")}
         onNotifications={() => navigation.navigate("Notifications")}
+        onHelp={() => navigation.navigate("Welcome", { replay: true })}
         onAbout={() => navigation.navigate("About")}
         onNavigate={(screen) => navigation.navigate("Main", { screen })}
       >
@@ -129,7 +131,11 @@ function MainTabs() {
   );
 }
 
-export const AppNavigator = memo(function AppNavigator() {
+export const AppNavigator = memo(function AppNavigator({
+  welcome,
+}: {
+  welcome: boolean;
+}) {
   const navigationRef = useNavigationContainerRef<RootStackParams>();
   const [navigationReady, setNavigationReady] = useState(false);
   const origin = useRef<NavigationState | undefined>(undefined);
@@ -178,7 +184,7 @@ export const AppNavigator = memo(function AppNavigator() {
       >
         <PanelBackdropProvider>
           <Stack.Navigator
-            initialRouteName="Main"
+            initialRouteName={welcome ? "Welcome" : "Main"}
             screenLayout={({ children, route, navigation }) => {
               const routes = navigation.getState().routes;
               const index = routes.findIndex(
@@ -214,6 +220,11 @@ export const AppNavigator = memo(function AppNavigator() {
               animationDuration: navigationDuration,
             })}
           >
+            <Stack.Screen
+              name="Welcome"
+              component={WelcomeScreen}
+              options={{ headerShown: false, gestureEnabled: false }}
+            />
             <Stack.Screen
               name="Main"
               component={MainTabs}

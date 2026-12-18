@@ -51,6 +51,18 @@ export function TaskFormScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParams, "TaskForm">) {
+  return <TaskForm navigation={navigation} route={route} />;
+}
+
+export function TaskForm({
+  navigation,
+  route,
+  preview,
+}: {
+  navigation: { goBack: () => void };
+  route: { params?: RootStackParams["TaskForm"] };
+  preview?: { title: string };
+}) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const reminders = useReminders();
@@ -93,9 +105,10 @@ export function TaskFormScreen({
   const [projectId, setProjectId] = useState<number | null>(
     task?.projectId ?? route.params?.projectId ?? null,
   );
-  const [title, setTitle] = useState(initial.title);
+  const [draftTitle, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description);
   const [descriptionFocused, setDescriptionFocused] = useState(false);
+  const title = preview?.title ?? draftTitle;
   const dictation = useDictation((field, text) => {
     if (field === "title") setTitle(text);
     else setDescription(text);
@@ -307,7 +320,7 @@ export function TaskFormScreen({
         <>
           <DictationTitleInput
             dictation={dictation}
-            autoFocus={id === undefined && !autoDictation}
+            autoFocus={!preview && id === undefined && !autoDictation}
             accessibilityLabel="Название задачи, обязательное поле"
             value={title}
             onChangeText={setTitle}

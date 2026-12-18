@@ -175,3 +175,5 @@ export function useHabits(): HabitsContextValue {
   if (!value) throw new Error("Хранилище привычек недоступно.");
   return value;
 }
+
+export const HabitsScope = Context.Provider;

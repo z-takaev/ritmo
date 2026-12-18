@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import { useSQLiteContext } from "expo-sqlite";
+import { OnboardingRepository } from "./src/onboarding/repository";
 import { NotificationsProvider } from "./src/notifications/NotificationsProvider";
 import { OnboardingProvider } from "./src/onboarding/OnboardingProvider";
 import { ProjectsProvider, useProjects } from "./src/projects/ProjectsProvider";
@@ -28,12 +31,29 @@ import { ThemeProvider, useTheme } from "./src/theme/ThemeProvider";
 
 function Application() {
   const { isDark } = useTheme();
+  const database = useSQLiteContext();
+  const [welcome, setWelcome] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    void new OnboardingRepository(database).welcomePending().then(
+      (pending) => {
+        if (active) setWelcome(pending);
+      },
+      () => {
+        if (active) setWelcome(false);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [database]);
   const tasks = useTasks();
   const habits = useHabits();
   const goals = useGoals();
   const coins = useCoins();
   const projects = useProjects();
   if (
+    welcome === null ||
     tasks.loading ||
     habits.loading ||
     goals.loading ||
@@ -44,7 +64,7 @@ function Application() {
   return (
     <View style={{ flex: 1 }} onLayout={hideStartupSplash}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <AppNavigator />
+      <AppNavigator welcome={welcome} />
     </View>
   );
 }

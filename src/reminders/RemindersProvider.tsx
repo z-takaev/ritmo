@@ -77,3 +77,5 @@ export function useReminders() {
   if (!context) throw new Error("Напоминания недоступны.");
   return context;
 }
+
+export const RemindersScope = Context.Provider;

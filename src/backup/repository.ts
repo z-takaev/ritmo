@@ -2,6 +2,7 @@ import { inTransaction } from "../database/transaction";
 import {
   initialOnboardingState,
   onboardingMetadataKey,
+  welcomePendingKey,
 } from "../onboarding/model";
 import type { TaskConnection, TaskDatabase } from "../tasks/repository";
 import {
@@ -118,6 +119,10 @@ export class BackupRepository {
           `SELECT ${columns.join(", ")} FROM ${table} ORDER BY ${table === "sqlite_sequence" ? "name" : tableColumns[table][0]}`,
         );
       }
+      // Первый запуск относится только к текущей установке.
+      data.app_metadata = data.app_metadata.filter(
+        (row) => row.key !== welcomePendingKey,
+      );
       if (!hasExperience) addLegacyExperience(data);
       validateBackupData(data);
       await checkConsistency(connection);
@@ -138,6 +143,10 @@ export class BackupRepository {
         "INSERT INTO app_metadata (key, value) VALUES (?, ?)",
         onboardingMetadataKey,
         JSON.stringify(initialOnboardingState(true)),
+      );
+      await connection.runAsync(
+        "INSERT INTO app_metadata (key, value) VALUES (?, '1')",
+        welcomePendingKey,
       );
       await connection.runAsync(
         "INSERT INTO app_settings VALUES (1, 'system')",
