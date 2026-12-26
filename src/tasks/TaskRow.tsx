@@ -1,8 +1,8 @@
-import { TouchHint } from "../help/TouchHint";
+import { useContext, useState, useMemo } from "react";
+import { GesturePreview, GesturePointer, TouchHint } from "../help/TouchHint";
 import { useProjects } from "../projects/ProjectsProvider";
 import { ProjectBadge } from "../projects/ProjectBadge";
 import { useDragActivation } from "../components/DragActivation";
-import { useMemo } from "react";
 import { SwipeToDelete } from "../components/SwipeToDelete";
 import { AppIcon } from "../components/AppIcon";
 import { CompletionMark } from "../components/CompletionMark";
@@ -18,7 +18,6 @@ import { difficultyLabels, type Task } from "./model";
 import { useTaskActions } from "./taskActions";
 import { useTasks } from "./TasksProvider";
 import { DifficultyBadge } from "./DifficultyBadge";
-import { useTourAnchor } from "../onboarding/TourTarget";
 
 export function TaskRow({
   task,
@@ -32,7 +31,6 @@ export function TaskRow({
   onMove,
   canMoveUp = false,
   canMoveDown = false,
-  tourTarget = false,
 }: {
   task: Task;
   showProject?: boolean;
@@ -45,14 +43,14 @@ export function TaskRow({
   onMove?: (direction: -1 | 1) => void;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
-  tourTarget?: boolean;
 }) {
   const { colors } = useTheme();
-  const tourRef = useTourAnchor(tourTarget ? "task-complete" : undefined);
+  const preview = useContext(GesturePreview);
   const { projects } = useProjects();
   const project = projects.find((item) => item.id === task.projectId);
   const dragActivation = useDragActivation();
-  const { busy, setCompleted } = useTasks();
+  const [expanded, setExpanded] = useState(false);
+  const { busy, setCompleted, checkItem } = useTasks();
   const disabled = busy || interactionDisabled;
   const actions = useTaskActions(task, today);
   const reorder = reorderAccessibility({
@@ -68,7 +66,6 @@ export function TaskRow({
   const hasMetadata = !!(
     showDate ||
     (showProject && project) ||
-    checklistCount ||
     task.reminderTime
   );
   const overdue =
@@ -80,7 +77,7 @@ export function TaskRow({
         : null,
     [task.scheduledDate],
   );
-  return (
+  const row = (
     <SwipeToDelete
       joined
       isFirst={isFirst}
@@ -102,125 +99,199 @@ export function TaskRow({
           }}
         />
       )}
-      <ListRow style={[styles.row, hasMetadata && { minHeight: 66 }]}>
-        <Pressable
-          ref={tourRef}
-          collapsable={false}
-          testID={tourTarget ? "tour-target-task-complete" : undefined}
-          {...dragActivation}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: completed, disabled }}
-          accessibilityLabel={`${completed ? "Отменить выполнение" : "Завершить"}: ${task.title}`}
-          disabled={disabled}
-          onPress={() => {
-            void setCompleted(task.id, !completed).catch(() =>
-              Alert.alert("Не удалось сохранить", "Повторите попытку."),
-            );
-          }}
-          style={({ pressed }) => [
-            styles.checkbox,
-            { opacity: busy ? 0.5 : pressed ? 0.7 : 1 },
-          ]}
-        >
-          <CompletionMark checked={completed} />
-          <TouchHint target="task"/>
-        </Pressable>
-        <Pressable
-          {...dragActivation}
-          accessibilityRole="button"
-          accessibilityLabel={`Редактировать задачу: ${task.title}. ${task.seriesId ? "Повторяется. " : ""}Сложность: ${difficultyLabels[task.difficulty]}${task.reminderTime ? `. Напоминание в ${task.reminderTime}` : ""}${project ? `. Проект: ${project.title}` : ""}${checklistCount ? `. Чек-лист: ${checklistCount}` : ""}`}
-          disabled={disabled}
-          accessibilityHint={reorder.accessibilityHint}
-          accessibilityActions={[
-            { name: "reschedule", label: "Перенести на другую дату" },
-            { name: "delete", label: "Удалить задачу" },
-            ...(reorder.accessibilityActions ?? []),
-          ]}
-          onAccessibilityAction={(event) => {
-            if (disabled) return;
-            if (event.nativeEvent.actionName === "reschedule")
-              actions.onReschedule();
-            else if (event.nativeEvent.actionName === "delete")
-              actions.onDelete();
-            else reorder.onAccessibilityAction?.(event);
-          }}
-          onPress={onEdit}
-          style={({ pressed }) => [
-            styles.details,
-            { opacity: pressed ? 0.7 : 1 },
-          ]}
-        >
-          <View style={styles.copy}>
-            <Text
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              style={[
-                ui.body,
-                styles.title,
-                {
-                  color: completed ? colors.secondary : colors.text,
-                  textDecorationLine: completed ? "line-through" : "none",
-                },
-              ]}
-            >
-              {task.title}
-            </Text>
-            {hasMetadata && (
-              <View style={styles.metadata}>
-                {showProject && project && (
-                  <ProjectBadge
-                    compact
-                    title={project.title}
-                    color={project.color}
-                  />
-                )}
-                {showDate && (
-                  <Text
-                    style={[
-                      ui.caption,
-                      styles.metadataText,
-                      { color: overdue ? colors.danger : colors.secondary },
-                    ]}
-                  >
-                    {task.scheduledDate
-                      ? `${overdue ? "Просрочена · " : ""}${scheduledDateLabel}`
-                      : "Без даты"}
-                  </Text>
-                )}
-                {task.reminderTime && (
-                  <View style={styles.detailItem}>
-                    <AppIcon name="clock" size={14} color={colors.secondary} />
-                    <Text
-                      style={[styles.metadataText, { color: colors.secondary }]}
-                    >
-                      {task.reminderTime}
-                    </Text>
-                  </View>
-                )}
-                {checklistCount && (
-                  <View style={styles.detailItem}>
-                    <AppIcon
-                      name="checklist"
-                      size={14}
-                      color={colors.secondary}
+      <View>
+        <ListRow style={[styles.row, hasMetadata && { minHeight: 66 }]}>
+          <Pressable
+            {...dragActivation}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: completed, disabled }}
+            accessibilityLabel={`${completed ? "Отменить выполнение" : "Завершить"}: ${task.title}`}
+            disabled={disabled}
+            onPress={() => {
+              void setCompleted(task.id, !completed).catch(() =>
+                Alert.alert("Не удалось сохранить", "Повторите попытку."),
+              );
+            }}
+            style={({ pressed }) => [
+              styles.checkbox,
+              { opacity: busy ? 0.5 : pressed ? 0.7 : 1 },
+            ]}
+          >
+            <CompletionMark checked={completed} />
+            <TouchHint target={`task:${task.id}`} />
+          </Pressable>
+          <Pressable
+            {...dragActivation}
+            accessibilityRole="button"
+            accessibilityLabel={`Редактировать задачу: ${task.title}. ${task.seriesId ? "Повторяется. " : ""}Сложность: ${difficultyLabels[task.difficulty]}${task.reminderTime ? `. Напоминание в ${task.reminderTime}` : ""}${project ? `. Проект: ${project.title}` : ""}${checklistCount ? `. Чек-лист: ${checklistCount}` : ""}`}
+            disabled={disabled}
+            accessibilityHint={reorder.accessibilityHint}
+            accessibilityActions={[
+              { name: "reschedule", label: "Перенести на другую дату" },
+              { name: "delete", label: "Удалить задачу" },
+              ...(reorder.accessibilityActions ?? []),
+            ]}
+            onAccessibilityAction={(event) => {
+              if (disabled) return;
+              if (event.nativeEvent.actionName === "reschedule")
+                actions.onReschedule();
+              else if (event.nativeEvent.actionName === "delete")
+                actions.onDelete();
+              else reorder.onAccessibilityAction?.(event);
+            }}
+            onPress={onEdit}
+            style={({ pressed }) => [
+              styles.details,
+              task.seriesId != null && !checklistCount && { marginRight: 10 },
+              { opacity: pressed ? 0.7 : 1 },
+            ]}
+          >
+            <TouchHint target={`editTask:${task.id}`} />
+            <View style={styles.copy}>
+              <Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[
+                  ui.body,
+                  styles.title,
+                  {
+                    color: completed ? colors.secondary : colors.text,
+                    textDecorationLine: completed ? "line-through" : "none",
+                  },
+                ]}
+              >
+                {task.title}
+              </Text>
+              {hasMetadata && (
+                <View style={styles.metadata}>
+                  {showProject && project && (
+                    <ProjectBadge
+                      compact
+                      title={project.title}
+                      color={project.color}
                     />
+                  )}
+                  {showDate && (
                     <Text
-                      style={[styles.metadataText, { color: colors.secondary }]}
+                      style={[
+                        ui.caption,
+                        styles.metadataText,
+                        { color: overdue ? colors.danger : colors.secondary },
+                      ]}
                     >
-                      {checklistCount}
+                      {task.scheduledDate
+                        ? `${overdue ? "Просрочена · " : ""}${scheduledDateLabel}`
+                        : "Без даты"}
                     </Text>
-                  </View>
-                )}
-              </View>
+                  )}
+                  {task.reminderTime && (
+                    <View style={styles.detailItem}>
+                      <AppIcon
+                        name="clock"
+                        size={14}
+                        color={colors.secondary}
+                      />
+                      <Text
+                        style={[
+                          styles.metadataText,
+                          { color: colors.secondary },
+                        ]}
+                      >
+                        {task.reminderTime}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              )}
+            </View>
+            {task.seriesId != null && (
+              <AppIcon name="repeat" size={15} color={colors.secondary} />
             )}
-          </View>
-          {task.seriesId != null && (
-            <AppIcon name="repeat" size={15} color={colors.secondary} />
+          </Pressable>
+          {checklistCount && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Чек-лист: ${checklistCount}`}
+              accessibilityState={{ expanded }}
+              style={[
+                styles.checkbox,
+                { flexDirection: "row", gap: 3, marginHorizontal: 6 },
+              ]}
+              disabled={disabled}
+              onPress={() => setExpanded((value) => !value)}
+            >
+              <AppIcon name="checklist" size={15} color={colors.accentText} />
+              <Text style={[ui.caption, { color: colors.accentText }]}>
+                {checklistCount}
+              </Text>
+              <AppIcon
+                name={expanded ? "collapse" : "expand"}
+                size={13}
+                color={colors.accentText}
+              />
+            </Pressable>
           )}
           <DifficultyBadge difficulty={task.difficulty} showLabel={false} />
-        </Pressable>
-      </ListRow>
+        </ListRow>
+        {expanded &&
+          task.checklist?.map((item) => (
+            <Pressable
+              key={item.id}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: item.completed, disabled }}
+              accessibilityLabel={item.title}
+              style={{
+                minHeight: 48,
+                marginLeft: 48,
+                marginRight: 16,
+                gap: 12,
+                alignItems: "center",
+                flexDirection: "row",
+                borderTopColor: colors.border,
+                borderTopWidth: StyleSheet.hairlineWidth,
+              }}
+              disabled={disabled}
+              onPress={() =>
+                void checkItem(task.id, item.id, !item.completed).catch(() =>
+                  Alert.alert(
+                    "Не удалось сохранить пункт",
+                    "Повторите попытку.",
+                  ),
+                )
+              }
+            >
+              <CompletionMark checked={item.completed} />
+              <Text
+                style={[
+                  ui.body,
+                  {
+                    flex: 1,
+                    color: item.completed ? colors.secondary : colors.text,
+                    textDecorationLine: item.completed
+                      ? "line-through"
+                      : "none",
+                  },
+                ]}
+              >
+                {item.title}
+              </Text>
+            </Pressable>
+          ))}
+      </View>
     </SwipeToDelete>
+  );
+  if (preview?.drag === undefined || preview.matrix) return row;
+  const moving = task.id === 2;
+  return (
+    <View
+      style={{
+        zIndex: moving ? 1 : 0,
+        transform: [{ translateY: preview.drag * (moving ? -52 : 52) }],
+      }}
+    >
+      {row}
+      {moving && <GesturePointer />}
+    </View>
   );
 }
 

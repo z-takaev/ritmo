@@ -1,129 +1,110 @@
-import {
-  taskTitle,
-  habitTitle,
-  rewardTitle,
-  goalTitle,
-  goalReward,
-} from "./exampleData";
+import { earnings, plan, price, rates, rewardTitle } from "./exampleData";
 
 export const introduction = [
   {
     id: "create",
-    title: "Запланируйте дела",
+    title: "Планируйте свои дела",
     description:
-      "На экране «Сегодня» нажмите «+», введите название и нажмите «Добавить задачу». Так вы сможете запланировать все свои дела на день.",
-    steps: [900, 4100, 6200],
+      "Запишите задачи, которые хотите выполнить. Так будет проще организовать своё время, сосредоточиться на главном и ничего не забыть.",
+    steps: [900, 4100, 5000, 5900, 7400],
   },
   {
-    id: "complete",
-    title: "Получайте монеты",
-    description:
-      "Прочитали 20 страниц? Отметьте задачу выполненной. Ritmo сразу зачислит первые монеты на ваш баланс.",
-    steps: [1600, 4200],
-  },
-  {
-    id: "habit",
-    title: "Развивайте привычки",
-    description:
-      "В «Привычках» нажмите «+» и выберите дни для утренней зарядки. За каждое выполнение вы получаете монеты. Серия показывает, сколько занятий подряд вы не пропустили.",
-    steps: [800, 3650, 4550, 5250, 8000],
+    id: "challenge",
+    title: "Превратите дела в игру",
+    description: `Выберите сложность задачи. Чем сложнее дело, тем больше монет вы получите. За простое — ${rates.low}, за среднее — ${rates.medium}, за сложное — ${rates.high}.`,
+    steps: [900, 2100, 3700, 5000, 6800],
   },
   {
     id: "reward",
-    title: "Создайте награды",
+    title: "Придумайте себе награду",
     description:
-      "В «Целях» нажмите «+». Выберите «С наградой» для цели «Прочитать книгу» и пообещайте себе десерт. Затем добавьте поход в кино «За монеты».",
-    steps: [650, 3300, 4550, 5700, 8050, 10000],
+      "Выберите то, что вас порадует, и назначьте цену в монетах. Когда впереди ждёт награда, легче взяться даже за неприятное дело.",
+    steps: [800, 3600, 5500],
+  },
+  {
+    id: "complete",
+    title: "Зарабатывайте монеты",
+    description:
+      "Отмечайте выполненные задачи и получайте монеты. Каждое сделанное дело приближает вас к награде.",
+    steps: [1200, 2800, 4400, 6300],
   },
   {
     id: "buy",
-    title: "Потратьте монеты",
+    title: "Порадуйте себя",
     description:
-      "Накопили 100 монет на поход в кино? Нажмите «Купить». Ritmo спишет виртуальные монеты с баланса. Билет в кино вы покупаете сами.",
+      "Накопили достаточно монет? Купите награду в приложении и порадуйте себя в жизни. Вы это заслужили!",
     steps: [1700, 4300],
   },
   {
     id: "profile",
     title: "Следите за прогрессом",
     description:
-      "За выполнение задач и привычек вы получаете опыт (XP) и повышаете уровень. В «Профиле» смотрите статистику за неделю или месяц и серии привычек.",
+      "Посмотрите, сколько дел вы выполнили за неделю или месяц. Когда видишь результат своих усилий, хочется продолжать.",
     steps: [900, 2800, 5100, 7000],
   },
 ] as const;
 
 export type Lesson = (typeof introduction)[number];
 
-export function duration(lesson: Lesson) {
+export function duration(lesson: { steps: readonly number[] }) {
   return lesson.steps[lesson.steps.length - 1];
 }
 
-export function sceneFrame({ id }: Lesson, time: number) {
+export function sceneFrame({ id, steps }: Lesson, time: number) {
   const profile = id === "profile";
+  const editing = id === "challenge";
   const section = profile
     ? "Profile"
-    : id === "create" || id === "complete"
-      ? "Tasks"
-      : id === "habit"
-        ? "Habits"
-        : "Goals";
-  const purchased = id === "profile" || (id === "buy" && time >= 2000);
-  const completed = profile || (id === "complete" && time >= 1900);
-  const secondForm = id === "reward" && time >= 4850;
-  const start =
-    id === "create" ? 1200 : id === "habit" ? 1100 : secondForm ? 4850 : 950;
-  const end =
-    id === "create" ? 4700 : id === "habit" ? 4100 : secondForm ? 8450 : 3700;
+    : id === "reward" || id === "buy"
+      ? "Goals"
+      : "Tasks";
+  const purchased = profile || (id === "buy" && time >= steps[0] + 300);
+  const completedCount =
+    profile || id === "buy"
+      ? plan.length
+      : id === "complete"
+        ? steps.slice(0, -1).filter((tap) => time >= tap + 300).length
+        : 0;
+  const start = steps[0] + 300;
+  const end = editing ? steps[3] + 400 : steps[1] + 400;
   const showForm =
-    (id === "create" || id === "habit" || id === "reward") &&
+    (id === "create" || editing || id === "reward") &&
     time >= start &&
     time < end;
-  let days = profile ? 9 : -1;
-  if (id === "habit" && time >= end) {
-    // Первая отметка показана отдельно, затем ещё восемь дней в ускоренной записи.
-    days =
-      time < 4850
-        ? 0
-        : time < 5700
-          ? 1
-          : Math.min(9, 2 + Math.floor((time - 5700) / 210));
-  }
-  const balance =
-    section === "Tasks"
-      ? completed
-        ? 10
-        : 0
-      : id === "habit"
-        ? 10 + Math.max(0, days) * 10
-        : purchased
-          ? 0
-          : 100;
   const typing = (value: string, from: number, delay: number) =>
     value.slice(0, Math.max(0, Math.floor((time - from) / delay)));
-  const wish = secondForm && time >= 6000;
-  const title =
-    id === "create"
-      ? typing(taskTitle, 1650, 95)
-      : id === "habit"
-        ? typing(habitTitle, 1350, 75)
-        : secondForm
-          ? typing(rewardTitle, 5050, 65)
-          : typing(goalTitle, 1200, 50);
   return {
     section,
-    balance,
-    days,
+    balance: earnings(completedCount) - (purchased ? price : 0),
+    taskCount:
+      id === "create"
+        ? [end, 5500, 6400].filter((at) => time >= at).length
+        : plan.length,
+    completedCount,
+    difficultySaved: id !== "create" && (!editing || time >= end),
     showForm,
     slide: Math.max(0, 1 - (time - start) / 240, 1 - (end - time) / 200),
-    showTask: profile || id === "complete" || (id === "create" && time >= end),
-    completed,
-    showGoal:
-      id === "buy" || id === "profile" || (id === "reward" && time >= 3700),
-    showReward: id === "buy" || id === "profile" || (secondForm && time >= end),
+    picker:
+      editing && time >= steps[1] + 300 && time < steps[2] + 300
+        ? "difficulty"
+        : undefined,
+    difficulty: editing
+      ? time >= steps[2] + 300
+        ? plan[2].difficulty
+        : "medium"
+      : plan[0].difficulty,
+    showReward:
+      id === "complete" ||
+      id === "buy" ||
+      profile ||
+      (id === "reward" && time >= end),
     period: profile && time >= 3100 && time < 5400 ? "month" : "week",
     purchased,
-    title,
-    wish,
-    reward: id === "reward" && !secondForm ? typing(goalReward, 2050, 55) : "",
-    price: wish ? typing("100", 6400, 185) : "",
+    title: editing
+      ? plan[2].title
+      : id === "reward"
+        ? typing(rewardTitle, 1450, 80)
+        : typing(plan[0].title, 1650, 95),
+    price: id === "reward" ? typing(String(price), 2650, 185) : "",
   } as const;
 }

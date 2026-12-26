@@ -1,0 +1,14 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.ritmo.widgets'
+version = '1.0.0'
+android {
+  namespace 'com.ritmo.widgets'
+  defaultConfig { minSdkVersion 24 }
+}
+dependencies {
+  implementation 'com.facebook.react:react-android'
+}

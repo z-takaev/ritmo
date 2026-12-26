@@ -2,9 +2,12 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { AppIcon, type AppIconName } from "./AppIcon";
 import { Button, ui } from "./ui";
+import { ChristmasTree } from "../newYear/Decorations";
+import { useNewYear } from "../newYear/NewYear";
 
 export function EmptyList({
   icon,
+  taskList = false,
   title,
   description,
   label,
@@ -12,6 +15,7 @@ export function EmptyList({
   onPress,
 }: {
   icon: AppIconName;
+  taskList?: boolean;
   title: string;
   description?: string;
   label?: string;
@@ -19,15 +23,20 @@ export function EmptyList({
   onPress?: () => void;
 }) {
   const { colors } = useTheme();
+  const festive = useNewYear();
   return (
     <View style={styles.container}>
-      <View
-        accessible={false}
-        importantForAccessibility="no-hide-descendants"
-        style={[styles.symbol, { backgroundColor: colors.accentSurface }]}
-      >
-        <AppIcon name={icon} size={30} color={colors.accentText} />
-      </View>
+      {taskList && festive ? (
+        <ChristmasTree />
+      ) : (
+        <View
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.symbol, { backgroundColor: colors.accentSurface }]}
+        >
+          <AppIcon name={icon} size={30} color={colors.accentText} />
+        </View>
+      )}
       <Text
         accessibilityRole="header"
         style={[ui.sectionTitle, styles.text, { color: colors.text }]}

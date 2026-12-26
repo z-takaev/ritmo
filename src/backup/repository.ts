@@ -1,9 +1,5 @@
 import { inTransaction } from "../database/transaction";
-import {
-  initialOnboardingState,
-  onboardingMetadataKey,
-  welcomePendingKey,
-} from "../onboarding/model";
+import { welcomePendingKey } from "../help/welcomeRepository";
 import type { TaskConnection, TaskDatabase } from "../tasks/repository";
 import {
   addLegacyExperience,
@@ -18,6 +14,7 @@ const deletionOrder: BackupTable[] = [
   "coin_operations",
   "habit_mark_requests",
   "habit_marks",
+  "habit_pauses",
   "habit_schedules",
   "goals",
   "habits",
@@ -48,6 +45,18 @@ async function checkConsistency(connection: TaskConnection): Promise<void> {
       WHERE NOT ((c.kind = 'reversal' AND original.kind = 'earn') OR (c.kind = 'refund' AND original.kind = 'spend')) OR c.amount != -original.amount OR c.source_key != original.source_key OR c.source_type != original.source_type OR c.source_id IS NOT original.source_id OR c.source_date IS NOT original.source_date OR c.label != original.label OR c.cycle != original.cycle OR (c.kind = 'refund' AND NOT EXISTS (SELECT 1 FROM goal_purchases p WHERE p.operation_id = original.id AND p.goal_id = original.source_id))
     UNION ALL SELECT MIN(c.id) FROM coin_operations c WHERE c.kind = 'earn' AND NOT EXISTS (SELECT 1 FROM coin_operations r WHERE r.reverses_id = c.id)
       GROUP BY c.source_key HAVING COUNT(*) > MAX(1, COALESCE((SELECT m.count FROM habit_marks m WHERE c.source_type = 'habit' AND m.habit_id = c.source_id AND m.date = c.source_date), 0))`);
+  if (
+    (
+      await connection.getAllAsync(
+        "SELECT name FROM sqlite_master WHERE name='habit_pauses'",
+      )
+    ).length &&
+    (
+      await connection.getAllAsync(`SELECT 1 FROM habit_marks m JOIN habit_pauses p ON p.habit_id=m.habit_id
+      WHERE m.completed=1 AND m.date>=p.start_date AND (p.end_date IS NULL OR m.date<p.end_date) LIMIT 1`)
+    ).length
+  )
+    throw new Error("В период паузы есть выполнения.");
   if (broken.length)
     throw new Error("Противоречивые данные привычек, покупок или журнала.");
   const amounts = await connection.getAllAsync<{ amount: number }>(
@@ -60,6 +69,13 @@ async function checkConsistency(connection: TaskConnection): Promise<void> {
       throw new Error("Баланс превышает допустимый диапазон.");
   }
 }
+// Первый запуск привязан к установке. Два устаревших ключа встречаются в старых копиях.
+const excludedMetadata = new Set([
+  welcomePendingKey,
+  "onboarding_v1",
+  "section_tours_v1",
+]);
+
 export class BackupRepository {
   constructor(private readonly database: TaskDatabase) {}
   exportData(): Promise<BackupData> {
@@ -90,6 +106,17 @@ export class BackupRepository {
         (column) => column.name === "series_id",
       );
       for (const table of tables) {
+        if (
+          table === "habit_pauses" &&
+          !(
+            await connection.getAllAsync(
+              "SELECT name FROM sqlite_master WHERE type='table' AND name='habit_pauses'",
+            )
+          ).length
+        ) {
+          data.habit_pauses = [];
+          continue;
+        }
         if (table === "task_series" && !hasSeries) {
           data.task_series = [];
           continue;
@@ -119,9 +146,8 @@ export class BackupRepository {
           `SELECT ${columns.join(", ")} FROM ${table} ORDER BY ${table === "sqlite_sequence" ? "name" : tableColumns[table][0]}`,
         );
       }
-      // Первый запуск относится только к текущей установке.
       data.app_metadata = data.app_metadata.filter(
-        (row) => row.key !== welcomePendingKey,
+        (row) => !excludedMetadata.has(String(row.key)),
       );
       if (!hasExperience) addLegacyExperience(data);
       validateBackupData(data);
@@ -138,11 +164,6 @@ export class BackupRepository {
         "INSERT INTO app_metadata (key, value) VALUES (?, ?)",
         "created_at",
         new Date().toISOString(),
-      );
-      await connection.runAsync(
-        "INSERT INTO app_metadata (key, value) VALUES (?, ?)",
-        onboardingMetadataKey,
-        JSON.stringify(initialOnboardingState(true)),
       );
       await connection.runAsync(
         "INSERT INTO app_metadata (key, value) VALUES (?, '1')",
@@ -170,11 +191,14 @@ export class BackupRepository {
           await connection.runAsync("DELETE FROM sqlite_sequence");
         const columns = tableColumns[table];
         // Идентификаторы SQL берутся только из собственного списка; значения параметризованы.
-        for (const row of data[table])
+        for (const row of data[table]) {
+          if (table === "app_metadata" && excludedMetadata.has(String(row.key)))
+            continue;
           await connection.runAsync(
             `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
             ...columns.map((column) => row[column]),
           );
+        }
       }
       await checkConsistency(connection);
     });

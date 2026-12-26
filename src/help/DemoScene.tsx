@@ -9,7 +9,7 @@ import { StaticListContext } from "../components/ReorderableCollection";
 import { TaskDateProvider } from "../navigation/TaskDateProvider";
 import { defaultBottomTabs, defaultSideMenu } from "../navigation/items";
 import { TaskForm } from "../screens/TaskFormScreen";
-import { HabitForm } from "../screens/HabitFormScreen";
+import { exampleData } from "./exampleData";
 import { GoalForm } from "../screens/GoalFormScreen";
 import { ProjectsScope } from "../projects/ProjectsProvider";
 import { SettingsScope } from "../settings/SettingsProvider";
@@ -18,7 +18,9 @@ import { useTheme } from "../theme/ThemeProvider";
 import { useToday } from "../tasks/useToday";
 import { StoryScene, ExampleScope } from "./StoryScene";
 import { TouchContext, type TouchTarget } from "./TouchHint";
-import { sceneFrame, type Lesson } from "./lessons";
+import { GuideScene } from "./GuideScene";
+import type { PlayerLesson } from "./guides";
+import { introduction, sceneFrame, type Lesson } from "./lessons";
 
 const noop = async () => {};
 const navigation = { goBack: noop };
@@ -54,60 +56,67 @@ const reminders = {
   permissionGranted: true,
   retry: noop,
   requestPermission: noop,
+  managePermission: noop,
 };
-const touches: Record<Lesson["id"], [TouchTarget, number][]> = {
-  create: [
-    ["add", 900],
-    ["save", 4100],
-  ],
-  complete: [["task", 1600]],
-  habit: [
-    ["add", 800],
-    ["save", 3650],
-    ["habit", 4550],
-  ],
-  reward: [
-    ["add", 650],
-    ["save", 3300],
-    ["add", 4550],
-    ["wish", 5700],
-    ["save", 8050],
-  ],
-  buy: [["buy", 1700]],
-  profile: [
-    ["month", 2800],
-    ["week", 5100],
-  ],
+const introSettings = {
+  ...settings,
+  bottomTabs: defaultBottomTabs.filter((tab) => tab !== "Habits"),
+};
+const targets: Record<Lesson["id"], (TouchTarget | null)[]> = {
+  create: ["add", "save"],
+  challenge: ["editTask:3", "difficulty", "high", "save"],
+  reward: ["add", "save"],
+  complete: ["task:1", "task:2", "task:3"],
+  buy: ["buy"],
+  profile: [null, "month", "week"],
 };
 
 const Form = memo(function Form({
   id,
+  today,
   title,
   price,
-  reward,
-  wish,
-}: {
+  difficulty,
+  picker,
+}: Pick<
+  ReturnType<typeof sceneFrame>,
+  "title" | "price" | "difficulty" | "picker"
+> & {
   id: Lesson["id"];
-  title: string;
-  price: string;
-  reward: string;
-  wish: boolean;
+  today: string;
 }) {
-  const props = { route: emptyRoute, navigation };
-  if (id === "create") return <TaskForm {...props} preview={{ title }} />;
-  if (id === "habit") return <HabitForm {...props} preview={{ title }} />;
+  if (id === "reward")
+    return (
+      <ExampleScope>
+        <GoalForm
+          navigation={navigation}
+          route={emptyRoute}
+          preview={{ title, price, reward: "", type: "wish" }}
+        />
+      </ExampleScope>
+    );
+  const editing = id === "challenge";
+  const data = editing
+    ? exampleData(today, sceneFrame(introduction[1], 0))
+    : undefined;
   return (
-    <GoalForm
-      {...props}
-      preview={{ title, price, reward, type: wish ? "wish" : "reward" }}
-    />
+    <ExampleScope data={data}>
+      <TaskForm
+        navigation={navigation}
+        route={{ params: editing ? { taskId: 3 } : { initialDate: today } }}
+        preview={{ title, difficulty, picker }}
+      />
+    </ExampleScope>
   );
 });
 
-function DemoEnvironment({ children }: PropsWithChildren) {
+function DemoEnvironment({
+  children,
+  intro,
+}: PropsWithChildren<{ intro: boolean }>) {
   return (
     <SafeAreaInsetsContext.Provider value={insets}>
-      <SettingsScope value={settings}>
+      <SettingsScope value={intro ? introSettings : settings}>
         <ProjectsScope value={projects}>
           <RemindersScope value={reminders}>
             <TaskDateProvider>
@@ -127,7 +136,7 @@ export function DemoScene({
   time,
   reduced,
 }: {
-  lesson: Lesson;
+  lesson: PlayerLesson;
   time: number;
   reduced: boolean;
 }) {
@@ -146,15 +155,22 @@ export function DemoScene({
     Math.max(360, height * 0.56) / frameHeight,
     1,
   );
-  const id = lesson.id;
-  const { showForm, slide, title, price, reward, wish, ...scene } = sceneFrame(
-    lesson,
-    time,
+  const initial = "cues" in lesson ? null : sceneFrame(lesson, time);
+  const cues: readonly (readonly [TouchTarget | null, number, number?])[] =
+    "cues" in lesson
+      ? lesson.cues
+      : targets[lesson.id].map(
+          (target, i) => [target, lesson.steps[i]] as const,
+        );
+  const touch = cues.find(
+    ([, at, hold = 0]) => time >= at - 650 && time <= at + hold + 290,
   );
-  const touch = touches[id].find(
-    ([, at]) => time >= at - 650 && time <= at + 290,
-  );
-  const offset = reduced ? 0 : slide;
+  const offsetFromTap = touch ? time - touch[1] : 0;
+  const touchOffset =
+    offsetFromTap < 0
+      ? offsetFromTap
+      : Math.max(0, offsetFromTap - (touch?.[2] ?? 0));
+  const offset = reduced ? 0 : (initial?.slide ?? 0);
   return (
     <View
       style={[
@@ -181,42 +197,76 @@ export function DemoScene({
             transform: [{ scale }],
           }}
         >
-          <DemoEnvironment>
+          <DemoEnvironment intro={!!initial}>
             <TouchContext.Provider
               value={
-                touch ? { target: touch[0], offset: time - touch[1] } : null
+                touch?.[0] ? { target: touch[0], offset: touchOffset } : null
               }
             >
-              <PanelScreen screenKey="example">
-                <StoryScene today={today} {...scene} />
-              </PanelScreen>
-              {showForm && (
-                <View
-                  style={[
-                    StyleSheet.absoluteFill,
-                    {
-                      transform: [{ translateY: offset * frameHeight }],
-                    },
-                  ]}
-                >
-                  <PanelScreen screenKey="form" previousScreenKey="example">
-                    <ExampleScope>
-                      <Form
-                        id={id}
-                        title={title}
-                        price={price}
-                        reward={reward}
-                        wish={wish}
-                      />
-                    </ExampleScope>
-                  </PanelScreen>
-                </View>
+              {"cues" in lesson ? (
+                <GuideScene
+                  lesson={lesson}
+                  today={today}
+                  time={time}
+                  reduced={reduced}
+                />
+              ) : (
+                initial && (
+                  <IntroScene
+                    id={lesson.id}
+                    today={today}
+                    offset={offset}
+                    frame={initial}
+                  />
+                )
               )}
             </TouchContext.Provider>
           </DemoEnvironment>
         </View>
       )}
     </View>
+  );
+}
+
+function IntroScene({
+  id,
+  today,
+  offset,
+  frame,
+}: {
+  id: Lesson["id"];
+  today: string;
+  offset: number;
+  frame: ReturnType<typeof sceneFrame>;
+}) {
+  const { showForm, slide, title, price, difficulty, picker, ...scene } = frame;
+  return (
+    <>
+      <PanelScreen screenKey="example">
+        <StoryScene today={today} {...scene} />
+      </PanelScreen>
+      {showForm && (
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              transform: [{ translateY: `${offset * 100}%` }],
+            },
+          ]}
+        >
+          <PanelScreen screenKey="form" previousScreenKey="example">
+            <Form
+              id={id}
+              today={today}
+              title={title}
+              price={price}
+              difficulty={difficulty}
+              picker={picker}
+            />
+          </PanelScreen>
+        </View>
+      )}
+    </>
   );
 }
 const styles = StyleSheet.create({

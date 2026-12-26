@@ -8,9 +8,13 @@ export function ActivityChart({
   days,
   today,
   onShift,
+  showLegend = true,
+  onDay,
 }: {
   days: { date: string; tasks: number; habits: number }[];
   today: string;
+  onDay?: (date: string) => void;
+  showLegend?: boolean;
   onShift?: (direction: -1 | 1) => void;
 }) {
   const { colors } = useTheme();
@@ -39,31 +43,33 @@ export function ActivityChart({
   const weekly = days.length === 7;
   return (
     <View style={{ gap: 8 }} {...swipe.panHandlers}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
-        {(
-          [
-            ["Задачи", colors.accent],
-            ["Привычки", colors.secondary],
-          ] as const
-        ).map(([label, color]) => (
-          <View
-            key={label}
-            style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
-          >
+      {showLegend && (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
+          {(
+            [
+              ["Задачи", colors.accent],
+              ["Привычки", colors.secondary],
+            ] as const
+          ).map(([label, color]) => (
             <View
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: 2,
-                backgroundColor: color,
-              }}
-            />
-            <Text style={[ui.caption, { color: colors.secondary }]}>
-              {label}
-            </Text>
-          </View>
-        ))}
-      </View>
+              key={label}
+              style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+            >
+              <View
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 2,
+                  backgroundColor: color,
+                }}
+              />
+              <Text style={[ui.caption, { color: colors.secondary }]}>
+                {label}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
       <View
         style={{
           flexDirection: "row",
@@ -81,7 +87,9 @@ export function ActivityChart({
               disabled: day.date > today,
             }}
             disabled={day.date > today}
-            onPress={() => setSelectedDate(day.date)}
+            onPress={() =>
+              onDay ? onDay(day.date) : setSelectedDate(day.date)
+            }
             accessibilityLabel={`${formatDate(day.date)}: ${day.date > today ? "будущий день" : `задачи: ${day.tasks}, привычки: ${day.habits}`}`}
             style={{
               flex: 1,

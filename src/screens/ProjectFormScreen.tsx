@@ -16,6 +16,17 @@ export function ProjectFormScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParams, "ProjectForm">) {
+  return <ProjectForm route={route} navigation={navigation} />;
+}
+export function ProjectForm({
+  route,
+  navigation,
+  preview,
+}: {
+  route: { params?: RootStackParams["ProjectForm"] };
+  navigation: { goBack: () => void };
+  preview?: { title: string; color: string };
+}) {
   const { colors } = useTheme();
   const {
     projects,
@@ -29,10 +40,12 @@ export function ProjectFormScreen({
   } = useProjects();
   const id = route.params?.projectId;
   const project = projects.find((item) => item.id === id);
-  const [title, setTitle] = useState(project?.title ?? "");
-  const [color, setColor] = useState<string>(
+  const [draftTitle, setTitle] = useState(project?.title ?? "");
+  const [draftColor, setColor] = useState<string>(
     project?.color ?? projectColors[0],
   );
+  const title = preview?.title ?? draftTitle;
+  const color = preview?.color ?? draftColor;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const locked = useRef(false);
@@ -71,7 +84,7 @@ export function ProjectFormScreen({
                 saving
                   ? "Сохраняем…"
                   : id === undefined
-                    ? "Создать проект"
+                    ? "Добавить проект"
                     : "Сохранить"
               }
               tone="primary"
@@ -124,7 +137,7 @@ export function ProjectFormScreen({
       ) : (
         <>
           <TextField
-            autoFocus={id === undefined}
+            autoFocus={!preview && id === undefined}
             accessibilityLabel="Название проекта, обязательное поле"
             value={title}
             onChangeText={setTitle}

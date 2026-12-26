@@ -7,7 +7,8 @@ import { useReducedNavigationMotion } from "../navigation/motion";
 import { useTheme } from "../theme/ThemeProvider";
 import { typography } from "../theme/tokens";
 import { DemoScene } from "./DemoScene";
-import { duration, type Lesson } from "./lessons";
+import type { PlayerLesson as Lesson } from "./guides";
+import { duration } from "./lessons";
 
 export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const { colors } = useTheme();
@@ -20,7 +21,8 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const position = useRef(0);
   const startedAt = useRef(0);
   const end = duration(lesson);
-  const time = reduced ? lesson.steps[step] : elapsed;
+  const steps = lesson.steps;
+  const time = reduced ? steps[step] : elapsed;
   const finished = time >= end;
   const playing = focused && active && !paused && !finished && !reduced;
 
@@ -58,7 +60,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             <Text
               style={[typography.caption, { flex: 1, color: colors.secondary }]}
             >
-              Кадр {step + 1} из {lesson.steps.length}
+              Кадр {step + 1} из {steps.length}
             </Text>
             <Button
               label={finished ? "Повторить" : "Следующий кадр"}

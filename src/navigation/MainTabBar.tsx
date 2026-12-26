@@ -15,9 +15,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { TourTarget } from "../onboarding/TourTarget";
-import { useOptionalTour } from "../onboarding/TourContext";
-import type { MainRouteName } from "./items";
 import { AppIcon } from "../components/AppIcon";
 import { useSettings } from "../settings/SettingsProvider";
 import { navigationItems } from "./items";
@@ -71,9 +68,7 @@ export function TabBarContent({
   const { colors } = useTheme();
   const { bottomTabs } = useSettings();
   const insets = useSafeAreaInsets();
-  const systemReducedMotion = useReducedNavigationMotion();
-  const tour = useOptionalTour();
-  const reducedMotion = systemReducedMotion || tour?.step != null;
+  const reducedMotion = useReducedNavigationMotion();
   const [layouts, setLayouts] = useState<Record<string, LayoutRectangle>>({});
   const activeRoute = routes[index];
   const selectedRoute = activeRoute;
@@ -151,9 +146,8 @@ export function TabBarContent({
                   : (title?.(route) ?? item.title);
               const color = selected ? colors.accentText : colors.secondary;
               return (
-                <TourTarget
+                <View
                   key={route.key}
-                  id={`tab-${route.name as MainRouteName}`}
                   style={styles.anchor}
                   onLayout={({ nativeEvent: { layout } }) => {
                     setLayouts((previous) => {
@@ -199,7 +193,7 @@ export function TabBarContent({
                       {label}
                     </Text>
                   </Pressable>
-                </TourTarget>
+                </View>
               );
             })}
         </View>

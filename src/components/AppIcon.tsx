@@ -2,8 +2,18 @@
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 export type AppIconName =
+  | "tabs"
+  | "export"
+  | "import"
   | "matrix"
   | "help"
+  | "idea"
+  | "heart"
+  | "activity"
+  | "book"
+  | "leaf"
+  | "home"
+  | "ban"
   | "pause"
   | "play"
   | "edit"
@@ -32,7 +42,10 @@ export type AppIconName =
   | "clock"
   | "checklist"
   | "coins"
+  | "level"
   | "gift"
+  | "trophy"
+  | "shoppingBag"
   | "settings"
   | "repeat"
   | "bell"
@@ -60,6 +73,24 @@ export function AppIcon({
       strokeLinejoin="round"
       accessible={false}
     >
+      {name === "tabs" && (
+        <>
+          <Rect x={3} y={4} width={18} height={16} rx={3} />
+          <Path d="M3 14h18M9 14v6m6-6v6" />
+        </>
+      )}
+      {(name === "export" || name === "import") && (
+        <>
+          <Path d="M3 15v4q0 2 2 2h14q2 0 2-2v-4" />
+          <Path
+            d={
+              name === "export"
+                ? "M12 15V3m-5 5 5-5 5 5"
+                : "M12 3v12m-5-5 5 5 5-5"
+            }
+          />
+        </>
+      )}
       {name === "matrix" && (
         <>
           <Rect x={3} y={3} width={18} height={18} rx={3} />
@@ -70,6 +101,24 @@ export function AppIcon({
         <>
           <Circle cx={12} cy={12} r={9} />
           <Path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1-1.5 2M12 16.5h.01" />
+        </>
+      )}
+      {name === "idea" && (
+        <Path d="M9 16c0-3-3.5-3.7-3.5-7.5a6.5 6.5 0 1 1 13 0C18.5 12.3 15 13 15 16ZM9.5 19h5M11 22h2" />
+      )}
+      {name === "heart" && <Path d="M12 21 4 13C-2 6 7 0 12 6c5-6 14 0 8 7Z" />}
+      {name === "activity" && <Path d="M2 12h5l3-9 4 18 3-9h5" />}
+      {name === "book" && (
+        <Path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+      )}
+      {name === "leaf" && (
+        <Path d="M5 18C-1 5 14 7 21 3c0 11-2 19-16 15ZM3 21l12-10" />
+      )}
+      {name === "home" && <Path d="M3 10l9-8 9 8v11h-6v-8H9v8H3Z" />}
+      {name === "ban" && (
+        <>
+          <Circle cx={12} cy={12} r={9} />
+          <Path d="m5.64 5.64 12.72 12.72" />
         </>
       )}
       {name === "pause" && <Path d="M8 5v14M16 5v14" />}
@@ -170,11 +219,24 @@ export function AppIcon({
       {name === "expand" && <Path d="m6 9 6 6 6-6" />}
       {name === "collapse" && <Path d="m6 15 6-6 6 6" />}
       {name === "close" && <Path d="m7 7 10 10M17 7 7 17" />}
+      {name === "trophy" && (
+        <Path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2v1a6 6 0 0 0 5 6M18 5h4v1a6 6 0 0 1-5 6M12 15v6M7 21h10" />
+      )}
+      {name === "shoppingBag" && (
+        <Path d="M5 7h14l1.5 12q.25 2-2 2h-13q-2.25 0-2-2ZM8.5 10V6a3.5 3.5 0 0 1 7 0v4" />
+      )}
       {name === "gift" && (
         <>
           <Rect x={3} y={8} width={18} height={4} rx={1} />
           <Path d="M5 12v9h14v-9M12 8v13M12 8H8a3 3 0 1 1 3-3l1 3Zm0 0h4a3 3 0 1 0-3-3l-1 3Z" />
         </>
+      )}
+      {name === "level" && (
+        <Path
+          d="M14.5 2 3.5 14h7.8L9.5 22l11-12h-7.8Z"
+          fill={color}
+          fillOpacity={0.16}
+        />
       )}
       {name === "coins" && (
         <>

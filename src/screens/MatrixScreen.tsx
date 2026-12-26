@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { GesturePreview, GesturePointer } from "../help/TouchHint";
 import { compactSeries } from "../tasks/model";
 import { TaskLoadState } from "../tasks/TaskLoadState";
 import { useNavigation } from "@react-navigation/native";
@@ -66,6 +68,8 @@ export function MatrixScreen() {
       projectId: selectedProject === "all" ? null : selectedProject,
       startDictation: voice,
     });
+  const gesture = useContext(GesturePreview);
+  const preview = gesture?.matrix ? gesture.drag : undefined;
   const frameWidth = origin.current.width || width;
   const cardWidth = Math.min((frameWidth - 36) / 2, 180);
   return (
@@ -101,8 +105,14 @@ export function MatrixScreen() {
                     active={groups[quadrant.value].active}
                     disabled={disabled}
                     dragging={!!drag}
-                    draggedId={drag?.task.id}
-                    hovered={drag?.target === quadrant.value}
+                    draggedId={
+                      preview !== undefined ? tasks[0]?.id : drag?.task.id
+                    }
+                    hovered={
+                      preview !== undefined
+                        ? (preview > 0.5 ? "do" : "plan") === quadrant.value
+                        : drag?.target === quadrant.value
+                    }
                     handlers={handlers}
                     today={today}
                     cellRef={cellRefs[quadrant.value]!}
@@ -111,6 +121,28 @@ export function MatrixScreen() {
                 ))}
               </View>
             ))}
+            {preview !== undefined && (
+              <View
+                style={[
+                  styles.dragCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.accentText,
+                    width: "42%",
+                    left: `${54 - preview * 50}%`,
+                    top: 62,
+                  },
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[styles.dragTitle, { color: colors.text }]}
+                >
+                  {tasks[0]?.title}
+                </Text>
+                <GesturePointer />
+              </View>
+            )}
           </View>
         )}
         {drag && (
@@ -144,7 +176,7 @@ export function MatrixScreen() {
           </View>
         )}
         <FloatingAddButton
-          label="Создать задачу"
+          label="Добавить задачу"
           disabled={disabled || !!drag}
           onPress={() => create()}
           onVoicePress={() => create(true)}

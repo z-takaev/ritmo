@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { CoinField } from "../coins/CoinField";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
@@ -9,7 +10,7 @@ import { DifficultyBadge } from "../tasks/DifficultyBadge";
 import type { Difficulty } from "../tasks/model";
 import { useTheme } from "../theme/ThemeProvider";
 
-function RatesForm({ initial }: { initial: CoinRates }) {
+export function RatesForm({ initial }: { initial: CoinRates }) {
   const { colors } = useTheme();
   const { saveRates } = useCoins();
   const [values, setValues] = useState({
@@ -56,6 +57,14 @@ function RatesForm({ initial }: { initial: CoinRates }) {
           style={[ui.row, { justifyContent: "space-between" }]}
         >
           <DifficultyBadge difficulty={difficulty} />
+          {difficulty === "medium" && (
+            <View
+              pointerEvents="none"
+              style={{ position: "absolute", right: 48, top: "50%", zIndex: 1 }}
+            >
+              <TouchHint target="rate" />
+            </View>
+          )}
           <CoinField
             accessibilityLabel={`Тариф ${difficulty === "low" ? "низкой" : difficulty === "medium" ? "средней" : "высокой"} сложности`}
             value={values[difficulty]}

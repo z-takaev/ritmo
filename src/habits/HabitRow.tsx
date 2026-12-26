@@ -19,6 +19,7 @@ import {
   habitStats,
   isCompleted,
   isScheduled,
+  pauseAt,
   type Habit,
 } from "./model";
 
@@ -27,6 +28,7 @@ export function HabitRow({
   date,
   today,
   onOpen,
+  onEdit,
   interactionDisabled = false,
   isFirst = true,
   isLast = true,
@@ -38,6 +40,7 @@ export function HabitRow({
   date: string;
   today: string;
   onOpen?: () => void;
+  onEdit: () => void;
   interactionDisabled?: boolean;
   isFirst?: boolean;
   isLast?: boolean;
@@ -48,6 +51,17 @@ export function HabitRow({
   const { colors } = useTheme();
   const dragActivation = useDragActivation();
   const { busy, remove } = useHabits();
+  const disabled = busy || interactionDisabled;
+  const reorder = reorderAccessibility({
+    canMoveUp,
+    canMoveDown,
+    onMove,
+    disabled,
+  });
+  const onDelete = () =>
+    void remove(habit.id).catch(() =>
+      Alert.alert("Ошибка", "Не удалось удалить. Повторите попытку."),
+    );
   const streak = useMemo(
     () => habitStats(habit, today).current,
     [habit, today],
@@ -58,12 +72,9 @@ export function HabitRow({
       isFirst={isFirst}
       isLast={isLast}
       label={habit.title}
-      disabled={busy || interactionDisabled}
-      onDelete={() =>
-        void remove(habit.id).catch(() =>
-          Alert.alert("Ошибка", "Не удалось удалить. Повторите попытку."),
-        )
-      }
+      disabled={disabled}
+      onEdit={onEdit}
+      onDelete={onDelete}
     >
       {!isFirst && (
         <View
@@ -85,16 +96,23 @@ export function HabitRow({
           {...dragActivation}
           accessibilityRole={onOpen ? "button" : undefined}
           accessibilityLabel={`${onOpen ? "Открыть привычку: " : ""}${habit.title}. Сложность: ${difficultyLabels[habit.difficulty]}. Серия: ${streak} дней`}
-          disabled={!onOpen || busy || interactionDisabled}
-          {...reorderAccessibility({
-            canMoveUp,
-            canMoveDown,
-            onMove,
-            disabled: busy || interactionDisabled,
-          })}
+          disabled={!onOpen || disabled}
+          accessibilityHint={reorder.accessibilityHint}
+          accessibilityActions={[
+            { name: "edit", label: "Изменить привычку" },
+            { name: "delete", label: "Удалить привычку" },
+            ...(reorder.accessibilityActions ?? []),
+          ]}
+          onAccessibilityAction={(event) => {
+            if (disabled) return;
+            if (event.nativeEvent.actionName === "edit") onEdit();
+            else if (event.nativeEvent.actionName === "delete") onDelete();
+            else reorder.onAccessibilityAction?.(event);
+          }}
           onPress={onOpen}
           style={styles.details}
         >
+          <TouchHint target="openHabit" />
           <View style={styles.titleRow}>
             <DifficultyBadge difficulty={habit.difficulty} showLabel={false} />
             <Text
@@ -132,12 +150,18 @@ export function HabitRow({
           </View>
         </Pressable>
 
-        <HabitCompletionControl
-          habit={habit}
-          date={date}
-          today={today}
-          interactionDisabled={interactionDisabled}
-        />
+        {pauseAt(habit, date) ? (
+          <Text style={[ui.caption, { color: colors.secondary }]}>
+            На паузе
+          </Text>
+        ) : (
+          <HabitCompletionControl
+            habit={habit}
+            date={date}
+            today={today}
+            interactionDisabled={interactionDisabled}
+          />
+        )}
       </ListRow>
     </SwipeToDelete>
   );
@@ -190,7 +214,7 @@ export function HabitCompletionControl({
           }
         >
           <CompletionMark checked={done} disabled={disabled} />
-          <TouchHint target="habit"/>
+          <TouchHint target="habit" />
         </Pressable>
       )}
 
@@ -215,6 +239,7 @@ export function HabitCompletionControl({
                 },
               ]}
             >
+              <TouchHint target="minus" />
               <AppIcon name="minus" size={20} color={colors.accentText} />
             </View>
           </Pressable>
@@ -245,6 +270,7 @@ export function HabitCompletionControl({
                 },
               ]}
             >
+              <TouchHint target="plus" />
               <AppIcon name="add" size={20} color={colors.accentText} />
             </View>
           </Pressable>

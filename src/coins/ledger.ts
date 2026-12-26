@@ -66,9 +66,9 @@ export async function award(
   difficulty: Difficulty,
   override: number | null,
   repeatable = false,
-): Promise<void> {
+): Promise<number> {
   const key = sourceKey(source);
-  if (!repeatable && (await activeCredit(connection, key))) return;
+  if (!repeatable && (await activeCredit(connection, key))) return 0;
   const rates = await connection.getAllAsync<{ amount: number }>(
     "SELECT amount FROM coin_rates WHERE difficulty = ?",
     difficulty,
@@ -96,6 +96,7 @@ export async function award(
     source.label,
     new Date().toISOString(),
   );
+  return amount;
 }
 export async function reverse(
   connection: TaskConnection,

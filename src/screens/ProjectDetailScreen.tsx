@@ -10,6 +10,7 @@ import { ProjectBadge } from "../projects/ProjectBadge";
 import { tasksByProject } from "../projects/model";
 import { useProjects } from "../projects/ProjectsProvider";
 import { filterTasks, taskFilters, type TaskFilter } from "../tasks/model";
+import { emptyTaskList } from "../tasks/emptyState";
 import { TaskList } from "../tasks/TaskList";
 import { useTasks } from "../tasks/TasksProvider";
 import { useToday } from "../tasks/useToday";
@@ -19,18 +20,34 @@ export function ProjectDetailScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParams, "ProjectDetail">) {
+  return (
+    <ProjectDetails
+      navigation={navigation}
+      projectId={route.params.projectId}
+    />
+  );
+}
+
+export function ProjectDetails({
+  navigation,
+  projectId,
+}: {
+  navigation: Pick<
+    NativeStackScreenProps<RootStackParams, "ProjectDetail">["navigation"],
+    "navigate" | "goBack"
+  >;
+  projectId: number;
+}) {
   const { colors } = useTheme();
   const projects = useProjects();
   const tasks = useTasks();
   const today = useToday();
-  const project = projects.projects.find(
-    (item) => item.id === route.params.projectId,
-  );
+  const project = projects.projects.find((item) => item.id === projectId);
   const [filter, setFilter] = useState<TaskFilter>("all");
 
   const projectTasks = useMemo(
-    () => tasksByProject(tasks.tasks, route.params.projectId),
-    [tasks.tasks, route.params.projectId],
+    () => tasksByProject(tasks.tasks, projectId),
+    [tasks.tasks, projectId],
   );
   const filtered = useMemo(
     () => filterTasks(projectTasks, filter, today),
@@ -42,7 +59,7 @@ export function ProjectDetailScreen({
     projects.busy || tasks.busy || loading || !!error || !project;
   const add = (voice = false) =>
     navigation.navigate("TaskForm", {
-      projectId: route.params.projectId,
+      projectId,
       startDictation: voice,
     });
   return (
@@ -110,14 +127,10 @@ export function ProjectDetailScreen({
         empty={
           !loading && !error && project ? (
             <EmptyList
+              taskList
               icon="projects"
-              title={
-                projectTasks.length
-                  ? "Активных задач нет"
-                  : "В проекте пока нет задач"
-              }
-              description="Добавь задачу или измени фильтр."
-              label="Создать задачу"
+              {...emptyTaskList(projectId, filter, projectTasks.length)}
+              label="Добавить задачу"
               disabled={disabled}
               onPress={() => add()}
             />
@@ -128,7 +141,7 @@ export function ProjectDetailScreen({
       />
       <FloatingAddButton
         aboveTabs={false}
-        label="Создать задачу в проекте"
+        label="Добавить задачу в проекте"
         disabled={disabled}
         onPress={() => add()}
         onVoicePress={() => add(true)}

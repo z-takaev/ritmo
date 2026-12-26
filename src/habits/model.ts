@@ -17,7 +17,9 @@ export type HabitInput = {
 };
 export type HabitSchedule = { effectiveFrom: string; weekdays: number[] };
 export type HabitMark = { date: string; completed: boolean; count?: number };
+export type HabitPause = { start: string; resume: string | null };
 export type Habit = {
+  pauses?: HabitPause[];
   sortOrder?: number;
   repeatable?: boolean;
   id: number;
@@ -79,7 +81,39 @@ export function completionCount(habit: Habit, date: string): number {
 export function isCompleted(habit: Habit, date: string): boolean {
   return habit.marks.some((mark) => mark.date === date && mark.completed);
 }
+export function pauseAt(habit: Habit, date: string) {
+  return habit.pauses?.find(
+    (pause) =>
+      pause.start <= date && (pause.resume === null || date < pause.resume),
+  );
+}
+
+export function activeOrPendingPause(habit: Habit, today: string) {
+  return habit.pauses?.find(({ resume }) => resume === null || resume > today);
+}
+
+// Для расчёта серий пауза эквивалентна расписанию без занятий.
+// Исходные дни недели сохраняются для формы и будущих изменений.
+function effectivePlan(habit: Habit): Habit {
+  if (!habit.pauses?.length) return habit;
+  const dates = new Set(habit.schedules.map((item) => item.effectiveFrom));
+  for (const { start, resume } of habit.pauses) {
+    dates.add(start);
+    if (resume !== null) dates.add(resume);
+  }
+  return {
+    ...habit,
+    schedules: [...dates].sort().map((effectiveFrom) => ({
+      effectiveFrom,
+      weekdays: pauseAt(habit, effectiveFrom)
+        ? []
+        : scheduleFor(habit, effectiveFrom),
+    })),
+    marks: habit.marks.filter((mark) => !pauseAt(habit, mark.date)),
+  };
+}
 export function isScheduled(habit: Habit, date: string): boolean {
+  if (pauseAt(habit, date)) return false;
   if (date < habit.schedules[0]?.effectiveFrom) return false;
   return (
     habit.marks.some((mark) => mark.date === date) ||
@@ -105,6 +139,7 @@ function countWeekdays(from: string, to: string, days: number[]): number {
 export function countPlanned(habit: Habit, from: string, to: string): number {
   if (from < habit.schedules[0]?.effectiveFrom)
     from = habit.schedules[0].effectiveFrom;
+  habit = effectivePlan(habit);
   const end = to;
   if (from > end) return 0;
   let result = 0;
@@ -201,7 +236,7 @@ function plannedCounter(habit: Habit): (day: number) => number {
 
 export function habitStats(habit: Habit, today = localDate()) {
   const end = ordinal(today);
-  const countThrough = plannedCounter(habit);
+  const countThrough = plannedCounter(effectivePlan(habit));
   const completed = habit.marks
     .filter((mark) => mark.completed && mark.date <= today)
     .map((mark) => ordinal(mark.date))

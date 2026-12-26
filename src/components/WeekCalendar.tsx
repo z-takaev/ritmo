@@ -1,6 +1,10 @@
+import { TouchHint } from "../help/TouchHint";
+import { CalendarStar } from "../newYear/Decorations";
+import { useNewYear } from "../newYear/NewYear";
+import { WeekGarland } from "../newYear/WeekGarland";
 import { CalendarTransition } from "./CalendarTransition";
-import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { useMemo, useRef } from "react";
+import { usePickers } from "./PickerProvider";
+import { useMemo, useRef, type ReactNode } from "react";
 import {
   PanResponder,
   Pressable,
@@ -11,8 +15,8 @@ import {
 } from "react-native";
 
 import {
+  addDays,
   formatDate,
-  localDate,
   parseDate,
   shiftCalendarBlock,
   weekDates,
@@ -21,24 +25,24 @@ import { useTheme } from "../theme/ThemeProvider";
 import { IconButton } from "./controls";
 import { Button, ui } from "./ui";
 
-export function chooseDate(value: string, onSelect: (date: string) => void) {
-  DateTimePickerAndroid.open({
-    value: parseDate(value),
-    mode: "date",
-    onChange: (event, date) => {
-      if (event.type === "set" && date) onSelect(localDate(date));
-    },
-  });
-}
 export function WeekCalendar({
   selected,
   today,
   onSelect,
+  dayIndicator,
+  children,
 }: {
   selected: string;
   today: string;
   onSelect: (date: string) => void;
+  children?: ReactNode;
+  dayIndicator?: (
+    date: string,
+    selected: boolean,
+  ) => { label: string; icon: ReactNode };
 }) {
+  const { chooseDate } = usePickers();
+  const festive = useNewYear();
   const { colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const wrap = (width < 350 || fontScale > 1.15) && selected !== today;
@@ -66,11 +70,8 @@ export function WeekCalendar({
       }),
     [],
   );
-  return (
-    <View
-      style={[styles.calendar, { backgroundColor: colors.surface }]}
-      {...swipe.panHandlers}
-    >
+  const week = (
+    <View style={styles.week} {...swipe.panHandlers}>
       <View
         style={[
           styles.toolbar,
@@ -107,74 +108,90 @@ export function WeekCalendar({
       </View>
       <CalendarTransition period={weekDates(selected)[0]}>
         <View style={styles.days}>
-          {weekDates(selected).map((date) => (
-            <Pressable
-              key={date}
-              accessibilityRole="button"
-              accessibilityLabel={formatDate(date, {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-              accessibilityState={{ selected: date === selected }}
-              onPress={() => onSelect(date)}
-              style={({ pressed }) => [
-                styles.day,
-                {
-                  backgroundColor:
-                    date === selected ? colors.accentText : "transparent",
-                  opacity: pressed ? 0.7 : 1,
-                },
-              ]}
-            >
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={[
-                  styles.weekday,
+          {weekDates(selected).map((date) => {
+            const indicator = dayIndicator?.(date, date === selected);
+            return (
+              <Pressable
+                key={date}
+                accessibilityRole="button"
+                accessibilityLabel={[
+                  formatDate(date, {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  }),
+                  indicator?.label,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+                accessibilityState={{ selected: date === selected }}
+                onPress={() => onSelect(date)}
+                style={({ pressed }) => [
+                  styles.day,
                   {
-                    color:
-                      date === selected ? colors.surface : colors.secondary,
+                    backgroundColor:
+                      date === selected ? colors.accentText : "transparent",
+                    opacity: pressed ? 0.7 : 1,
                   },
                 ]}
               >
-                {formatDate(date, { weekday: "short" })}
-              </Text>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={[
+                    styles.weekday,
+                    {
+                      color:
+                        date === selected ? colors.surface : colors.secondary,
+                    },
+                  ]}
+                >
+                  {formatDate(date, { weekday: "short" })}
+                </Text>
 
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={{
-                  fontWeight:
-                    date === selected || date === today ? "700" : "500",
-                  fontSize: 16,
-                  lineHeight: 22,
-                  color:
-                    date === selected
-                      ? colors.surface
-                      : date === today
-                        ? colors.accentText
-                        : colors.text,
-                }}
-              >
-                {parseDate(date).getDate()}
-              </Text>
-            </Pressable>
-          ))}
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={{
+                    fontWeight:
+                      date === selected || date === today ? "700" : "500",
+                    fontSize: 16,
+                    lineHeight: 22,
+                    color:
+                      date === selected
+                        ? colors.surface
+                        : date === today
+                          ? colors.accentText
+                          : colors.text,
+                  }}
+                >
+                  {parseDate(date).getDate()}
+                </Text>
+                {indicator?.icon}
+                <CalendarStar date={date} />
+                {date === addDays(today, -1) && <TouchHint target="past" />}
+              </Pressable>
+            );
+          })}
         </View>
       </CalendarTransition>
     </View>
   );
+  return (
+    <View style={styles.container}>
+      <View style={[styles.card, { backgroundColor: colors.surface }]}>
+        {week}
+        {children}
+      </View>
+      {festive && <WeekGarland />}
+    </View>
+  );
 }
 const styles = StyleSheet.create({
-  calendar: {
-    paddingHorizontal: 6,
-    paddingBottom: 10,
-    borderRadius: 18,
-    alignSelf: "stretch",
-    minWidth: 0,
-  },
+  container: { alignSelf: "stretch", minWidth: 0 },
+  card: { borderRadius: 18, zIndex: 1 },
+  week: { paddingHorizontal: 6, paddingBottom: 10 },
   toolbar: { flexDirection: "row", alignItems: "center", minWidth: 0 },
   heading: {
     paddingLeft: 10,

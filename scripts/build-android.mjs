@@ -98,29 +98,6 @@ run(process.execPath, [
   "android",
   "--no-install",
 ]);
-// Keep the full approved mark inside Android's circular adaptive mask.
-for (const name of ["ic_launcher.xml", "ic_launcher_round.xml"]) {
-  const filename = path.join(
-    root,
-    "android",
-    "app",
-    "src",
-    "main",
-    "res",
-    "mipmap-anydpi-v26",
-    name,
-  );
-  if (existsSync(filename)) {
-    const xml = readFileSync(filename, "utf8");
-    writeFileSync(
-      filename,
-      xml.replace(
-        '<foreground android:drawable="@mipmap/ic_launcher_foreground"/>',
-        '<foreground><inset android:drawable="@mipmap/ic_launcher_foreground" android:inset="8%"/></foreground>',
-      ),
-    );
-  }
-}
 writeFileSync(
   path.join(root, "android", "local.properties"),
   `sdk.dir=${sdk}\n`,

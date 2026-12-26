@@ -6,6 +6,7 @@ import { useTheme } from "../theme/ThemeProvider";
 export function FormChip({
   children,
   compact = false,
+  paddingHorizontal,
   onLongPress,
   accessibilityLabel,
   onPress,
@@ -15,6 +16,7 @@ export function FormChip({
   accessibilityRole = "button",
 }: PropsWithChildren<{
   compact?: boolean;
+  paddingHorizontal?: number;
   onLongPress?: () => void;
   accessibilityLabel: string;
   onPress: () => void;
@@ -47,6 +49,7 @@ export function FormChip({
         style={[
           styles.surface,
           compact && styles.compactSurface,
+          paddingHorizontal !== undefined && { paddingHorizontal },
           {
             backgroundColor:
               selected || expanded ? colors.accentSurface : colors.background,

@@ -1,10 +1,14 @@
 import { StyleSheet, Text, View } from "react-native";
-import Svg, { Rect } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 
 import { useTheme } from "../theme/ThemeProvider";
 import { difficultyLabels, type Difficulty } from "./model";
 
-const levels: Record<Difficulty, number> = { low: 1, medium: 2, high: 3 };
+const strokes: Record<Difficulty, string> = {
+  low: "M6.5 12l3-8",
+  medium: "M4.5 12l3-8 M8.5 12l3-8",
+  high: "M2.5 12l3-8 M6.5 12l3-8 M10.5 12l3-8",
+};
 
 export function DifficultyBadge({
   difficulty,
@@ -30,20 +34,16 @@ export function DifficultyBadge({
       <Svg
         width={showLabel ? labelSize + 4 : 13}
         height={labelSize + 4}
-        viewBox={showLabel ? "0 0 16 16" : "1 0 13 16"}
+        viewBox={showLabel ? "0 0 16 16" : "1.5 0 13 16"}
         accessible={false}
       >
-        {[0, 1, 2].map((index) => (
-          <Rect
-            key={index}
-            x={index * 5 + 1}
-            y={(showLabel ? 10 : 9) - index * 4}
-            width={3}
-            height={(showLabel ? 4 : 5) + index * 4}
-            rx={1}
-            fill={index < levels[difficulty] ? color : colors.border}
-          />
-        ))}
+        <Path
+          d={strokes[difficulty]}
+          stroke={color}
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          fill="none"
+        />
       </Svg>
       {showLabel && (
         <Text

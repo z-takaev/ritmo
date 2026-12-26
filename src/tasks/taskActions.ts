@@ -1,5 +1,5 @@
 import { Alert } from "react-native";
-import { chooseDate } from "../components/WeekCalendar";
+import { usePickers } from "../components/PickerProvider";
 import type { Task } from "./model";
 import { useTasks } from "./TasksProvider";
 
@@ -34,15 +34,20 @@ export function chooseScope(
 }
 
 export function useTaskActions(task: Task, today: string) {
+  const { chooseDate } = usePickers();
   const { update, remove } = useTasks();
   return {
     onReschedule: () =>
-      chooseDate(task.scheduledDate ?? today, (scheduledDate) => {
-        if (scheduledDate === task.scheduledDate) return;
-        void update(task.id, { ...task, scheduledDate }).catch((error) =>
-          Alert.alert("Не удалось перенести", error.message),
-        );
-      }),
+      chooseDate(
+        task.scheduledDate ?? today,
+        (scheduledDate) => {
+          if (scheduledDate === task.scheduledDate) return;
+          void update(task.id, { ...task, scheduledDate }).catch((error) =>
+            Alert.alert("Не удалось перенести", error.message),
+          );
+        },
+        "Перенести задачу",
+      ),
     onDelete: () =>
       chooseScope(task, true, (following) => {
         void remove(task.id, following).catch((error) =>

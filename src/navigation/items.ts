@@ -9,7 +9,7 @@ export const navigationItems = [
   },
   { name: "Projects", title: "Проекты", icon: "projects" },
   { name: "Habits", title: "Привычки", icon: "habits" },
-  { name: "Goals", title: "Цели", icon: "goals" },
+  { name: "Goals", title: "Награды", icon: "gift" },
   { name: "Profile", title: "Профиль", icon: "profile" },
   { name: "AllTasks", title: "Все задачи", icon: "tasks" },
   { name: "Settings", title: "Настройки", icon: "settings" },

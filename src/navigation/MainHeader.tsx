@@ -1,4 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { TouchHint } from "../help/TouchHint";
+import {
+  useWindowDimensions,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTaskDate } from "./TaskDateProvider";
 import { useToday } from "../tasks/useToday";
@@ -10,10 +17,10 @@ import { useSideMenu } from "./SideMenu";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParams } from "./types";
-import { TourTarget } from "../onboarding/TourTarget";
 import { navigationItems } from "./items";
 
 function SectionTitle({ section }: { section: string }) {
+  const { width } = useWindowDimensions();
   const { selectedDate } = useTaskDate();
   const today = useToday();
   const item = navigationItems.find((entry) => entry.name === section);
@@ -24,7 +31,11 @@ function SectionTitle({ section }: { section: string }) {
       accessibilityRole="header"
       numberOfLines={1}
       adjustsFontSizeToFit
-      style={[styles.title, { color: colors.text }]}
+      style={[
+        styles.title,
+        width < 350 && { fontSize: 19, marginRight: 4 },
+        { color: colors.text },
+      ]}
     >
       {section === "Tasks" && selectedDate !== today
         ? formatDate(selectedDate, { day: "numeric", month: "short" })
@@ -50,21 +61,13 @@ export function MainHeader({ section }: { section: string }) {
           style={styles.menu}
         >
           <AppIcon name="menu" size={23} color={colors.text} />
+          <TouchHint target="menu" />
         </Pressable>
         <SectionTitle section={section} />
-        <View style={styles.balance}>
-          {section === "Tasks" ? (
-            <TourTarget id="balance" style={{ flexShrink: 1 }}>
-              <BalancePanel
-                onHistory={() => navigation.navigate("CoinHistory")}
-              />
-            </TourTarget>
-          ) : (
-            <BalancePanel
-              onHistory={() => navigation.navigate("CoinHistory")}
-            />
-          )}
-        </View>
+        <BalancePanel
+          onLevel={() => navigation.navigate("Main", { screen: "Profile" })}
+          onHistory={() => navigation.navigate("CoinHistory")}
+        />
       </View>
     </SafeAreaView>
   );
@@ -74,7 +77,9 @@ const styles = StyleSheet.create({
     fontSize: 22,
     letterSpacing: -0.55,
     fontWeight: "600",
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 76,
+    marginRight: 8,
   },
   row: {
     minHeight: 56,
@@ -82,16 +87,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingLeft: 4,
     paddingRight: 16,
-    gap: 0,
-  },
-  balance: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginLeft: "auto",
-    paddingLeft: 8,
-    flexShrink: 1,
-    minWidth: 0,
   },
   menu: {
     width: 48,

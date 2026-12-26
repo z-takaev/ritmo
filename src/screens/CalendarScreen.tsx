@@ -1,10 +1,8 @@
 import { EmptyList } from "../components/EmptyList";
-import { useSectionTour } from "../onboarding/TourTarget";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useReducedNavigationMotion } from "../navigation/motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTourScroll } from "../onboarding/TourTarget";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useCoins } from "../coins/CoinsProvider";
 import { ListDisclosure } from "../components/controls";
@@ -23,31 +21,37 @@ import { useToday } from "../tasks/useToday";
 import { useTheme } from "../theme/ThemeProvider";
 
 export function CalendarScreen() {
-  useSectionTour("Calendar");
+  return <CalendarContent />;
+}
+export function CalendarContent({
+  previewDate,
+  previewList = false,
+}: {
+  previewDate?: string;
+  previewList?: boolean;
+}) {
   const listRef = useRef<FlatList<Task>>(null);
-  useTourScroll("Calendar", () =>
-    listRef.current?.scrollToOffset({ offset: 0, animated: false }),
-  );
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { colors } = useTheme();
   const today = useToday();
-  const [selectedDate, setSelectedDate] = useState(localDate);
+  const [selected, setSelectedDate] = useState(localDate);
+  const selectedDate = previewDate ?? selected;
   const reducedMotion = useReducedNavigationMotion();
   const headingOffset = useRef(0);
   const [selection, setSelection] = useState<{ animated: boolean } | null>(
     null,
   );
   useEffect(() => {
-    if (!selection) return;
+    if (!selection && !previewDate) return;
     const frame = requestAnimationFrame(() => {
       listRef.current?.scrollToOffset({
-        offset: headingOffset.current,
-        animated: selection.animated,
+        offset: selection || previewList ? headingOffset.current : 0,
+        animated: selection?.animated ?? (previewList && !reducedMotion),
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [selection]);
+  }, [selection, previewDate, previewList, reducedMotion]);
   const [availableHeight, setAvailableHeight] = useState(0);
   const compact = availableHeight > 0 && availableHeight < 650;
   const [expandedDate, setExpandedDate] = useState<string | null>(null);
@@ -101,6 +105,7 @@ export function CalendarScreen() {
         <View style={[styles.viewport, compact && { marginBottom: 72 }]}>
           <FlatList
             ref={listRef}
+            scrollEnabled={!previewDate}
             data={visible}
             keyExtractor={(task) => String(task.id)}
             initialNumToRender={12}
@@ -184,7 +189,11 @@ export function CalendarScreen() {
             )}
             ListEmptyComponent={
               !loading && !error && !planned.length ? (
-                <EmptyList icon="calendar" title="На этот день задач нет." />
+                <EmptyList
+                  taskList
+                  icon="calendar"
+                  title="На этот день задач нет"
+                />
               ) : undefined
             }
             ListFooterComponent={
@@ -193,7 +202,7 @@ export function CalendarScreen() {
           />
         </View>
         <FloatingAddButton
-          label="Создать задачу на выбранную дату"
+          label="Добавить задачу на выбранную дату"
           disabled={disabled}
           onPress={() => add()}
           onVoicePress={() => add(true)}

@@ -176,6 +176,27 @@ export class TaskRepository {
     });
   }
 
+  async checkItem(id: number, itemId: string, completed: boolean) {
+    await inTransaction(this.database, async (db) => {
+      const [row] = await db.getAllAsync<{ checklist: string }>(
+        "SELECT checklist FROM tasks WHERE id=? AND deleted_at IS NULL",
+        id,
+      );
+      if (!row) throw new Error("Задача не найдена.");
+      const items = validateChecklist(JSON.parse(row.checklist));
+      const item = items.find((entry) => entry.id === itemId);
+      if (!item) throw new Error("Пункт больше не существует.");
+      if (item.completed === completed) return;
+      item.completed = completed;
+      await db.runAsync(
+        "UPDATE tasks SET checklist=?, updated_at=? WHERE id=?",
+        JSON.stringify(items),
+        new Date().toISOString(),
+        id,
+      );
+    });
+  }
+
   async deleteFollowing(id: number) {
     const undo = await inTransaction(this.database, (db) => stopSeries(db, id));
     return () => inTransaction(this.database, undo);
@@ -287,21 +308,33 @@ export class TaskRepository {
     completed: boolean,
     expectedCompletedAt?: string,
   ): Promise<boolean> {
+    return (await this.recordCompletion(id, completed, expectedCompletedAt))
+      .changed;
+  }
+
+  async recordCompletion(
+    id: number,
+    completed: boolean,
+    expectedCompletedAt?: string,
+    expectedDate?: string,
+  ) {
     return inTransaction(this.database, async (transaction) => {
       const tasks = await transaction.getAllAsync<{
+        scheduledDate: string | null;
         title: string;
         difficulty: Task["difficulty"];
         rewardOverride: number | null;
         completedAt: string | null;
       }>(
-        `SELECT title, difficulty, reward_override AS rewardOverride, completed_at AS completedAt FROM tasks WHERE id = ?${await this.visibleWhere(transaction)}`,
+        `SELECT scheduled_date AS scheduledDate, title, difficulty, reward_override AS rewardOverride, completed_at AS completedAt FROM tasks WHERE id = ?${await this.visibleWhere(transaction)}`,
         id,
       );
       if (!tasks.length) throw new Error("Задача не найдена.");
       const task = tasks[0];
       if (
-        expectedCompletedAt !== undefined &&
-        task.completedAt !== expectedCompletedAt
+        (expectedCompletedAt !== undefined &&
+          task.completedAt !== expectedCompletedAt) ||
+        (expectedDate !== undefined && task.scheduledDate !== expectedDate)
       )
         throw new Error("Задача уже изменена. Обновите экран.");
       const now = new Date().toISOString();
@@ -312,12 +345,14 @@ export class TaskRepository {
         now,
         id,
       );
-      if (!result.changes) return false;
+      if (!result.changes)
+        return { changed: false, amount: 0, completedAt: null };
       const source = { type: "task" as const, id, label: task.title };
-      if (completed)
-        await award(transaction, source, task.difficulty, task.rewardOverride);
-      else await reverse(transaction, source);
-      return true;
+      const amount = completed
+        ? await award(transaction, source, task.difficulty, task.rewardOverride)
+        : 0;
+      if (!completed) await reverse(transaction, source);
+      return { changed: true, amount, completedAt: completed ? now : null };
     });
   }
 

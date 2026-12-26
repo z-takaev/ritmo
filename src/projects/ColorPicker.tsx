@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { TextField } from "../components/controls";
 import { useId, useState } from "react";
 import {
@@ -90,6 +91,7 @@ export function ColorPicker({
                 backgroundColor: color,
               }}
             />
+            {index === 2 && <TouchHint target="color" />}
           </Pressable>
         ))}
       </View>

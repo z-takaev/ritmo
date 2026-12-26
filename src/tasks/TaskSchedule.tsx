@@ -1,61 +1,15 @@
-import type { RepeatRule } from "./model";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
-import { IconButton } from "../components/controls";
+
 import { AppIcon } from "../components/AppIcon";
-import { weekdays } from "../habits/model";
 import { DatePicker } from "../components/DatePicker";
+import { usePickers } from "../components/PickerProvider";
 import { WeekdayPicker } from "../components/WeekdayPicker";
-import { chooseDate } from "../components/WeekCalendar";
+import { IconButton } from "../components/controls";
 import { ui } from "../components/ui";
+import { TouchHint } from "../help/TouchHint";
 import { useTheme } from "../theme/ThemeProvider";
 import { formatDate, localDate, parseDate } from "./dates";
-
-export type Schedule = {
-  mode: "single" | "dates" | "daily" | "weekly";
-  dates: string[];
-  days: number[];
-  end: string | null;
-};
-
-const single: Schedule = { mode: "single", dates: [], days: [], end: null };
-export function scheduleFromRule(rule?: RepeatRule): Schedule {
-  if (!rule) return single;
-  return {
-    ...single,
-    mode: rule.weekdays.length === 7 ? "daily" : "weekly",
-    days: rule.weekdays,
-    end: rule.endDate,
-  };
-}
-export function ruleFromSchedule(schedule: Schedule): RepeatRule | undefined {
-  if (schedule.mode === "weekly" || schedule.mode === "daily")
-    return {
-      weekdays:
-        schedule.mode === "daily"
-          ? [0, 1, 2, 3, 4, 5, 6]
-          : [...schedule.days].sort(),
-      endDate: schedule.end,
-    };
-}
-const options = [
-  { value: "single", label: "Не повторять" },
-  { value: "dates", label: "Несколько дат" },
-  { value: "daily", label: "Каждый день" },
-  { value: "weekly", label: "По дням недели" },
-] as const;
-
-export function scheduleLabel(schedule: Schedule) {
-  if (schedule.mode === "dates")
-    return `Дат выбрано · ${schedule.dates.length}`;
-  if (schedule.mode === "weekly" && schedule.days.length) {
-    if (schedule.days.length === 7) return "Каждый день";
-    return weekdays
-      .filter((day) => schedule.days.includes(day.value))
-      .map((day) => day.label)
-      .join(", ");
-  }
-  return options.find((item) => item.value === schedule.mode)!.label;
-}
+import { scheduleOptions, type Schedule } from "./schedule";
 
 type ScheduleProps = {
   value: string | null;
@@ -74,6 +28,7 @@ export function TaskSchedule({
   disabled,
   editing,
 }: ScheduleProps) {
+  const { chooseDate } = usePickers();
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const start = value ?? localDate();
@@ -102,7 +57,7 @@ export function TaskSchedule({
         accessibilityLabel="Как повторять задачу"
         style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}
       >
-        {options.map(({ value: mode, label }) => {
+        {scheduleOptions.map(({ value: mode, label }) => {
           if (editing && mode === "dates") return null;
           const selected = schedule.mode === mode;
           return (
@@ -145,6 +100,9 @@ export function TaskSchedule({
               >
                 {label}
               </Text>
+              {(mode === "dates" || mode === "weekly") && (
+                <TouchHint target={mode} />
+              )}
             </Pressable>
           );
         })}
@@ -198,7 +156,13 @@ export function TaskSchedule({
                 justifyContent: "space-between",
               },
             ]}
-            onPress={() => chooseDate(start, (date) => onDate(date, false))}
+            onPress={() =>
+              chooseDate(
+                start,
+                (date) => onDate(date, false),
+                editing ? "Дата задачи" : "Начало серии",
+              )
+            }
           >
             <Text style={[ui.caption, { color: colors.secondary }]}>
               {editing ? "Дата задачи" : "Начало"}
@@ -221,8 +185,10 @@ export function TaskSchedule({
                 },
               ]}
               onPress={() =>
-                chooseDate(schedule.end ?? start, (end) =>
-                  onChange({ ...schedule, end }),
+                chooseDate(
+                  schedule.end ?? start,
+                  (end) => onChange({ ...schedule, end }),
+                  "Окончание серии",
                 )
               }
             >

@@ -36,7 +36,13 @@ export function GoalForm({
 }: {
   navigation: { goBack: () => void };
   route: { params?: RootStackParams["GoalForm"] };
-  preview?: { title: string; type: GoalType; price: string; reward: string };
+  preview?: {
+    title: string;
+    type: GoalType;
+    price: string;
+    reward: string;
+    repeatable?: boolean;
+  };
 }) {
   const {
     goals,
@@ -50,14 +56,21 @@ export function GoalForm({
   const id = route.params?.goalId;
   const goal = goals.find((item) => item.id === id);
   const { colors } = useTheme();
-  const [draftType, setType] = useState<GoalType>(goal?.type ?? "reward");
-  const [draftTitle, setTitle] = useState(goal?.title ?? "");
-  const title = preview?.title ?? draftTitle;
-  const [condition, setCondition] = useState(goal?.condition ?? "");
-  const [draftReward, setReward] = useState(goal?.reward ?? "");
-  const reward = preview?.reward ?? draftReward;
-  const [draftPrice, setPrice] = useState(String(goal?.price || ""));
+  const [draftType, setType] = useState<GoalType>(
+    goal?.type ?? creatableGoalTypes[0],
+  );
   const type = preview?.type ?? draftType;
+  const [draftName, setName] = useState(
+    goal?.type === "reward" ? goal.reward : (goal?.title ?? ""),
+  );
+  const [draftAction, setAction] = useState(
+    goal?.type === "reward" ? goal.title : "",
+  );
+  const rewardName = preview
+    ? type === "wish" ? preview.title : preview.reward
+    : draftName;
+  const action = preview?.title ?? draftAction;
+  const [draftPrice, setPrice] = useState(String(goal?.price || ""));
   const price = preview?.price ?? draftPrice;
   const [deadline, setDeadline] = useState<string | null>(
     goal?.deadline ?? null,
@@ -81,7 +94,7 @@ export function GoalForm({
       navigation.goBack();
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : "Не удалось сохранить цель.",
+        error instanceof Error ? error.message : "Не удалось сохранить награду.",
       );
     } finally {
       locked.current = false;
@@ -93,39 +106,26 @@ export function GoalForm({
       type,
       deadline,
       repeatable: type === "wish" && repeatable,
-      title,
-      condition,
-      reward,
+      title: type === "wish" ? rewardName : action,
+      condition: goal?.condition ?? "",
+      reward: type === "wish" ? "" : rewardName,
       target: type === "wish" ? 1 : (goal?.target ?? 1),
       progress: type === "wish" ? 0 : (goal?.progress ?? 0),
       price: type === "wish" ? number(price) : 0,
     };
     void perform(() => (id === undefined ? create(input) : update(id, input)));
   };
-  const field = (
-    label: string,
-    value: string,
-    onChangeText: (value: string) => void,
-  ) => (
-    <TextField
-      label={label}
-      value={value}
-      onChangeText={onChangeText}
-      editable={!disabled}
-    />
-  );
   const dirty = useFormDirty({
     type,
-    title,
-    condition,
-    reward,
+    rewardName,
+    action,
     price,
     deadline,
     repeatable,
   });
   return (
     <BottomSheet
-      icon="goals"
+      icon="gift"
       footer={
         <View style={ui.formActions}>
           <Button
@@ -133,18 +133,20 @@ export function GoalForm({
               saving
                 ? "Сохраняем…"
                 : id === undefined
-                  ? "Создать цель"
+                  ? "Добавить награду"
                   : "Сохранить"
             }
             tone="primary"
             size="form"
-            disabled={disabled || !title.trim()}
+            disabled={
+              disabled || !rewardName.trim() || (type === "reward" && !action.trim())
+            }
             onPress={save}
           />
           {goal && (
             <IconButton
               icon="trash"
-              label="Удалить цель"
+              label="Удалить награду"
               tone="danger"
               disabled={disabled}
               onPress={() => void perform(() => remove(goal.id))}
@@ -153,27 +155,27 @@ export function GoalForm({
         </View>
       }
       dirty={dirty}
-      title={id === undefined ? "Новая цель" : "Цель"}
+      title={id === undefined ? "Новая награда" : "Награда"}
       disabled={saving || busy}
       onClose={() => navigation.goBack()}
     >
       <TextField
-        accessibilityLabel="Название цели"
-        placeholder={type === "wish" ? "Название награды" : "Название цели"}
-        value={title}
-        onChangeText={setTitle}
+        accessibilityLabel="Название награды"
+        placeholder="Название награды"
+        value={rewardName}
+        onChangeText={setName}
         editable={!disabled}
       />
       {id === undefined && (
         <Segments<GoalType>
-          label="Тип цели"
+          label="Тип награды"
           options={creatableGoalTypes.map((value) => ({
             value,
             label: goalTypeLabels[value],
             content: (
               <>
                 <AppIcon
-                  name={value === "reward" ? "gift" : "coins"}
+                  name={value === "reward" ? "trophy" : "coins"}
                   size={17}
                   color={value === type ? colors.accentText : colors.secondary}
                 />
@@ -186,9 +188,9 @@ export function GoalForm({
                       value === type ? colors.accentText : colors.secondary,
                   }}
                 >
-                  {value === "reward" ? "С наградой" : "За монеты"}
+                  {goalTypeLabels[value]}
                 </Text>
-                {value === "wish" && <TouchHint target="wish" />}
+                <TouchHint target={value === "reward" ? "achievement" : "wish"} />
               </>
             ),
           }))}
@@ -204,9 +206,14 @@ export function GoalForm({
       )}
 
       <View style={{ gap: 12 }}>
-        {type !== "wish" &&
-          field("Условие достижения", condition, setCondition)}
-        {type === "reward" && field("Награда за достижение", reward, setReward)}
+        {type === "reward" && (
+          <TextField
+            label="Что нужно сделать"
+            value={action}
+            onChangeText={setAction}
+            editable={!disabled}
+          />
+        )}
         {type === "wish" && (
           <View style={[ui.row, { justifyContent: "space-between" }]}>
             <Text style={[ui.body, { color: colors.text }]}>
@@ -224,7 +231,7 @@ export function GoalForm({
         {type === "wish" && (
           <SwitchRow
             label="Многоразовая награда"
-            value={repeatable}
+            value={preview?.repeatable ?? repeatable}
             disabled={disabled || !!goal?.purchasedAt}
             onValueChange={setRepeatable}
           />
@@ -233,10 +240,11 @@ export function GoalForm({
       <View style={{ gap: 4 }}>
         <View style={ui.row}>
           <FormChip
+            paddingHorizontal={12}
             accessibilityLabel={
               deadline
-                ? `Срок цели: ${formatDate(deadline)}. Изменить`
-                : "Указать срок цели"
+                ? `Срок действия награды: ${formatDate(deadline)}. Изменить`
+                : "Указать срок действия награды"
             }
             expanded={showDeadline}
             disabled={disabled}
@@ -273,7 +281,7 @@ export function GoalForm({
         )}
         {deadline && (
           <Text style={[ui.caption, { color: colors.secondary }]}>
-            После указанного дня цель будет удалена. История монет сохранится.
+            После указанного дня награда будет удалена. История монет сохранится.
           </Text>
         )}
       </View>
@@ -282,7 +290,7 @@ export function GoalForm({
           accessibilityRole="alert"
           style={[ui.caption, { color: colors.danger }]}
         >
-          {error ?? loadError ?? "Цель недоступна."}
+          {error ?? loadError ?? "Награда недоступна."}
         </Text>
       )}
     </BottomSheet>

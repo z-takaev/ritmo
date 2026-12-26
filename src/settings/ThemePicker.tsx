@@ -1,12 +1,15 @@
+import { Text } from "react-native";
 import { Segments } from "../components/Segments";
 import { useTheme } from "../theme/ThemeProvider";
-import { Text } from "react-native";
+import { typography } from "../theme/tokens";
 import type { ThemePreference } from "./repository";
+
 const themes = [
   { value: "system", label: "Системная" },
   { value: "light", label: "Светлая" },
   { value: "dark", label: "Тёмная" },
 ] as const;
+
 export function ThemePicker({
   value,
   disabled,
@@ -20,23 +23,23 @@ export function ThemePicker({
   return (
     <Segments
       label="Тема приложения"
-      options={themes.map((item) => ({
-        ...item,
-        content: (
-          <Text
-            style={{
-              flexShrink: 1,
-              textAlign: "center",
-              fontSize: 13,
-              fontWeight: "500",
-              color:
-                item.value === value ? colors.accentText : colors.secondary,
-            }}
-          >
-            {item.label}
-          </Text>
-        ),
-      }))}
+      options={themes.map((item) => {
+        const color =
+          item.value === value ? colors.accentText : colors.secondary;
+        return {
+          ...item,
+          content: (
+            <Text
+              style={[
+                typography.chip,
+                { color, textAlign: "center", flexShrink: 1 },
+              ]}
+            >
+              {item.label}
+            </Text>
+          ),
+        };
+      })}
       value={value}
       onChange={onChange}
       disabled={disabled}

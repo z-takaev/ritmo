@@ -1,7 +1,4 @@
 import { EmptyList } from "../components/EmptyList";
-import { OnboardingOffer } from "../onboarding/OnboardingOffer";
-import { TourExampleTask } from "../onboarding/TourExampleTask";
-import { useOptionalTour } from "../onboarding/TourContext";
 import { ReminderStatus } from "../reminders/ReminderStatus";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -33,19 +30,9 @@ export function TasksScreen() {
     [tasks, selectedDate],
   );
   const disabled = busy || loading || !!error;
-  const tour = useOptionalTour();
-  const tourTaskId =
-    tour?.step === 1
-      ? planned.find((task) => !task.completedAt)?.id
-      : undefined;
-  const showExample = tour?.step === 1 && tourTaskId === undefined;
-
   const header = (
     <View style={styles.header}>
-      {tour && <OnboardingOffer />}
-      {tour?.step == null && (
-        <ReminderStatus onSettings={() => navigation.navigate("Settings")} />
-      )}
+      <ReminderStatus onSettings={() => navigation.navigate("Settings")} />
       <WeekCalendar
         selected={selectedDate}
         today={today}
@@ -53,25 +40,29 @@ export function TasksScreen() {
       />
       <HeaderProgress section="Tasks" />
       <LoadState loading={loading} error={error} retry={() => void reload()} />
-      {showExample && <TourExampleTask />}
     </View>
   );
 
   return (
     <Screen top={false}>
       <TaskList
-        tourSection="Tasks"
         collapseCompleted
-        tourTaskId={tourTaskId}
         tasks={loading || error ? [] : planned}
         today={today}
         showDate={false}
         header={header}
         empty={
-          !loading && !error && !showExample ? (
+          !loading && !error ? (
             <EmptyList
+              taskList
               icon="calendar"
-              title="На этот день задач нет"
+              title={
+                selectedDate === today
+                  ? "Что в планах на сегодня?"
+                  : selectedDate > today
+                    ? "Что запланируем на этот день?"
+                    : "На этот день задач нет"
+              }
               label="Добавить задачу"
               disabled={disabled}
               onPress={() =>
@@ -87,14 +78,13 @@ export function TasksScreen() {
         onEdit={(id) => navigation.navigate("TaskForm", { taskId: id })}
       />
       <FloatingAddButton
-        tourTarget="task-add"
         onVoicePress={() =>
           navigation.navigate("TaskForm", {
             startDictation: true,
             initialDate: selectedDate,
           })
         }
-        label="Создать задачу"
+        label="Добавить задачу"
         disabled={disabled}
         onPress={() =>
           navigation.navigate("TaskForm", {

@@ -1,3 +1,5 @@
+import { TouchHint } from "../help/TouchHint";
+import { CalendarStar } from "../newYear/Decorations";
 import { useMemo, useRef, useState } from "react";
 import {
   PanResponder,
@@ -18,9 +20,8 @@ import { CalendarDayNumber } from "./CalendarDayNumber";
 import { CalendarTransition } from "./CalendarTransition";
 import { IconButton } from "./controls";
 import { Button, ui } from "./ui";
-import { chooseDate } from "./WeekCalendar";
+import { usePickers } from "./PickerProvider";
 import { taskCalendarLayout } from "./taskCalendarLayout";
-import { useTourAnchor } from "../onboarding/TourTarget";
 
 export function TaskMonthCalendar({
   selected,
@@ -39,8 +40,8 @@ export function TaskMonthCalendar({
   onChangeMonth: (date: string) => void;
   availableHeight: number;
 }) {
+  const { chooseDate } = usePickers();
   const { colors } = useTheme();
-  const tourRef = useTourAnchor("calendar-grid");
   const { fontScale } = useWindowDimensions();
   const compact = fontScale > 1.3;
   const [toolbarHeight, setToolbarHeight] = useState(52);
@@ -133,12 +134,7 @@ export function TaskMonthCalendar({
           ))}
         </View>
       </View>
-      <View
-        ref={tourRef}
-        collapsable={false}
-        testID="tour-target-calendar-grid"
-        {...swipe.panHandlers}
-      >
+      <View {...swipe.panHandlers}>
         <View
           style={styles.week}
           onLayout={({ nativeEvent }) =>
@@ -196,6 +192,7 @@ export function TaskMonthCalendar({
                           selected={chosen}
                           muted={outside}
                         />
+                        <CalendarStar date={date} dense />
                       </View>
                       <View
                         accessible={false}
@@ -250,6 +247,10 @@ export function TaskMonthCalendar({
                           </Text>
                         )}
                       </View>
+                      {date === today && <TouchHint target="calendarToday" />}
+                      {date === month + "-18" && (
+                        <TouchHint target="calendarDay" />
+                      )}
                     </Pressable>
                   );
                 })}

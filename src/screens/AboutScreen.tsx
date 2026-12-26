@@ -1,12 +1,10 @@
 import { RitmoMark } from "../components/RitmoMark";
 import { ScrollView, StyleSheet, Text } from "react-native";
-import { useOptionalTour } from "../onboarding/TourProvider";
 import app from "../../app.json";
-import { Button, Screen, ui } from "../components/ui";
+import { Screen, ui } from "../components/ui";
 import { useTheme } from "../theme/ThemeProvider";
 
 export function AboutScreen() {
-  const tour = useOptionalTour();
   const { colors } = useTheme();
   return (
     <Screen top={false}>
@@ -21,13 +19,6 @@ export function AboutScreen() {
         <Text style={[ui.caption, { color: colors.secondary }]}>
           Версия {app.expo.version}
         </Text>
-        {tour && (
-          <Button
-            tone="primary"
-            label="Знакомство с Ritmo"
-            onPress={tour.start}
-          />
-        )}
       </ScrollView>
     </Screen>
   );

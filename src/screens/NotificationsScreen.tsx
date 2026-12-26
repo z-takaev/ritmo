@@ -107,7 +107,7 @@ export function NotificationsScreen({
           viewabilityConfig={viewabilityConfig}
           ListEmptyComponent={
             !notifications.error && !actionError ? (
-              <EmptyList icon="bell" title="Уведомлений пока нет" />
+              <EmptyList icon="bell" title="Здесь пока тихо" />
             ) : undefined
           }
           renderItem={({ item, index }) => {

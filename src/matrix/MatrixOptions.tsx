@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import {
   Pressable,
   StyleSheet,
@@ -62,6 +63,7 @@ export function MatrixOptions({
             <Text style={[typography.control, { color: colors.text }]}>
               {item.label}
             </Text>
+            {item.value === "plan" && <TouchHint target="selectPlan" />}
           </Pressable>
         );
       })}

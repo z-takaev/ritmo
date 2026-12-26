@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { Text, View, useWindowDimensions } from "react-native";
 import { AppIcon } from "../components/AppIcon";
 import { TextField } from "../components/controls";
@@ -57,6 +58,12 @@ export function RewardField({
         <Text style={{ color: colors.secondary, fontSize: 13 }}>
           По тарифу сложности{rate !== undefined ? ` · ${rate}` : ""}
         </Text>
+      </View>
+      <View
+        pointerEvents="none"
+        style={{ position: "absolute", right: 48, top: "50%", zIndex: 1 }}
+      >
+        <TouchHint target="amount" />
       </View>
       <CoinField {...props} placeholder={rate ?? "—"} />
     </View>

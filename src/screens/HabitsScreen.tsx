@@ -88,9 +88,9 @@ export function HabitsScreen() {
           !loading && !error ? (
             <EmptyList
               icon="habits"
-              title="Маленький шаг, каждый день"
-              description="Создай свою первую привычку."
-              label="Создать привычку"
+              title="Что хочется делать регулярно?"
+              description="Начни с малого. Например, читай по одной странице в день."
+              label="Добавить привычку"
               disabled={busy || loading || !!error}
               onPress={() => navigation.navigate("HabitForm")}
             />
@@ -132,6 +132,9 @@ export function HabitsScreen() {
               canMoveUp={controls.canMoveUp}
               canMoveDown={controls.canMoveDown}
               onMove={controls.onMove}
+              onEdit={() =>
+                navigation.navigate("HabitForm", { habitId: habit.id })
+              }
               onOpen={() =>
                 navigation.navigate("HabitDetail", { habitId: habit.id })
               }
@@ -140,11 +143,10 @@ export function HabitsScreen() {
         }}
       />
       <FloatingAddButton
-        tourTarget="habit-add"
         onVoicePress={() =>
           navigation.navigate("HabitForm", { startDictation: true })
         }
-        label="Создать привычку"
+        label="Добавить привычку"
         disabled={busy || loading || !!error}
         onPress={() => {
           navigation.navigate("HabitForm");

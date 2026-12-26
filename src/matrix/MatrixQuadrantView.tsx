@@ -1,6 +1,14 @@
+import { GesturePreview, TouchHint } from "../help/TouchHint";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { memo, useCallback, type ComponentRef, type Ref } from "react";
+import { StaticListContext } from "../components/ReorderableCollection";
+import {
+  useContext,
+  memo,
+  useCallback,
+  type ComponentRef,
+  type Ref,
+} from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
@@ -33,6 +41,9 @@ export const MatrixQuadrantView = memo(function MatrixQuadrantView({
   cellRef: Ref<ComponentRef<typeof View>>;
   onLayout: () => void;
 }) {
+  const staticList = useContext(StaticListContext);
+  const focus = useContext(GesturePreview)?.highlight;
+  const highlighted = hovered || focus === quadrant.value;
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { colors } = useTheme();
@@ -60,10 +71,10 @@ export const MatrixQuadrantView = memo(function MatrixQuadrantView({
       style={[
         styles.cell,
         {
-          backgroundColor: hovered ? colors.accentSurface : colors.surface,
-          borderColor: hovered ? colors.accentText : "transparent",
-          borderWidth: hovered ? 2 : 1,
-          padding: hovered ? 0 : 1,
+          backgroundColor: highlighted ? colors.accentSurface : colors.surface,
+          borderColor: highlighted ? colors.accentText : "transparent",
+          borderWidth: highlighted ? 2 : 1,
+          padding: highlighted ? 0 : 1,
         },
       ]}
     >
@@ -73,6 +84,7 @@ export const MatrixQuadrantView = memo(function MatrixQuadrantView({
         accessibilityRole="header"
         accessibilityLabel={`${quadrant.numeral}. ${quadrant.label}. Активных задач: ${active.length}`}
       >
+        <TouchHint target={quadrant.value} />
         <View style={[styles.badge, { backgroundColor: color }]}>
           <Text
             maxFontSizeMultiplier={1.5}
@@ -103,7 +115,7 @@ export const MatrixQuadrantView = memo(function MatrixQuadrantView({
             data={active}
             keyExtractor={(task) => String(task.id)}
             renderItem={renderTask}
-            scrollEnabled={!dragging}
+            scrollEnabled={!staticList && !dragging}
             nestedScrollEnabled
             initialNumToRender={6}
             maxToRenderPerBatch={6}

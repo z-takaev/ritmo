@@ -56,8 +56,8 @@ export function CoinHistoryScreen({
           !loading && !error ? (
             <EmptyList
               icon="coins"
-              title="История пока пуста"
-              description="Монеты начисляются за новые выполнения задач и привычек. Старые отметки не учитываются."
+              title="Как заработать монеты?"
+              description="Отмечай выполненные задачи и привычки, чтобы получать монеты."
             />
           ) : undefined
         }

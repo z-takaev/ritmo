@@ -1,28 +1,30 @@
-import { RewardField } from "../coins/CoinField";
-import { useFormDirty } from "../components/useFormDirty";
-
-import { useAutoDictation } from "../speech/useAutoDictation";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Keyboard, Pressable, Text, View } from "react-native";
 
-import { ListDisclosure, IconButton, SwitchRow } from "../components/controls";
+import { RewardField } from "../coins/CoinField";
+import { parseRewardOverride } from "../coins/rewardOverride";
 import { BottomSheet } from "../components/BottomSheet";
-import { Button, ui } from "../components/ui";
-import { useHabits } from "../habits/HabitsProvider";
+import { usePickers } from "../components/PickerProvider";
 import { WeekdayPicker } from "../components/WeekdayPicker";
-import { chooseDate } from "../components/WeekCalendar";
+import { ListDisclosure, IconButton, SwitchRow } from "../components/controls";
+import { Button, ui } from "../components/ui";
+import { useFormDirty } from "../components/useFormDirty";
+import { HabitIdeas, IdeasButton } from "../habits/HabitIdeas";
+import { useHabits } from "../habits/HabitsProvider";
 import { unrestrictedStart, weekdays } from "../habits/model";
+import { TouchHint } from "../help/TouchHint";
 import type { RootStackParams } from "../navigation/types";
-import { addDays, formatDate, localDate } from "../tasks/dates";
-import { DifficultyPicker } from "../tasks/DifficultyPicker";
-import type { Difficulty } from "../tasks/model";
-import { useTheme } from "../theme/ThemeProvider";
-import { useDictation } from "../speech/useDictation";
 import {
   DictationStatus,
   DictationTitleInput,
 } from "../speech/DictationControls";
+import { useAutoDictation } from "../speech/useAutoDictation";
+import { useDictation } from "../speech/useDictation";
+import { DifficultyPicker } from "../tasks/DifficultyPicker";
+import { addDays, formatDate, localDate } from "../tasks/dates";
+import type { Difficulty } from "../tasks/model";
+import { useTheme } from "../theme/ThemeProvider";
 
 export function HabitFormScreen({
   navigation,
@@ -38,8 +40,14 @@ export function HabitForm({
 }: {
   navigation: { goBack: () => void };
   route: { params?: RootStackParams["HabitForm"] };
-  preview?: { title: string };
+  preview?: {
+    title: string;
+    days?: number[];
+    start?: string;
+    repeatable?: boolean;
+  };
 }) {
+  const { chooseDate } = usePickers();
   const { colors } = useTheme();
   const {
     habits,
@@ -66,11 +74,7 @@ export function HabitForm({
   const [difficulty, setDifficulty] = useState<Difficulty>(
     habit?.difficulty ?? "medium",
   );
-  const [reward, setReward] = useState(
-    habit?.rewardOverride === null || habit?.rewardOverride === undefined
-      ? ""
-      : String(habit.rewardOverride),
-  );
+  const [reward, setReward] = useState(habit?.rewardOverride?.toString() ?? "");
   const [repeatable, setRepeatable] = useState(habit?.repeatable ?? false);
   const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,20 +83,20 @@ export function HabitForm({
   const disabled = formBusy || dictation.active;
   const autoDictation =
     id === undefined && route.params?.startDictation === true;
+  const allowIdeas = !preview && id === undefined && !autoDictation;
+  const [ideasOpen, setIdeasOpen] = useState(false);
   useAutoDictation(autoDictation, !formBusy, dictation, title);
   const save = async () => {
     if (disabled) return;
     setError(null);
     try {
-      if (reward.trim() && !/^\d+$/.test(reward.trim()))
-        throw new Error("Награда должна быть целым неотрицательным числом.");
       const input = {
         startDate,
         repeatable,
         title,
         weekdays: days,
         difficulty,
-        rewardOverride: reward.trim() ? Number(reward.trim()) : null,
+        rewardOverride: parseRewardOverride(reward),
       };
       if (id === undefined) await create(input);
       else await update(id, input, addDays(localDate(), 1));
@@ -113,6 +117,21 @@ export function HabitForm({
     reward,
     repeatable,
   });
+  if (ideasOpen) {
+    return (
+      <HabitIdeas
+        onClose={() => setIdeasOpen(false)}
+        onSelect={(idea) => {
+          setTitle(idea.title);
+          setDays([...idea.weekdays]);
+          setDifficulty(idea.difficulty);
+          setRepeatable(idea.repeatable ?? false);
+          setError(null);
+          setIdeasOpen(false);
+        }}
+      />
+    );
+  }
   return (
     <BottomSheet
       icon="habits"
@@ -155,26 +174,55 @@ export function HabitForm({
     >
       {unavailable ? (
         <Text style={[ui.body, { color: colors.danger }]}>
-          Привычка недоступна для изменения.
+          Эту привычку больше нельзя изменить.
         </Text>
       ) : (
         <>
-          <DictationTitleInput
-            dictation={dictation}
-            entityName="привычки"
-            accessibilityLabel="Название привычки"
-            autoFocus={!preview && id === undefined && !autoDictation}
-            value={title}
-            onChangeText={setTitle}
-            disabled={formBusy}
-            placeholder="Название привычки"
-          />
+          <View>
+            {allowIdeas && (
+              <View style={[ui.row, { justifyContent: "space-between" }]}>
+                <Text
+                  style={[
+                    ui.caption,
+                    { color: colors.secondary, includeFontPadding: false },
+                  ]}
+                >
+                  Название
+                </Text>
+                <IdeasButton
+                  visible={!title.trim() && !disabled}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setIdeasOpen(true);
+                  }}
+                />
+              </View>
+            )}
+            <DictationTitleInput
+              dictation={dictation}
+              entityName="привычки"
+              accessibilityLabel="Название привычки"
+              autoFocus={
+                !preview && id === undefined && !autoDictation && !title
+              }
+              value={title}
+              onChangeText={setTitle}
+              disabled={formBusy}
+              placeholder={
+                allowIdeas ? "Например, читать" : "Название привычки"
+              }
+            />
+          </View>
           <DictationStatus dictation={dictation} />
           <View style={{ gap: 4 }}>
             <Text style={[ui.caption, { color: colors.secondary }]}>
               Дни недели
             </Text>
-            <WeekdayPicker days={days} setDays={setDays} disabled={disabled} />
+            <WeekdayPicker
+              days={preview?.days ?? days}
+              setDays={setDays}
+              disabled={disabled}
+            />
             <Pressable
               accessibilityRole="button"
               disabled={disabled}
@@ -182,6 +230,7 @@ export function HabitForm({
                 chooseDate(
                   startDate === unrestrictedStart ? localDate() : startDate,
                   setStartDate,
+                  "Дата начала",
                 )
               }
               style={[
@@ -189,19 +238,22 @@ export function HabitForm({
                 { minHeight: 48, justifyContent: "space-between" },
               ]}
             >
+              <TouchHint target="start" />
               <Text style={[ui.caption, { color: colors.secondary }]}>
                 Дата начала
               </Text>
-              <Text style={[ui.body, { color: colors.accentText }]}>
-                {startDate === unrestrictedStart
-                  ? "Без ограничения"
-                  : startDate === localDate()
-                    ? "Сегодня"
-                    : formatDate(startDate, {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
+              <Text style={[ui.caption, { color: colors.accentText }]}>
+                {preview?.start
+                  ? formatDate(preview.start)
+                  : startDate === unrestrictedStart
+                    ? "Без ограничения"
+                    : startDate === localDate()
+                      ? "Сегодня"
+                      : formatDate(startDate, {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
               </Text>
             </Pressable>
             {habit && (
@@ -215,6 +267,7 @@ export function HabitForm({
               Сложность
             </Text>
             <DifficultyPicker
+              reward={reward}
               value={difficulty}
               disabled={disabled}
               onChange={setDifficulty}
@@ -223,7 +276,7 @@ export function HabitForm({
           <View style={[ui.formGroup, { backgroundColor: colors.background }]}>
             <SwitchRow
               label="Многоразовая привычка"
-              value={repeatable}
+              value={preview?.repeatable ?? repeatable}
               onValueChange={setRepeatable}
               disabled={disabled}
             />

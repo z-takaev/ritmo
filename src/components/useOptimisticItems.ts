@@ -1,20 +1,44 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import {
-  persistCollectionChange,
-  type CollectionState,
-} from "./optimisticCollection";
+  createCollectionActions,
+  type CollectionView,
+} from "./collectionActions";
 
-export function useOptimisticItems<Item>() {
-  const [items, publish] = useState<Item[]>([]);
-  const state = useRef<CollectionState<Item>>({ items: [], pending: false });
-  const setItems = useCallback((next: Item[]) => {
-    state.current.items = next;
-    publish(next);
-  }, []);
-  const change = useCallback(
-    (update: (items: Item[]) => Item[], persist: () => Promise<void>) =>
-      persistCollectionChange(state.current, publish, update, persist),
-    [],
+export function useOptimisticItems<
+  Item extends { id: number; sortOrder?: number },
+>(
+  load: () => Promise<Item[]>,
+  loadError: string,
+  reloadCoins: () => Promise<void>,
+) {
+  const [view, setView] = useState<CollectionView<Item>>({
+    items: [],
+    loading: true,
+    busy: false,
+    error: null,
+  });
+  const [actions] = useState(() => createCollectionActions<Item>(setView));
+  const reload = useCallback(
+    () => actions.reload(load, loadError),
+    [actions, load, loadError],
   );
-  return { items, setItems, state, change };
+
+  const mutate = useCallback(
+    (operation: () => Promise<void>, refresh: "items" | "all" = "items") =>
+      actions.runExclusive(async () => {
+        await operation();
+        if (refresh === "all") await Promise.all([reload(), reloadCoins()]);
+        else await reload();
+      }),
+    [actions, reload, reloadCoins],
+  );
+
+  return {
+    ...view,
+    reload,
+    mutate,
+    getItems: actions.getItems,
+    change: actions.change,
+    removeItem: actions.remove,
+  };
 }

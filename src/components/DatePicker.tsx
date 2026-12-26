@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
@@ -10,6 +11,7 @@ import {
 import { useToday } from "../tasks/useToday";
 import { useTheme } from "../theme/ThemeProvider";
 import { CalendarDayNumber } from "./CalendarDayNumber";
+import { CalendarStar } from "../newYear/Decorations";
 import { CalendarTransition } from "./CalendarTransition";
 import { IconButton } from "./controls";
 import { ui } from "./ui";
@@ -25,7 +27,7 @@ export function DatePicker({
   onSelect: (date: string | null) => void;
   disabled: boolean;
   selectedDates?: string[];
-  clearLabel?: string;
+  clearLabel?: string | null;
 }) {
   const { colors } = useTheme();
   const today = useToday();
@@ -33,7 +35,7 @@ export function DatePicker({
   const shortcuts = [
     { label: "Сегодня", date: today },
     { label: "Завтра", date: addDays(today, 1) },
-    { label: clearLabel, date: null },
+    ...(clearLabel ? [{ label: clearLabel, date: null }] : []),
   ];
   function changeMonth(direction: number) {
     const next = parseDate(month);
@@ -82,6 +84,9 @@ export function DatePicker({
                   >
                     {label}
                   </Text>
+                  {date && (
+                    <TouchHint target={date === today ? "todayShortcut" : "tomorrowShortcut"} />
+                  )}
                 </View>
               )}
             </Pressable>
@@ -156,12 +161,19 @@ export function DatePicker({
                     },
                   ]}
                 >
+                  {date === month.slice(0, 8) + "15" && (
+                    <TouchHint target="date15" />
+                  )}
+                  {date === month.slice(0, 8) + "22" && (
+                    <TouchHint target="date22" />
+                  )}
                   <CalendarDayNumber
                     day={parseDate(date).getDate()}
                     selected={selected}
                     compact
                     muted={date.slice(0, 7) !== month.slice(0, 7)}
                   />
+                  <CalendarStar date={date} />
                   {current && !selected && (
                     <View
                       style={[

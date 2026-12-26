@@ -4,13 +4,13 @@ import { GoalsScope } from "../goals/GoalsProvider";
 import { HabitsScope } from "../habits/HabitsProvider";
 import { CoinsScope } from "../coins/CoinsProvider";
 import { TasksScreen } from "../screens/TasksScreen";
-import { HabitsScreen } from "../screens/HabitsScreen";
+import { experience } from "../statistics/experience";
 import { GoalsScreen } from "../screens/GoalsScreen";
 import { ProfileContent } from "../screens/ProfileScreen";
 import { MainHeader } from "../navigation/MainHeader";
 import { TabBarContent } from "../navigation/MainTabBar";
 import { defaultBottomTabs } from "../navigation/items";
-import { exampleData, type ExampleState } from "./exampleData";
+import { exampleData, rates, type ExampleState } from "./exampleData";
 
 const noop = async () => {};
 const inert = {
@@ -18,6 +18,8 @@ const inert = {
   busy: false,
   error: null,
   create: noop,
+  checkItem: noop,
+  pause: noop,
   update: noop,
   remove: noop,
   reorder: noop,
@@ -33,7 +35,7 @@ export const StoryScene = memo(function StoryScene({
   period,
   ...state
 }: ExampleState & {
-  section: "Tasks" | "Habits" | "Goals" | "Profile";
+  section: "Tasks" | "Goals" | "Profile";
   today: string;
   balance: number;
   period: "week" | "month";
@@ -44,8 +46,6 @@ export const StoryScene = memo(function StoryScene({
       <MainHeader section={section} />
       {section === "Tasks" ? (
         <TasksScreen />
-      ) : section === "Habits" ? (
-        <HabitsScreen />
       ) : section === "Goals" ? (
         <GoalsScreen />
       ) : (
@@ -59,7 +59,7 @@ export const StoryScene = memo(function StoryScene({
             tasks,
             habits: habits.map((habit) => ({ ...habit, deletedAt: null })),
             operations: history,
-            experience: history.length * 10,
+            experience: exampleExperience(tasks),
           }}
         />
       )}
@@ -71,14 +71,23 @@ export const StoryScene = memo(function StoryScene({
   );
 });
 
+function exampleExperience(tasks: ReturnType<typeof exampleData>["tasks"]) {
+  return tasks.reduce(
+    (sum, task) => sum + (task.completedAt ? experience[task.difficulty] : 0),
+    0,
+  );
+}
+
 const empty = { tasks: [], habits: [], goals: [], history: [] };
 export function ExampleScope({
   children,
   data = empty,
   balance = 0,
+  coinRates = rates,
 }: PropsWithChildren<{
   data?: ReturnType<typeof exampleData>;
   balance?: number;
+  coinRates?: typeof rates;
 }>) {
   const { tasks, habits, goals, history } = data;
   return (
@@ -99,8 +108,9 @@ export function ExampleScope({
             value={{
               ...inert,
               balance,
+              totalExperience: exampleExperience(tasks),
               history,
-              rates: { low: 5, medium: 10, high: 20 },
+              rates: coinRates,
               setBalance: noop,
               saveRates: noop,
             }}

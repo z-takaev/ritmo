@@ -6,9 +6,11 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+
 import { AppIcon, type AppIconName } from "../components/AppIcon";
 import { FormChip } from "../components/FormChip";
 import { ui } from "../components/ui";
+import { TouchHint } from "../help/TouchHint";
 import {
   matrixGroupLabel,
   matrixQuadrants,
@@ -16,10 +18,10 @@ import {
 } from "../matrix/model";
 import type { Project } from "../projects/model";
 import { useTheme } from "../theme/ThemeProvider";
-import { addDays, formatDate } from "./dates";
 import { DifficultyBadge } from "./DifficultyBadge";
+import { addDays, formatDate } from "./dates";
 import type { Difficulty } from "./model";
-import { scheduleLabel, type Schedule } from "./TaskSchedule";
+import { scheduleLabel, type Schedule } from "./schedule";
 import { useToday } from "./useToday";
 
 const labels = {
@@ -31,7 +33,7 @@ const labels = {
   matrix: "Матрица Эйзенхауэра",
 };
 const buttonLabels: Record<keyof typeof labels, string> = {
-  date: "Дата",
+  date: "Без даты",
   repeat: "Повтор",
   reminder: "Напомнить",
   difficulty: labels.difficulty,
@@ -57,7 +59,6 @@ type Parameter = {
 
 type Props = {
   date: string | null;
-  dateChosen: boolean;
   difficultyChosen: boolean;
   schedule: Schedule;
   reminder: string | null;
@@ -75,7 +76,6 @@ type Props = {
 
 export function TaskParameters({
   children,
-  dateChosen,
   difficultyChosen,
   date,
   schedule,
@@ -163,8 +163,7 @@ export function TaskParameters({
               year: "2-digit",
             })
           : day,
-      selected:
-        !!date && (dateChosen || date !== today || schedule.mode !== "single"),
+      selected: date !== null,
     },
     {
       key: "repeat",
@@ -270,6 +269,7 @@ export function TaskParameters({
                     {selected ? (display ?? value) : buttonLabels[key]}
                   </Text>
                 </FormChip>
+                <TouchHint target={key} />
               </View>
             ),
           )}

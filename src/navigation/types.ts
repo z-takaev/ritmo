@@ -4,10 +4,16 @@ import type { RootTabs } from "./items";
 
 export type RootStackParams = {
   Main: NavigatorScreenParams<RootTabs> | undefined;
-  Search: undefined;
   Notifications: undefined;
   Settings: undefined;
-  Welcome: { replay: true } | undefined;
+  Help: undefined;
+  Welcome:
+    | {
+        replay: true;
+        guide?: import("../help/guides").GuideId;
+        lessonId?: import("../help/guides").PlayerLesson["id"];
+      }
+    | undefined;
   About: undefined;
   AddMode: undefined;
   GoalForm: { goalId?: number } | undefined;
@@ -15,6 +21,7 @@ export type RootStackParams = {
   CoinHistory: undefined;
   CoinSettings: undefined;
   HabitForm: { habitId?: number; startDictation?: boolean } | undefined;
+  ActivityReport: { date: string; mode: "week" | "day" };
   HabitDetail: { habitId: number };
   ProjectDetail: { projectId: number };
   ProjectForm: { projectId?: number } | undefined;

@@ -1,6 +1,6 @@
+import { TouchHint } from "../help/TouchHint";
 import { compactSeries } from "../tasks/model";
 import { useToday } from "../tasks/useToday";
-import { useSectionTour } from "../onboarding/TourTarget";
 import { useMemo } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -67,6 +67,7 @@ function ProjectRow({
           minWidth: 0,
         }}
       >
+        <TouchHint target="openProject" />
         <AppIcon name="projects" color={project.color} size={22} />
         <Text
           numberOfLines={2}
@@ -87,7 +88,6 @@ function ProjectRow({
   );
 }
 export function ProjectsScreen() {
-  useSectionTour("Projects");
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const projects = useProjects();
@@ -128,9 +128,9 @@ export function ProjectsScreen() {
           !loading && !error ? (
             <EmptyList
               icon="projects"
-              title="Проектов пока нет"
-              description="Объедини связанные задачи в проект."
-              label="Создать проект"
+              title="Над чем хочешь поработать?"
+              description="Собери связанные задачи в одном проекте."
+              label="Добавить проект"
               disabled={disabled}
               onPress={() => navigation.navigate("ProjectForm")}
             />
@@ -153,8 +153,7 @@ export function ProjectsScreen() {
         )}
       />
       <FloatingAddButton
-        tourTarget="projects-add"
-        label="Создать проект"
+        label="Добавить проект"
         disabled={disabled}
         onPress={() => navigation.navigate("ProjectForm")}
       />

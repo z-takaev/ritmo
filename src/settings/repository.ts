@@ -18,6 +18,7 @@ import {
   type MainRouteName,
 } from "../navigation/items";
 import { inTransaction } from "../database/transaction";
+import { newYearPreference } from "../newYear/model";
 import type { TaskDatabase } from "../tasks/repository";
 export type AddMode = "standard" | "voice";
 export const addModeMetadataKey = "add_mode";
@@ -28,6 +29,22 @@ export function validateAddMode(value: unknown): asserts value is AddMode {
 export type ThemePreference = "system" | "light" | "dark";
 export class SettingsRepository {
   constructor(private readonly database: TaskDatabase) {}
+  async newYearEnabled(year: number): Promise<boolean> {
+    const [row] = await this.database.getAllAsync<{ value: string }>(
+      "SELECT value FROM app_metadata WHERE key = ?",
+      newYearPreference(year),
+    );
+    return row?.value !== "false";
+  }
+  async saveNewYear(year: number, enabled: boolean): Promise<void> {
+    await inTransaction(this.database, (transaction) =>
+      transaction.runAsync(
+        "INSERT INTO app_metadata (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        newYearPreference(year),
+        JSON.stringify(enabled),
+      ),
+    );
+  }
   async rewardSound(): Promise<RewardSoundId> {
     const [row] = await this.database.getAllAsync<{ value: string }>(
       "SELECT value FROM app_metadata WHERE key = ?",

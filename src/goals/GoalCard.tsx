@@ -29,7 +29,11 @@ export function GoalCard({
   const { colors } = useTheme();
   const dragActivation = useDragActivation();
   const achieved = isAchieved(goal);
-  const fulfilled = isCompletedGoal(goal);
+  const isPurchase = goal.type === "wish";
+  const rewardTitle = isPurchase ? goal.title : goal.reward;
+  const rewardType = isPurchase ? "Награда за монеты" : "Награда за достижение";
+  const completedLabel = isPurchase ? "Награда куплена" : "Цель выполнена";
+  const status = isCompletedGoal(goal) ? `. ${completedLabel}` : "";
   return (
     <View
       accessible={false}
@@ -45,7 +49,7 @@ export function GoalCard({
         <Pressable
           {...dragActivation}
           accessibilityRole="button"
-          accessibilityLabel={`Открыть: ${goal.title}${fulfilled ? (goal.type === "wish" ? ". Награда куплена" : ". Цель выполнена") : ""}`}
+          accessibilityLabel={`Открыть: ${rewardTitle}. ${rewardType}${status}`}
           disabled={disabled}
           {...reorderAccessibility({ ...controls, disabled })}
           onPress={onOpen}
@@ -56,16 +60,16 @@ export function GoalCard({
               styles.icon,
               {
                 backgroundColor:
-                  goal.type === "wish"
+                  isPurchase
                     ? colors.goalActionBackground
                     : colors.accentSurface,
               },
             ]}
           >
             <AppIcon
-              name={goal.type === "wish" ? "gift" : "goals"}
+              name={isPurchase ? "shoppingBag" : "trophy"}
               size={20}
-              color={goal.type === "wish" ? colors.coin : colors.accentText}
+              color={isPurchase ? colors.coin : colors.accentText}
             />
           </View>
           <Text
@@ -73,19 +77,19 @@ export function GoalCard({
             ellipsizeMode="tail"
             style={[styles.title, { color: colors.text }]}
           >
-            {goal.title}
+            {rewardTitle}
           </Text>
         </Pressable>
         <IconButton
           icon="edit"
           tone="plain"
           compact
-          label={`Редактировать: ${goal.title}`}
+          label={`Редактировать: ${rewardTitle}`}
           disabled={disabled}
           onPress={onOpen}
         />
       </View>
-      {goal.type === "wish" ? (
+      {isPurchase ? (
         <View style={styles.purchaseRow}>
           <View
             accessible
@@ -146,24 +150,23 @@ export function GoalCard({
           </View>
         </View>
       ) : (
-        <>
-          <View style={styles.actions}>
-            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-              <Text style={[ui.caption, { color: colors.secondary }]}>
-                Награда: {goal.reward}
-              </Text>
-            </View>
-
-            <Button
-              {...dragActivation}
-              label={achieved ? "Отменить" : "Выполнить"}
-              tone={achieved || disabled ? "secondary" : "goal"}
-              accessibilityLabel={`${achieved ? "Отменить выполнение цели" : "Выполнить цель"}: ${goal.title}`}
-              disabled={disabled}
-              onPress={() => onCompleted(!achieved)}
-            />
-          </View>
-        </>
+        <View style={styles.actions}>
+          <Text
+            numberOfLines={2}
+            style={[ui.caption, { flex: 1, minWidth: 0, color: colors.secondary }]}
+          >
+            {goal.title}
+          </Text>
+          <Button
+            {...dragActivation}
+            touchHint={achieved ? undefined : "claim"}
+            label={achieved ? "Отменить" : "Выполнить"}
+            tone={achieved || disabled ? "secondary" : "goal"}
+            accessibilityLabel={`${achieved ? "Отменить выполнение цели" : "Выполнить цель"}: ${goal.title}`}
+            disabled={disabled}
+            onPress={() => onCompleted(!achieved)}
+          />
+        </View>
       )}
     </View>
   );

@@ -5,7 +5,6 @@ import {
   defaultBottomTabs,
   type MainRouteName,
 } from "../navigation/items";
-import { StartupScreen } from "../components/AppBoundary";
 import { hideStartupSplash } from "../components/startup";
 import { useSQLiteContext } from "expo-sqlite";
 import {
@@ -19,6 +18,9 @@ import {
 } from "react";
 import { Content, LoadState, Screen } from "../components/ui";
 import { ThemeProvider } from "../theme/ThemeProvider";
+import { NewYearContext } from "../newYear/NewYear";
+import { newYearSeason } from "../newYear/model";
+import { useToday } from "../tasks/useToday";
 import {
   SettingsRepository,
   type ThemePreference,
@@ -49,6 +51,21 @@ export function SettingsProvider({ children }: PropsWithChildren) {
     useState<CompletionSoundId>("classic");
   const [addMode, setAddMode] = useState<AddMode>("standard");
   const [theme, setTheme] = useState<ThemePreference>("system");
+  const [newYear, setNewYear] = useState(true);
+  const season = newYearSeason(useToday());
+  const seasonalSettings = useMemo(
+    () =>
+      season !== null
+        ? {
+            enabled: newYear,
+            save: async (enabled: boolean) => {
+              await repository.saveNewYear(season, enabled);
+              setNewYear(enabled);
+            },
+          }
+        : null,
+    [season, newYear, repository],
+  );
   const [bottomTabs, setBottomTabs] =
     useState<MainRouteName[]>(defaultBottomTabs);
   const [sideMenu, setSideMenu] =
@@ -64,6 +81,7 @@ export function SettingsProvider({ children }: PropsWithChildren) {
         savedSideMenu,
         savedSound,
         savedRewardSound,
+        savedNewYear,
       ] = await Promise.all([
         repository.theme(),
         repository.bottomTabs(),
@@ -71,7 +89,9 @@ export function SettingsProvider({ children }: PropsWithChildren) {
         repository.sideMenu(),
         repository.completionSound(),
         repository.rewardSound(),
+        season === null ? true : repository.newYearEnabled(season),
       ]);
+      setNewYear(savedNewYear);
       setRewardSound(savedRewardSound);
       setCompletionSound(savedSound);
       setSideMenu(savedSideMenu);
@@ -84,14 +104,14 @@ export function SettingsProvider({ children }: PropsWithChildren) {
     } finally {
       setLoading(false);
     }
-  }, [repository]);
+  }, [repository, season]);
   useEffect(() => {
     void reload();
   }, [reload]);
   useEffect(() => {
     if (error) hideStartupSplash();
   }, [error]);
-  if (loading) return <StartupScreen />;
+  if (loading) return null;
   if (error)
     return (
       <Screen>
@@ -140,7 +160,9 @@ export function SettingsProvider({ children }: PropsWithChildren) {
       }}
     >
       <ThemeProvider scheme={theme === "system" ? undefined : theme}>
-        {children}
+        <NewYearContext.Provider value={seasonalSettings}>
+          {children}
+        </NewYearContext.Provider>
       </ThemeProvider>
     </Context.Provider>
   );

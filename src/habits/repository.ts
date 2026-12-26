@@ -1,10 +1,13 @@
-import { localDate, parseDate } from "../tasks/dates";
+import { addDays, localDate, parseDate } from "../tasks/dates";
 import { inTransaction } from "../database/transaction";
 import { award, reverse } from "../coins/ledger";
 import type { TaskConnection, TaskDatabase } from "../tasks/repository";
 import {
   unrestrictedStart,
   completionCount,
+  isCompleted,
+  type HabitPause,
+  activeOrPendingPause,
   isScheduled,
   scheduleFor,
   validateHabit,
@@ -54,6 +57,26 @@ export async function readHabits(
     `SELECT habit_id AS habitId, date, completed, ${counted ? "count" : "completed"} AS count FROM habit_marks JOIN habits ON habits.id = habit_marks.habit_id${where} ORDER BY date`,
     ...args,
   );
+  const pausesByHabit = new Map<number, HabitPause[]>();
+  if (
+    (
+      await connection.getAllAsync(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='habit_pauses'",
+      )
+    ).length
+  ) {
+    const pauses = await connection.getAllAsync<
+      HabitPause & { habitId: number }
+    >(
+      `SELECT habit_id AS habitId,start_date AS start,end_date AS resume FROM habit_pauses JOIN habits ON habits.id=habit_pauses.habit_id${where} ORDER BY start_date`,
+      ...args,
+    );
+    for (const { habitId, start, resume } of pauses) {
+      const group = pausesByHabit.get(habitId) ?? [];
+      group.push({ start, resume });
+      pausesByHabit.set(habitId, group);
+    }
+  }
   const schedulesByHabit = new Map<number, Habit["schedules"]>();
   for (const row of schedules) {
     const group = schedulesByHabit.get(row.habitId) ?? [];
@@ -76,9 +99,30 @@ export async function readHabits(
   return habits.map((habit) => ({
     ...habit,
     repeatable: !!habit.repeatable,
+    ...(pausesByHabit.has(habit.id)
+      ? { pauses: pausesByHabit.get(habit.id) }
+      : {}),
     schedules: schedulesByHabit.get(habit.id) ?? [],
     marks: marksByHabit.get(habit.id) ?? [],
   }));
+}
+
+export type HabitEarnings = { coins: number; xp: number };
+
+export async function readHabitEarnings(
+  connection: TaskConnection,
+  id: number,
+) {
+  const [row] = await connection.getAllAsync<HabitEarnings>(
+    `SELECT
+      COALESCE((SELECT SUM(amount) FROM coin_operations
+        WHERE source_type = 'habit' AND source_id = ? AND kind IN ('earn', 'reversal')), 0) AS coins,
+      COALESCE((SELECT SUM(xp.value) FROM habit_marks m, json_each(m.mark_xp) xp
+        WHERE m.habit_id = ?), 0) AS xp`,
+    id,
+    id,
+  );
+  return row;
 }
 
 export class HabitRepository {
@@ -168,12 +212,82 @@ export class HabitRepository {
       );
     });
   }
+
+  setPaused(id: number, paused: boolean, today = localDate()) {
+    return this.changePause(id, paused ? { resume: null } : null, today);
+  }
+
+  pause(id: number, resume: string | null, today = localDate()) {
+    return this.changePause(id, resume === null ? null : { resume }, today);
+  }
+
+  private changePause(
+    id: number,
+    request: Pick<HabitPause, "resume"> | null,
+    today: string,
+  ): Promise<"pending" | "paused" | "cancelled" | "resumed" | undefined> {
+    parseDate(today);
+    return inTransaction(this.database, async (db) => {
+      const [habit] = await readHabits(db, id);
+      if (!habit) throw new Error("Привычка не найдена.");
+      const current = activeOrPendingPause(habit, today);
+      if (!request) {
+        if (!current) return;
+        if (current.start >= today)
+          await db.runAsync(
+            "DELETE FROM habit_pauses WHERE habit_id=? AND start_date=?",
+            id,
+            current.start,
+          );
+        else
+          await db.runAsync(
+            "UPDATE habit_pauses SET end_date=? WHERE habit_id=? AND start_date=?",
+            today,
+            id,
+            current.start,
+          );
+        return current.start > today ? "cancelled" : "resumed";
+      }
+      const { resume } = request;
+      if (resume !== null) parseDate(resume);
+      const start = isCompleted(habit, today) ? addDays(today, 1) : today;
+      if (current) throw new Error("Пауза уже установлена.");
+      if (resume !== null && resume <= start)
+        throw new Error("Выберите дату после начала паузы.");
+      if (
+        habit.marks.some(
+          (mark) =>
+            mark.completed &&
+            mark.date >= start &&
+            (resume === null || mark.date < resume),
+        )
+      )
+        throw new Error("В этом периоде уже есть отметки.");
+      await db.runAsync(
+        "INSERT INTO habit_pauses(habit_id,start_date,end_date) VALUES(?,?,?)",
+        id,
+        start,
+        resume,
+      );
+      return start > today ? "pending" : "paused";
+    });
+  }
+
   async setCompleted(
     id: number,
     date: string,
     completed: boolean,
     today = localDate(),
   ): Promise<boolean> {
+    return (await this.recordCompletion(id, date, completed, today)).changed;
+  }
+
+  async recordCompletion(
+    id: number,
+    date: string,
+    completed: boolean,
+    today = localDate(),
+  ) {
     if (await supportsCounts(this.database)) {
       return inTransaction(this.database, async (transaction) => {
         const habit = (await readHabits(transaction, id))[0];
@@ -190,6 +304,7 @@ export class HabitRepository {
     parseDate(date);
     if (date > today) throw new Error("Будущую дату отметить нельзя.");
     let changed = false;
+    let amount = 0;
     await inTransaction(this.database, async (transaction) => {
       const habit = (await readHabits(transaction, id))[0];
       if (!habit) throw new Error("Привычка недоступна для отметки.");
@@ -214,7 +329,7 @@ export class HabitRepository {
       if (changed) {
         const source = { type: "habit" as const, id, date, label: habit.title };
         if (completed)
-          await award(
+          amount = await award(
             transaction,
             source,
             habit.difficulty,
@@ -223,7 +338,7 @@ export class HabitRepository {
         else await reverse(transaction, source);
       }
     });
-    return changed;
+    return { changed, amount };
   }
   private async writeCount(
     connection: TaskConnection,
@@ -231,7 +346,7 @@ export class HabitRepository {
     date: string,
     count: number,
     today: string,
-  ): Promise<boolean> {
+  ) {
     parseDate(date);
     if (date > today) throw new Error("Будущую дату отметить нельзя.");
     if (!isScheduled(habit, date))
@@ -243,7 +358,7 @@ export class HabitRepository {
     )
       throw new Error("Некорректное количество выполнений.");
     const previous = completionCount(habit, date);
-    if (previous === count) return false;
+    if (previous === count) return { changed: false, amount: 0 };
     await connection.runAsync(
       `INSERT INTO habit_marks (habit_id, date, completed, updated_at, count)
       VALUES (?, ?, ?, ?, ?) ON CONFLICT(habit_id, date) DO UPDATE SET completed = excluded.completed, updated_at = excluded.updated_at, count = excluded.count`,
@@ -259,8 +374,9 @@ export class HabitRepository {
       date,
       label: habit.title,
     };
+    let amount = 0;
     for (let index = previous; index < count; index++)
-      await award(
+      amount += await award(
         connection,
         source,
         habit.difficulty,
@@ -269,7 +385,7 @@ export class HabitRepository {
       );
     for (let index = count; index < previous; index++)
       await reverse(connection, source);
-    return true;
+    return { changed: true, amount };
   }
 
   async setCount(
@@ -280,6 +396,18 @@ export class HabitRepository {
     requestKey: string,
     today = localDate(),
   ): Promise<boolean> {
+    return (
+      await this.recordCount(id, date, count, expectedCount, requestKey, today)
+    ).changed;
+  }
+  async recordCount(
+    id: number,
+    date: string,
+    count: number,
+    expectedCount: number,
+    requestKey: string,
+    today = localDate(),
+  ) {
     if (!requestKey.trim()) throw new Error("Не указан идентификатор отметки.");
     return inTransaction(this.database, async (connection) => {
       const [request] = await connection.getAllAsync<{
@@ -299,7 +427,7 @@ export class HabitRepository {
           request.expectedCount !== expectedCount
         )
           throw new Error("Идентификатор отметки уже использован.");
-        return false;
+        return { changed: false, amount: 0 };
       }
       const habit = (await readHabits(connection, id))[0];
       if (!habit) throw new Error("Привычка недоступна для отметки.");
@@ -310,7 +438,7 @@ export class HabitRepository {
         Math.abs(count - expectedCount) !== 1
       )
         throw new Error("Изменяйте количество на одно выполнение.");
-      const changed = await this.writeCount(
+      const result = await this.writeCount(
         connection,
         habit,
         date,
@@ -326,7 +454,7 @@ export class HabitRepository {
         count,
         new Date().toISOString(),
       );
-      return changed;
+      return result;
     });
   }
 

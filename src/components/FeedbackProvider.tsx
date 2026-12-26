@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import {
   createContext,
   useCallback,
@@ -27,9 +28,11 @@ import { AppIcon } from "./AppIcon";
 export type Feedback = {
   key: string;
   message: string;
-  actionLabel: string;
-  action: () => Promise<void>;
-};
+  earned?: number;
+} & (
+  | { actionLabel: string; action: () => Promise<void> }
+  | { actionLabel?: never; action?: never }
+);
 type Notice = Feedback & { id: number };
 type FeedbackContext = {
   show: (notice: Feedback) => void;
@@ -73,7 +76,7 @@ export function FeedbackProvider({ children }: PropsWithChildren) {
   );
 }
 
-function FeedbackNotice({
+export function FeedbackNotice({
   notice,
   onClose,
 }: {
@@ -183,7 +186,7 @@ function FeedbackNotice({
     locked.current = true;
     setBusy(true);
     try {
-      await notice.action();
+      await notice.action?.();
       onClose();
     } catch (error) {
       failedRef.current = true;
@@ -221,30 +224,57 @@ function FeedbackNotice({
         ]}
       >
         <View style={styles.row}>
-          <Text
+          <View
+            accessible
+            accessibilityLabel={
+              notice.earned
+                ? `${notice.message}. Получено монет: ${notice.earned}`
+                : notice.message
+            }
             accessibilityLiveRegion="polite"
-            style={[styles.message, { color: colors.text }]}
+            style={{ flex: 1, paddingVertical: 8, gap: 2 }}
           >
-            {notice.message}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${failed ? "Повторить отмену" : notice.actionLabel}. ${notice.message}`}
-            accessibilityState={{ disabled: busy }}
-            disabled={busy}
-            onPress={() => void undo()}
-            style={styles.action}
-          >
-            <Text
-              style={{
-                color: colors.accentText,
-                fontSize: 14,
-                fontWeight: "600",
-              }}
-            >
-              {busy ? "Отменяем…" : failed ? "Повторить" : notice.actionLabel}
+            <Text style={[styles.message, { color: colors.text }]}>
+              {notice.message}
             </Text>
-          </Pressable>
+            {!!notice.earned && (
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
+              >
+                <Text
+                  style={{
+                    color: colors.coin,
+                    fontWeight: "700",
+                    flexShrink: 1,
+                  }}
+                >
+                  +{notice.earned.toLocaleString("ru-RU")}
+                </Text>
+                <AppIcon name="coins" size={15} color={colors.coin} />
+              </View>
+            )}
+          </View>
+          {notice.action && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${failed ? "Повторить отмену" : notice.actionLabel}. ${notice.message}`}
+              accessibilityState={{ disabled: busy }}
+              disabled={busy}
+              onPress={() => void undo()}
+              style={styles.action}
+            >
+              <Text
+                style={{
+                  color: colors.accentText,
+                  fontSize: 14,
+                  fontWeight: "600",
+                }}
+              >
+                {busy ? "Отменяем…" : failed ? "Повторить" : notice.actionLabel}
+              </Text>
+              <TouchHint target="undo" />
+            </Pressable>
+          )}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Закрыть уведомление"
@@ -296,11 +326,9 @@ const styles = StyleSheet.create({
     minHeight: 56,
   },
   message: {
-    flex: 1,
     flexShrink: 1,
     fontSize: 14,
     lineHeight: 20,
-    paddingVertical: 12,
   },
   action: {
     minHeight: 48,

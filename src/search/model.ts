@@ -16,6 +16,23 @@ type SearchIndexEntry = SearchResult & {
   normalizedTitle: string;
 };
 
+function taskSearchText(task: Task) {
+  return `${task.title} ${task.description} ${(task.checklist ?? []).map((item) => item.title).join(" ")}`;
+}
+
+function searchWords(query: string) {
+  return normalize(query).split(/\s+/).filter(Boolean);
+}
+
+export function filterTaskSearch(tasks: Task[], query: string): Task[] {
+  const words = searchWords(query);
+  if (!words.length) return tasks;
+  return tasks.filter((task) => {
+    const text = normalize(taskSearchText(task));
+    return words.every((word) => text.includes(word));
+  });
+}
+
 export function createSearchIndex(
   tasks: readonly Task[],
   habits: readonly Habit[],
@@ -37,7 +54,7 @@ export function createSearchIndex(
       ]
         .filter(Boolean)
         .join(" · "),
-      text: `${task.title} ${task.description} ${(task.checklist ?? []).map((item) => item.title).join(" ")}`,
+      text: taskSearchText(task),
     })),
     ...habits.map((habit) => ({
       id: habit.id,
@@ -50,7 +67,8 @@ export function createSearchIndex(
       id: goal.id,
       kind: "goal" as const,
       title: goal.title,
-      detail: goal.type === "wish" ? "Награда за монеты" : "Цель",
+      detail:
+        goal.type === "wish" ? "Награда за монеты" : "Награда за достижение",
       text: `${goal.title} ${goal.condition} ${goal.reward}`,
     })),
     ...projects.map((project) => ({
@@ -72,7 +90,7 @@ export function searchIndex(
   query: string,
   index: readonly SearchIndexEntry[],
 ): SearchResult[] {
-  const words = normalize(query).split(/\s+/).filter(Boolean);
+  const words = searchWords(query);
   if (!words.length) return [];
   return index
     .filter((item) => words.every((word) => item.text.includes(word)))

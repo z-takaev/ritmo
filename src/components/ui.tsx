@@ -1,8 +1,6 @@
-import { TouchHint } from "../help/TouchHint";
+import { TouchHint, type TouchTarget } from "../help/TouchHint";
 import { usePullToRefresh } from "./usePullToRefresh";
-import { useRef, type ComponentRef, type PropsWithChildren } from "react";
-import { useTourScroll } from "../onboarding/TourTarget";
-import type { TourSection } from "../onboarding/steps";
+import { type ComponentRef, type PropsWithChildren, type Ref } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -20,7 +18,7 @@ import { control, radius, spacing, typography } from "../theme/tokens";
 
 type ButtonProps = {
   label: string;
-  touchHint?: "week" | "month" | "buy";
+  touchHint?: TouchTarget;
   accessibilityLabel?: string;
   onPress: () => void;
   onLongPress?: () => void;
@@ -140,22 +138,18 @@ export function Screen({
 }
 
 export function Content({
+  scrollRef,
   children,
   contentStyle,
   onRefresh,
   scrollEnabled = true,
-  tourSection,
 }: PropsWithChildren<{
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
   scrollEnabled?: boolean;
-  tourSection?: TourSection;
   contentStyle?: StyleProp<ViewStyle>;
   onRefresh?: () => Promise<void>;
 }>) {
   const refreshControl = usePullToRefresh(onRefresh);
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  useTourScroll(tourSection, () =>
-    scrollRef.current?.scrollTo({ y: 0, animated: false }),
-  );
   return (
     <ScrollView
       ref={scrollRef}

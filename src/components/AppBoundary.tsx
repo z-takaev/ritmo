@@ -25,14 +25,12 @@ export function StartupScreen({
   }, [failed]);
   if (!failed)
     return (
-      <View style={[styles.logoScreen, { backgroundColor: colors.background }]}>
-        <RitmoMark size={96} />
-        <Text
-          accessibilityRole="header"
-          style={[styles.title, { color: colors.text, letterSpacing: -0.8 }]}
-        >
-          Ritmo
-        </Text>
+      <View
+        style={[styles.logoScreen, { backgroundColor: colors.background }]}
+        accessible
+        accessibilityLabel="Загрузка Ritmo"
+      >
+        <RitmoMark size={112} onLoadEnd={hideStartupSplash} />
       </View>
     );
   return (
@@ -101,7 +99,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 16,
   },
 
   screen: { flex: 1, justifyContent: "center", padding: spacing.xl },

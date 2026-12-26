@@ -1,10 +1,3 @@
-import { useFeedbackAudio } from "../tasks/CompletionAudioProvider";
-import { useOptimisticItems } from "../components/useOptimisticItems";
-import { restoreInOrder } from "../components/optimisticCollection";
-import { useFeedback } from "../components/FeedbackProvider";
-import { useToday } from "../tasks/useToday";
-import { AppState } from "react-native";
-import { useCoins } from "../coins/CoinsProvider";
 import { useSQLiteContext } from "expo-sqlite";
 import {
   createContext,
@@ -13,10 +6,14 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
-  useState,
 } from "react";
+import { AppState } from "react-native";
 
+import { useCoins } from "../coins/CoinsProvider";
+import { useFeedback } from "../components/FeedbackProvider";
+import { useOptimisticItems } from "../components/useOptimisticItems";
+import { useFeedbackAudio } from "../tasks/CompletionAudioProvider";
+import { useToday } from "../tasks/useToday";
 import type { Goal, GoalInput } from "./model";
 import { GoalRepository } from "./repository";
 
@@ -43,34 +40,20 @@ export function GoalsProvider({ children }: PropsWithChildren) {
   const feedback = useFeedback();
   const repository = useMemo(() => new GoalRepository(database), [database]);
   const { reload: reloadCoins } = useCoins();
+  const load = useCallback(() => repository.list(), [repository]);
   const {
     items: goals,
-    setItems: setGoals,
-    state: collectionState,
-    change,
-  } = useOptimisticItems<Goal>();
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const locked = useRef(false);
-  const generation = useRef(0);
-
-  const reload = useCallback(async () => {
-    if (collectionState.current.pending) return;
-    const request = ++generation.current;
-    try {
-      const data = await repository.list();
-      if (request === generation.current) {
-        setGoals(data);
-        setError(null);
-      }
-    } catch {
-      if (request === generation.current)
-        setError("Не удалось загрузить цели. Повторите попытку.");
-    } finally {
-      if (request === generation.current) setLoading(false);
-    }
-  }, [repository, collectionState, setGoals]);
+    loading,
+    busy,
+    error,
+    reload,
+    mutate,
+    removeItem,
+  } = useOptimisticItems<Goal>(
+    load,
+    "Не удалось загрузить награды. Повторите попытку.",
+    reloadCoins,
+  );
 
   useEffect(() => {
     void reload();
@@ -82,27 +65,6 @@ export function GoalsProvider({ children }: PropsWithChildren) {
     });
     return () => subscription.remove();
   }, [reload]);
-
-  const mutate = useCallback(
-    async (
-      operation: () => Promise<void>,
-      refresh: "items" | "all" | "none" = "items",
-    ) => {
-      if (locked.current)
-        throw new Error("Дождитесь сохранения предыдущего изменения.");
-      locked.current = true;
-      setBusy(true);
-      try {
-        await operation();
-        if (refresh === "all") await Promise.all([reload(), reloadCoins()]);
-        else if (refresh === "items") await reload();
-      } finally {
-        locked.current = false;
-        setBusy(false);
-      }
-    },
-    [reload, reloadCoins],
-  );
 
   const value = useMemo<GoalsContextValue>(
     () => ({
@@ -129,30 +91,17 @@ export function GoalsProvider({ children }: PropsWithChildren) {
         }, "all"),
       reorder: (ids) => mutate(() => repository.reorder(ids)),
       remove: async (id) => {
-        const removed = collectionState.current.items.find(
-          (item) => item.id === id,
+        const restore = await removeItem(
+          id,
+          () => repository.remove(id),
+          () => repository.restore(id),
         );
-        if (!removed) throw new Error("Элемент недоступен.");
-        await mutate(() => {
-          generation.current++;
-          return change(
-            (items) => items.filter((item) => item.id !== id),
-            () => repository.remove(id),
-          );
-        }, "none");
         feedback.dismiss(`goals:complete:${id}`);
         feedback.show({
           key: `goals:delete:${id}`,
-          message: "Цель удалена",
+          message: "Награда удалена",
           actionLabel: "Восстановить",
-          action: () =>
-            mutate(() => {
-              generation.current++;
-              return change(
-                (items) => restoreInOrder(items, removed),
-                () => repository.restore(id),
-              );
-            }, "none"),
+          action: restore,
         });
       },
     }),
@@ -166,8 +115,7 @@ export function GoalsProvider({ children }: PropsWithChildren) {
       repository,
       playRewardSound,
       feedback,
-      collectionState,
-      change,
+      removeItem,
     ],
   );
 
@@ -178,7 +126,7 @@ export function GoalsProvider({ children }: PropsWithChildren) {
 
 export function useGoals(): GoalsContextValue {
   const context = useContext(GoalsContext);
-  if (!context) throw new Error("Хранилище целей недоступно.");
+  if (!context) throw new Error("Хранилище наград недоступно.");
   return context;
 }
 

@@ -346,6 +346,28 @@ export const migrations: readonly Migration[] = [
         WHERE habit_id=NEW.habit_id AND date=NEW.date;
     END;`,
   },
+  {
+    version: 20,
+    sql: `CREATE TABLE habit_pauses (
+    habit_id INTEGER NOT NULL REFERENCES habits(id),
+    start_date TEXT NOT NULL,
+    end_date TEXT NOT NULL CHECK(end_date > start_date),
+    PRIMARY KEY (habit_id,start_date)
+  );`,
+  },
+  {
+    version: 21,
+    sql: `ALTER TABLE habit_pauses RENAME TO dated_habit_pauses;
+    CREATE TABLE habit_pauses (
+      habit_id INTEGER NOT NULL REFERENCES habits(id),
+      start_date TEXT NOT NULL,
+      end_date TEXT CHECK(end_date IS NULL OR end_date > start_date),
+      PRIMARY KEY (habit_id, start_date)
+    );
+    INSERT INTO habit_pauses (habit_id, start_date, end_date)
+      SELECT habit_id, start_date, end_date FROM dated_habit_pauses;
+    DROP TABLE dated_habit_pauses;`,
+  },
 ];
 
 export const SCHEMA_VERSION = migrations.at(-1)?.version ?? 0;

@@ -61,6 +61,8 @@ export function HeaderProgress({ section }: { section: "Habits" | "Tasks" }) {
   );
 }
 function ProgressDisplay({
+  completed,
+  total,
   percent,
   earned,
   available,
@@ -94,22 +96,21 @@ function ProgressDisplay({
     return () => transition.stop();
   }, [animatedPercent, percent, reducedMotion, focused]);
 
-  const noun =
-    available % 10 === 1 && available % 100 !== 11 ? "монеты" : "монет";
   return (
     <>
       <View style={styles.labels}>
-        <Text style={[styles.summary, { color: colors.secondary }]}>
-          Получено {earned.toLocaleString("ru-RU")} из{" "}
-          {available.toLocaleString("ru-RU")} {noun}
-        </Text>
         <Text
           style={[
             styles.summary,
             { color: colors.accentText, fontWeight: "600" },
           ]}
         >
-          Выполнено {Math.round(displayedPercent)}%
+          Выполнено {completed} из {total}
+        </Text>
+        <Text style={[styles.summary, { color: colors.secondary }]}>
+          {earned.toLocaleString("ru-RU")} из{" "}
+          {available.toLocaleString("ru-RU")}{" "}
+          {available % 10 === 1 && available % 100 !== 11 ? "монеты" : "монет"}
         </Text>
       </View>
       <View style={[styles.track, { backgroundColor: colors.border }]}>

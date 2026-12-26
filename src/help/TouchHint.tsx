@@ -2,7 +2,74 @@ import { createContext, useContext } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 export type TouchTarget =
-  "add" | "task" | "habit" | "save" | "wish" | "buy" | "week" | "month";
+  | "calendarDay"
+  | "calendarToday"
+  | "todayShortcut"
+  | "tomorrowShortcut"
+  | "wish"
+  | "streak"
+  | "reminder"
+  | "repeat"
+  | "weekly"
+  | "day1"
+  | "day5"
+  | "upcomingTasks"
+  | "allTasks"
+  | "day6"
+  | "day0"
+  | "dates"
+  | "date15"
+  | "date22"
+  | "more"
+  | "newItem"
+  | "checkItem"
+  | "swipe"
+  | "move"
+  | "drag"
+  | "trash"
+  | "undo"
+  | "voice"
+  | "standard"
+  | "stopDictation"
+  | "halfHour"
+  | "confirmTime"
+  | "menu"
+  | "settings"
+  | "coinSettings"
+  | "start"
+  | "multiple"
+  | "plus"
+  | "minus"
+  | "openHabit"
+  | "editHabit"
+  | "openProject"
+  | "past"
+  | "difficulty"
+  | "high"
+  | "amount"
+  | "rate"
+  | "color"
+  | "project"
+  | "chooseProject"
+  | "filter"
+  | "allProjects"
+  | "do"
+  | "plan"
+  | "delegate"
+  | "review"
+  | "matrix"
+  | "selectPlan"
+  | "date"
+  | "add"
+  | `task:${number}`
+  | `editTask:${number}`
+  | "habit"
+  | "save"
+  | "achievement"
+  | "claim"
+  | "buy"
+  | "week"
+  | "month";
 export const TouchContext = createContext<{
   target: TouchTarget;
   offset: number;
@@ -61,3 +128,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 });
+
+export const GesturePreview = createContext<{
+  swipe?: number;
+  drag?: number;
+  touch: boolean;
+  matrix?: boolean;
+  highlight?: import("../matrix/model").MatrixQuadrant;
+} | null>(null);
+export function GesturePointer() {
+  return <Touch offset={0} />;
+}

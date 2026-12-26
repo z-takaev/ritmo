@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -32,6 +33,13 @@ const modes: {
 export function AddModeScreen({
   navigation,
 }: NativeStackScreenProps<RootStackParams, "AddMode">) {
+  return <AddModePanel navigation={navigation} />;
+}
+export function AddModePanel({
+  navigation,
+}: {
+  navigation: { goBack: () => void };
+}) {
   const { addMode, saveAddMode } = useSettings();
   const { colors } = useTheme();
   const [busy, setBusy] = useState(false);
@@ -116,6 +124,7 @@ export function AddModeScreen({
                   <AppIcon name="check" size={12} color={colors.background} />
                 )}
               </View>
+              <TouchHint target={mode.value} />
             </Pressable>
           );
         })}

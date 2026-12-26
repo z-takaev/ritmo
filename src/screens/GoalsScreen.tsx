@@ -101,10 +101,10 @@ export function GoalsScreen() {
         empty={
           !loading && !error ? (
             <EmptyList
-              icon="goals"
-              title="Дай идее направление"
-              description="Добавь цель с наградой или награду за монеты."
-              label="Создать цель"
+              icon="gift"
+              title="Чем себя порадовать?"
+              description="Придумай награду за монеты или за достижение цели."
+              label="Добавить награду"
               disabled={busy || loading || !!error}
               onPress={() => navigation.navigate("GoalForm")}
             />
@@ -141,8 +141,7 @@ export function GoalsScreen() {
         }
       />
       <FloatingAddButton
-        tourTarget="goal-add"
-        label="Создать цель"
+        label="Добавить награду"
         disabled={busy || loading || !!error}
         onPress={() => navigation.navigate("GoalForm")}
       />

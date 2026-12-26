@@ -12,7 +12,6 @@ import {
   Pressable,
   StyleSheet,
   View,
-  FlatList,
   type AccessibilityActionEvent,
 } from "react-native";
 import DragList, { type DragListRenderItemInfo } from "react-native-draglist";
@@ -23,8 +22,6 @@ import {
 } from "./DragActivation";
 import { moveListItem, moveListItemWithinGroup } from "./listOrdering";
 import { usePullToRefresh } from "./usePullToRefresh";
-import { useTourScroll } from "../onboarding/TourTarget";
-import type { TourSection } from "../onboarding/steps";
 
 export type ReorderControls = {
   disabled: boolean;
@@ -139,10 +136,8 @@ export function ReorderableCollection<Item extends Identified>({
   reorderGroup,
 
   reorderable = true,
-  tourSection,
 }: {
   reorderable?: boolean;
-  tourSection?: TourSection;
   items: Item[];
   busy: boolean;
   onReorder: (ids: readonly number[]) => Promise<void>;
@@ -155,10 +150,6 @@ export function ReorderableCollection<Item extends Identified>({
 }) {
   const staticList = useContext(StaticListContext);
   const [pendingItems, setPendingItems] = useState<Item[] | null>(null);
-  const listRef = useRef<FlatList<Item>>(null);
-  useTourScroll(tourSection, () =>
-    listRef.current?.scrollToOffset({ offset: 0, animated: false }),
-  );
   const [dragging, setDragging] = useState(false);
   const captured = useRef(false);
   const prepare = useCallback(() => {
@@ -216,8 +207,8 @@ export function ReorderableCollection<Item extends Identified>({
     <DragInteractionContext.Provider value={dragging}>
       <View style={styles.container}>
         <DragList<Item>
-          ref={listRef}
           data={visible}
+          keyboardShouldPersistTaps="handled"
           scrollEnabled={!staticList}
           initialNumToRender={12}
           maxToRenderPerBatch={8}

@@ -1,10 +1,10 @@
 import { parseDate } from "../tasks/dates";
 export const goalTypeLabels = {
   goal: "Цель",
-  reward: "Цель с наградой",
-  wish: "Награды за монеты",
+  reward: "За достижение",
+  wish: "За монеты",
 };
-export const creatableGoalTypes = ["reward", "wish"] as const;
+export const creatableGoalTypes = ["wish", "reward"] as const;
 export type GoalType = keyof typeof goalTypeLabels;
 export type GoalInput = {
   type: GoalType;
@@ -35,8 +35,13 @@ export function isCompletedGoal(goal: Goal): boolean {
 export function validateGoal(input: GoalInput): GoalInput {
   if (input.deadline != null) parseDate(input.deadline);
   if (!Object.hasOwn(goalTypeLabels, input.type))
-    throw new Error("Выберите тип цели.");
-  if (!input.title.trim()) throw new Error("Введите название цели.");
+    throw new Error("Выберите тип награды.");
+  if (!input.title.trim())
+    throw new Error(
+      input.type === "wish"
+        ? "Введите название награды."
+        : "Укажите, что нужно сделать для получения награды.",
+    );
   if (!Number.isSafeInteger(input.target) || input.target < 1)
     throw new Error("Целевое значение должно быть целым числом больше нуля.");
   if (
@@ -54,7 +59,7 @@ export function validateGoal(input: GoalInput): GoalInput {
   )
     throw new Error("Цена награды должна быть целым числом больше нуля.");
   if (input.type === "reward" && !input.reward.trim())
-    throw new Error("Укажите награду за достижение.");
+    throw new Error("Введите название награды.");
   return {
     ...input,
     deadline: input.deadline ?? null,

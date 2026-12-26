@@ -1,6 +1,10 @@
-import { ensureReminderPermission } from "./permissions";
+import {
+  ensureReminderPermission,
+  manageReminderPermission,
+  type PermissionAdapter,
+} from "./permissions";
 import * as Notifications from "expo-notifications";
-import { Platform } from "react-native";
+import { Linking, Platform } from "react-native";
 import type { ReminderAdapter } from "./model";
 const channelId = "ritmo-tasks";
 async function channel() {
@@ -10,13 +14,20 @@ async function channel() {
       importance: Notifications.AndroidImportance.DEFAULT,
     });
 }
-export async function requestReminderPermission(): Promise<void> {
-  await ensureReminderPermission({
-    createChannel: channel,
-    get: Notifications.getPermissionsAsync,
-    request: Notifications.requestPermissionsAsync,
-  });
+const permissions: PermissionAdapter = {
+  createChannel: channel,
+  get: Notifications.getPermissionsAsync,
+  request: Notifications.requestPermissionsAsync,
+};
+
+export function requestReminderPermission() {
+  return ensureReminderPermission(permissions);
 }
+
+export function manageReminderNotifications() {
+  return manageReminderPermission(permissions, () => Linking.openSettings());
+}
+
 export const notificationAdapter: ReminderAdapter = {
   async list() {
     const scheduled = await Notifications.getAllScheduledNotificationsAsync();

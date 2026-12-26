@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { weekdays } from "../habits/model";
 import { useTheme } from "../theme/ThemeProvider";
@@ -61,6 +62,10 @@ export function WeekdayPicker({
                 {day.label}
               </Text>
             </View>
+            {(day.value === 1 ||
+              day.value === 5 ||
+              day.value === 0 ||
+              day.value === 6) && <TouchHint target={`day${day.value}`} />}
           </Pressable>
         );
       })}

@@ -1,6 +1,5 @@
 import { useState, type ReactElement } from "react";
 import { ListDisclosure } from "../components/controls";
-import type { TourSection } from "../onboarding/steps";
 import { useCoins } from "../coins/CoinsProvider";
 import { ReorderableCollection } from "../components/ReorderableCollection";
 import type { Task } from "./model";
@@ -22,8 +21,6 @@ export function TaskList({
   showProject = true,
   showDate = true,
   collapseCompleted = false,
-  tourTaskId,
-  tourSection,
 }: {
   reorderable?: boolean;
   tasks: Task[];
@@ -34,8 +31,6 @@ export function TaskList({
   showProject?: boolean;
   showDate?: boolean;
   collapseCompleted?: boolean;
-  tourTaskId?: number;
-  tourSection?: TourSection;
 }) {
   const [expanded, setExpanded] = useState(false);
   const completed = collapseCompleted
@@ -51,7 +46,6 @@ export function TaskList({
   const { busy, reorder, reload } = useTasks();
   return (
     <ReorderableCollection
-      tourSection={tourSection}
       reorderable={reorderable}
       onRefresh={async () => {
         await Promise.all([reload(), coins.reload()]);
@@ -72,7 +66,6 @@ export function TaskList({
           />
         ) : (
           <TaskRow
-            tourTarget={task.id === tourTaskId}
             showProject={showProject}
             showDate={showDate}
             task={task}

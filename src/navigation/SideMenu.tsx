@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { useNotifications } from "../notifications/NotificationsProvider";
 import { useSettings } from "../settings/SettingsProvider";
 import { BlurTargetView } from "expo-blur";
@@ -36,23 +37,19 @@ import { sideMenuItems, type MainRouteName } from "./items";
 const SideMenuContext = createContext<(section?: string) => void>(() => {});
 export const useSideMenu = () => useContext(SideMenuContext);
 
-export function SideMenuProvider({
-  children,
-  onNavigate,
-  onHelp,
-  onAbout,
-  onSearch,
-  onNotifications,
-}: PropsWithChildren<{
+type MenuActions = {
   onNavigate: (screen: MainRouteName) => void;
   onHelp: () => void;
   onAbout: () => void;
-  onSearch: () => void;
   onNotifications: () => void;
-}>) {
+};
+
+export function SideMenuProvider({
+  children,
+  ...actions
+}: PropsWithChildren<MenuActions>) {
   const { colors } = useTheme();
   const { unread } = useNotifications();
-  const { sideMenu } = useSettings();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const panelWidth = Math.min(328, width - 40);
@@ -167,189 +164,12 @@ export function SideMenuProvider({
                 },
               ]}
             >
-              <View style={[styles.header, { borderColor: colors.border }]}>
-                <Text
-                  accessibilityRole="header"
-                  style={[styles.title, { color: colors.text }]}
-                >
-                  Ritmo
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    unread
-                      ? `Уведомления, непросмотренных: ${unread}`
-                      : "Уведомления"
-                  }
-                  onPress={() => {
-                    closeMenu();
-                    onNotifications();
-                  }}
-                  style={({ pressed }) => [
-                    styles.iconButton,
-                    { opacity: pressed ? 0.6 : 1 },
-                  ]}
-                >
-                  <View style={{ width: 21, height: 21 }}>
-                    <AppIcon name="bell" size={21} color={colors.secondary} />
-                    {unread > 0 && (
-                      <View
-                        style={{
-                          position: "absolute",
-                          top: 2,
-                          right: 2,
-                          width: 7,
-                          height: 7,
-                          borderRadius: 4,
-                          backgroundColor: colors.notificationBadge,
-                          borderWidth: 1,
-                          borderColor: colors.surface,
-                        }}
-                      />
-                    )}
-                  </View>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Поиск"
-                  onPress={() => {
-                    closeMenu();
-                    onSearch();
-                  }}
-                  style={({ pressed }) => [
-                    styles.iconButton,
-                    { opacity: pressed ? 0.6 : 1 },
-                  ]}
-                >
-                  <AppIcon name="search" size={21} color={colors.secondary} />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Закрыть боковую панель"
-                  onPress={closeMenu}
-                  style={({ pressed }) => [
-                    styles.iconButton,
-                    { opacity: pressed ? 0.6 : 1 },
-                  ]}
-                >
-                  <AppIcon name="close" size={21} color={colors.secondary} />
-                </Pressable>
-              </View>
-              <ScrollView
-                style={{ flex: 1 }}
-                contentContainerStyle={styles.items}
-              >
-                {sideMenu
-                  .map((name) =>
-                    sideMenuItems.find((item) => item.name === name)!,
-                  )
-                  .map((item) => (
-                    <Pressable
-                      key={item.name}
-                      accessibilityRole="button"
-                      accessibilityState={{
-                        selected: activeSection === item.name,
-                      }}
-                      onPress={() => {
-                        closeMenu();
-                        onNavigate(item.name);
-                      }}
-                      style={[
-                        styles.item,
-                        {
-                          backgroundColor:
-                            activeSection === item.name
-                              ? colors.accentSurface
-                              : "transparent",
-                        },
-                      ]}
-                    >
-                      <AppIcon
-                        name={item.icon}
-                        size={21}
-                        color={
-                          activeSection === item.name
-                            ? colors.accentText
-                            : colors.secondary
-                        }
-                      />
-                      <Text
-                        style={[
-                          styles.itemText,
-                          activeSection === item.name
-                            ? { color: colors.accentText, fontWeight: "600" }
-                            : { color: colors.text },
-                        ]}
-                      >
-                        {item.title}
-                      </Text>
-                    </Pressable>
-                  ))}
-              </ScrollView>
-              <View
-                style={[
-                  styles.items,
-                  {
-                    borderTopWidth: StyleSheet.hairlineWidth,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{
-                    selected: activeSection === "Settings",
-                  }}
-                  onPress={() => {
-                    closeMenu();
-                    onNavigate("Settings");
-                  }}
-                  style={[
-                    styles.item,
-                    {
-                      backgroundColor:
-                        activeSection === "Settings"
-                          ? colors.accentSurface
-                          : "transparent",
-                    },
-                  ]}
-                >
-                  <AppIcon
-                    name="settings"
-                    size={21}
-                    color={colors.accentText}
-                  />
-                  <Text style={[styles.itemText, { color: colors.text }]}>
-                    Настройки
-                  </Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    closeMenu();
-                    onHelp();
-                  }}
-                  style={styles.item}
-                >
-                  <AppIcon name="help" size={21} color={colors.accentText} />
-                  <Text style={[styles.itemText, { color: colors.text }]}>
-                    Как пользоваться
-                  </Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    closeMenu();
-                    onAbout();
-                  }}
-                  style={styles.item}
-                >
-                  <AppIcon name="info" size={21} color={colors.accentText} />
-                  <Text style={[styles.itemText, { color: colors.text }]}>
-                    О приложении
-                  </Text>
-                </Pressable>
-              </View>
+              <MenuContent
+                {...actions}
+                activeSection={activeSection}
+                unread={unread}
+                closeMenu={closeMenu}
+              />
             </Animated.View>
           </View>
         )}
@@ -357,6 +177,219 @@ export function SideMenuProvider({
     </SideMenuContext.Provider>
   );
 }
+
+const noop = () => {};
+
+export function SideMenuPreview() {
+  const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  return (
+    <>
+      <PanelBackdrop />
+      <View
+        style={[
+          styles.panel,
+          {
+            width: Math.min(328, width - 40),
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+          },
+        ]}
+      >
+        <MenuContent
+          activeSection="Tasks"
+          unread={0}
+          closeMenu={noop}
+          onNavigate={noop}
+          onHelp={noop}
+          onAbout={noop}
+          onNotifications={noop}
+        />
+      </View>
+    </>
+  );
+}
+
+function MenuContent({
+  onNavigate,
+  onHelp,
+  onAbout,
+  onNotifications,
+  closeMenu,
+  activeSection,
+  unread,
+}: MenuActions & {
+  activeSection?: string;
+  unread: number;
+  closeMenu: () => void;
+}) {
+  const { colors } = useTheme();
+  const { sideMenu } = useSettings();
+  return (
+    <>
+      <View style={[styles.header, { borderColor: colors.border }]}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { color: colors.text }]}
+        >
+          Ritmo
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            unread ? `Уведомления, непросмотренных: ${unread}` : "Уведомления"
+          }
+          onPress={() => {
+            closeMenu();
+            onNotifications();
+          }}
+          style={({ pressed }) => [
+            styles.iconButton,
+            { opacity: pressed ? 0.6 : 1 },
+          ]}
+        >
+          <View style={{ width: 21, height: 21 }}>
+            <AppIcon name="bell" size={21} color={colors.secondary} />
+            {unread > 0 && (
+              <View
+                style={{
+                  position: "absolute",
+                  top: 2,
+                  right: 2,
+                  width: 7,
+                  height: 7,
+                  borderRadius: 4,
+                  backgroundColor: colors.notificationBadge,
+                  borderWidth: 1,
+                  borderColor: colors.surface,
+                }}
+              />
+            )}
+          </View>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Закрыть боковую панель"
+          onPress={closeMenu}
+          style={({ pressed }) => [
+            styles.iconButton,
+            { opacity: pressed ? 0.6 : 1 },
+          ]}
+        >
+          <AppIcon name="close" size={21} color={colors.secondary} />
+        </Pressable>
+      </View>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.items}>
+        {sideMenu
+          .map((name) => sideMenuItems.find((item) => item.name === name)!)
+          .map((item) => (
+            <Pressable
+              key={item.name}
+              accessibilityRole="button"
+              accessibilityState={{
+                selected: activeSection === item.name,
+              }}
+              onPress={() => {
+                closeMenu();
+                onNavigate(item.name);
+              }}
+              style={[
+                styles.item,
+                {
+                  backgroundColor:
+                    activeSection === item.name
+                      ? colors.accentSurface
+                      : "transparent",
+                },
+              ]}
+            >
+              <AppIcon
+                name={item.icon}
+                size={21}
+                color={
+                  activeSection === item.name
+                    ? colors.accentText
+                    : colors.secondary
+                }
+              />
+              <Text
+                style={[
+                  styles.itemText,
+                  activeSection === item.name
+                    ? { color: colors.accentText, fontWeight: "600" }
+                    : { color: colors.text },
+                ]}
+              >
+                {item.title}
+              </Text>
+            </Pressable>
+          ))}
+      </ScrollView>
+      <View
+        style={[
+          styles.items,
+          {
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderColor: colors.border,
+          },
+        ]}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{
+            selected: activeSection === "Settings",
+          }}
+          onPress={() => {
+            closeMenu();
+            onNavigate("Settings");
+          }}
+          style={[
+            styles.item,
+            {
+              backgroundColor:
+                activeSection === "Settings"
+                  ? colors.accentSurface
+                  : "transparent",
+            },
+          ]}
+        >
+          <TouchHint target="settings" />
+          <AppIcon name="settings" size={21} color={colors.accentText} />
+          <Text style={[styles.itemText, { color: colors.text }]}>
+            Настройки
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            closeMenu();
+            onHelp();
+          }}
+          style={styles.item}
+        >
+          <AppIcon name="help" size={21} color={colors.accentText} />
+          <Text style={[styles.itemText, { color: colors.text }]}>
+            Как пользоваться
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            closeMenu();
+            onAbout();
+          }}
+          style={styles.item}
+        >
+          <AppIcon name="info" size={21} color={colors.accentText} />
+          <Text style={[styles.itemText, { color: colors.text }]}>
+            О приложении
+          </Text>
+        </Pressable>
+      </View>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   panel: {

@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { TouchHint } from "../help/TouchHint";
 import { CompletionMark } from "../components/CompletionMark";
 import { SwipeToDelete } from "../components/SwipeToDelete";
 import { difficultyLabels, type Task } from "../tasks/model";
@@ -115,6 +116,7 @@ export const MatrixTaskRow = memo(function MatrixTaskRow({
               >
                 {task.title}
               </Text>
+              <TouchHint target={`editTask:${task.id}`} />
               {task.scheduledDate && (
                 <Text
                   style={[

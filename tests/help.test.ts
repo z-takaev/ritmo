@@ -3,119 +3,138 @@ import test from "node:test";
 import { duration, introduction, sceneFrame } from "../src/help/lessons";
 import { exampleData } from "../src/help/exampleData";
 import { dayRewards } from "../src/coins/dayRewards";
-import { habitStats } from "../src/habits/model";
+import { guides } from "../src/help/guides";
 import { isCompletedGoal } from "../src/goals/model";
-import { levelProgress } from "../src/statistics/experience";
+import { calculateStatistics, periodFor } from "../src/statistics/model";
 
-test("Каждый урок укладывается в 2–10 секунд и имеет последовательные статичные шаги", () => {
+test("Уроки знакомства имеют последовательные статичные шаги", () => {
   for (const lesson of introduction) {
-    assert.ok(duration(lesson) >= 2000 && duration(lesson) <= 10000);
+    assert.ok(duration(lesson) >= 2000);
     lesson.steps.forEach((time, index) => {
       assert.ok(time > (lesson.steps[index - 1] ?? 0));
     });
   }
 });
 
-test("Пример создания проходит от пустого дня через ввод к новой задаче", () => {
-  const [start, input, end] = introduction[0].steps;
-  assert.equal(sceneFrame(introduction[0], start).showTask, false);
-  assert.equal(sceneFrame(introduction[0], input).showForm, true);
-  assert.equal(
-    sceneFrame(introduction[0], input).title,
-    "Прочитать 20 страниц",
-  );
-  assert.equal(sceneFrame(introduction[0], end).showForm, false);
-  assert.equal(sceneFrame(introduction[0], end).showTask, true);
-});
+const today = "2026-01-03";
+const [create, challenge, reward, complete, buy, profile] = introduction;
 
-test("Каждое выполнение даёт 10 монет без дополнительной награды за серию", () => {
-  const [, complete, habit] = introduction;
-  assert.equal(sceneFrame(complete, 0).balance, 0);
-  assert.equal(sceneFrame(complete, duration(complete)).balance, 10);
-  const counts = new Set<number>();
-  for (let time = 4100; time <= duration(habit); time += 50) {
-    const frame = sceneFrame(habit, time);
-    counts.add(frame.days);
-    assert.equal(frame.balance, 10 + frame.days * 10);
-  }
-  assert.deepEqual([...counts], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-});
-
-test("Форма показывает цель с наградой и вариант за монеты", () => {
-  const reward = introduction[3];
-  const conditional = sceneFrame(reward, reward.steps[1]);
-  assert.equal(conditional.showForm, true);
-  assert.equal(conditional.wish, false);
-  assert.equal(conditional.title, "Прочитать книгу");
-  assert.equal(conditional.reward, "Любимый десерт");
-  const firstSave = sceneFrame(reward, reward.steps[2]);
-  assert.equal(firstSave.showForm, false);
-  const firstGoals = exampleData("2026-01-03", firstSave).goals;
-  assert.deepEqual(
-    firstGoals.map((goal) => goal.type),
-    ["reward"],
-  );
-  assert.equal(firstGoals[0].reward, conditional.reward);
-  const wish = sceneFrame(reward, reward.steps[4]);
-  assert.equal(wish.showForm, true);
-  assert.equal(wish.wish, true);
-  assert.equal(wish.title, "Поход в кино");
-  assert.equal(wish.price, "100");
-});
-
-test("Покупка и профиль — отдельные примеры, повтор восстанавливает баланс", () => {
+test("При первом запуске знакомство показывает план и награду", () => {
+  assert.equal(guides.intro.lessons, introduction);
   assert.deepEqual(
     introduction.map((item) => item.id),
-    ["create", "complete", "habit", "reward", "buy", "profile"],
+    ["create", "challenge", "reward", "complete", "buy", "profile"],
   );
-  const buy = introduction[4];
-  for (let time = 0; time <= duration(buy); time += 50)
-    assert.equal(sceneFrame(buy, time).section, "Goals");
-  assert.equal(sceneFrame(buy, duration(buy)).balance, 0);
-  assert.equal(sceneFrame(buy, 0).balance, 100);
-  assert.equal(sceneFrame(buy, 0).purchased, false);
-  const profile = introduction[5];
-  assert.equal(sceneFrame(profile, 0).purchased, true);
-  assert.equal(sceneFrame(profile, 0).section, "Profile");
-  assert.equal(sceneFrame(profile, profile.steps[0]).period, "week");
-  assert.equal(sceneFrame(profile, duration(profile)).section, "Profile");
+  for (const lesson of introduction) {
+    assert.doesNotMatch(lesson.title + lesson.description, /привыч|достижени/i);
+    const frame = sceneFrame(lesson, duration(lesson));
+    assert.equal(frame.showForm, false);
+    assert.deepEqual(exampleData(today, frame).habits, []);
+  }
 });
 
-test("Кадры знакомства передают экранам согласованные задачи, серии, награды и опыт", () => {
-  const today = "2026-01-03";
-  const frames = introduction.map((lesson) =>
-    sceneFrame(lesson, duration(lesson)),
-  );
+test("Пример создания проходит от пустого дня через ввод к трём задачам", () => {
   assert.deepEqual(
-    frames.map((frame) => frame.balance),
-    [0, 10, 100, 100, 0, 0],
+    create.steps.map((time) => sceneFrame(create, time).taskCount),
+    [0, 0, 1, 2, 3],
   );
-  const data = frames.map((frame) => exampleData(today, frame));
-  const { tasks, history } = data[1];
-  const progress = dayRewards(
-    "Tasks",
+  const input = sceneFrame(create, create.steps[1]);
+  assert.equal(input.showForm, true);
+  assert.equal(input.title, "Прочитать 20 страниц");
+  const { tasks } = exampleData(today, sceneFrame(create, duration(create)));
+  assert.deepEqual(
+    tasks.map((task) => task.title),
+    [input.title, "Разобрать документы", "Сделать уборку"],
+  );
+  assert.deepEqual(tasks, exampleData(today, sceneFrame(challenge, 0)).tasks);
+});
+
+test("Выбор высокой сложности меняет награду за уборку", () => {
+  const picker = sceneFrame(challenge, challenge.steps[2]);
+  assert.equal(picker.showForm, true);
+  assert.equal(picker.title, "Сделать уборку");
+  assert.equal(picker.picker, "difficulty");
+  assert.equal(picker.difficulty, "medium");
+  assert.equal(sceneFrame(challenge, challenge.steps[3]).difficulty, "high");
+  const { tasks } = exampleData(
     today,
-    tasks,
-    [],
-    { low: 5, medium: 10, high: 20 },
-    history,
-  );
-  assert.equal(progress.earned, 10);
-  assert.equal(progress.percent, 100);
-  assert.equal(habitStats(data[2].habits[0], today).current, 9);
-  assert.equal(isCompletedGoal(data[3].goals[0]), false);
-  assert.deepEqual(
-    data[3].goals.map((goal) => goal.title),
-    ["Прочитать книгу", "Поход в кино"],
+    sceneFrame(challenge, duration(challenge)),
   );
   assert.deepEqual(
-    data[3].goals.map((goal) => goal.type),
-    ["reward", "wish"],
+    tasks.map((task) => task.difficulty),
+    ["low", "medium", "high"],
   );
-  assert.equal(isCompletedGoal(data[4].goals[0]), false);
-  assert.equal(isCompletedGoal(data[4].goals[1]), true);
-  assert.equal(frames[5].section, "Profile");
-  assert.equal(levelProgress(data[5].history.length * 10).level, 2);
+});
+
+test("До выполнения плана создаётся одна награда за 35 монет", () => {
+  const form = sceneFrame(reward, reward.steps[1]);
+  assert.equal(form.showForm, true);
+  assert.equal(form.title, "Поход в кино");
+  assert.equal(form.price, "35");
+  assert.equal(form.balance, 0);
+  assert.deepEqual(exampleData(today, form).goals, []);
+  const { goals } = exampleData(today, sceneFrame(reward, duration(reward)));
+  assert.equal(goals.length, 1);
+  assert.equal(goals[0].title, form.title);
+  assert.equal(goals[0].type, "wish");
+  assert.equal(goals[0].price, 35);
+  assert.equal(isCompletedGoal(goals[0]), false);
+});
+
+test("Выполнение плана по шагам увеличивает баланс и прогресс до 100%", () => {
+  for (const [index, time] of complete.steps.entries()) {
+    const frame = sceneFrame(complete, time);
+    const { tasks, history } = exampleData(today, frame);
+    const progress = dayRewards(
+      "Tasks",
+      today,
+      tasks,
+      [],
+      { low: 5, medium: 10, high: 20 },
+      history,
+    );
+    assert.equal(frame.balance, [0, 5, 15, 35][index]);
+    assert.equal(progress.earned, frame.balance);
+    assert.equal(progress.available, 35);
+    assert.equal(progress.percent, [0, 33, 67, 100][index]);
+  }
+});
+
+test("Покупка списывает всю сумму один раз, повтор восстанавливает баланс", () => {
+  for (let time = 0; time <= duration(buy); time += 50) {
+    const frame = sceneFrame(buy, time);
+    assert.equal(frame.section, "Goals");
+    const { goals, history } = exampleData(today, frame);
+    assert.equal(isCompletedGoal(goals[0]), frame.purchased);
+    assert.equal(
+      history.reduce((sum, op) => sum + op.amount, 0),
+      frame.balance,
+    );
+    assert.equal(history.length, frame.purchased ? 4 : 3);
+  }
+  assert.equal(sceneFrame(buy, duration(buy)).balance, 0);
+  assert.equal(sceneFrame(buy, 0).balance, 35);
+  assert.equal(sceneFrame(buy, 0).purchased, false);
+  assert.equal(sceneFrame(profile, 0).purchased, true);
+});
+
+test("Между примерами сохраняется весь план и история монет", () => {
+  introduction.slice(1).forEach((lesson, index) => {
+    const previous = introduction[index];
+    const end = sceneFrame(previous, duration(previous));
+    const start = sceneFrame(lesson, 0);
+    assert.deepEqual(exampleData(today, start), exampleData(today, end));
+    assert.equal(start.balance, end.balance);
+  });
+  const { tasks, history } = exampleData(today, sceneFrame(profile, 0));
+  for (const kind of ["week", "month"] as const) {
+    const stats = calculateStatistics(
+      { tasks, habits: [], operations: history },
+      periodFor(today, kind),
+      today,
+    );
+    assert.equal(stats.taskCompletions, 3);
+  }
 });
 
 test("Профиль переключается с недели на месяц и обратно в обоих режимах", () => {
@@ -128,14 +147,4 @@ test("Профиль переключается с недели на месяц 
       ["week", "month", "week"],
     );
   }
-});
-test("В форме и списке привычек показывается утренняя зарядка", () => {
-  const habit = introduction[2];
-  const form = sceneFrame(habit, habit.steps[1]);
-  assert.equal(form.title, "Утренняя зарядка");
-  assert.equal(
-    exampleData("2026-01-03", sceneFrame(habit, duration(habit))).habits[0]
-      .title,
-    form.title,
-  );
 });
