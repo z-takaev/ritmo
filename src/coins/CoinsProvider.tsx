@@ -12,8 +12,10 @@ import {
 
 import type { CoinOperation, CoinRates } from "./ledger";
 import { CoinRepository } from "./repository";
+import { readTotalExperience } from "../statistics/repository";
 
 type CoinsValue = {
+  totalExperience: number | null;
   balance: number;
   rates: CoinRates;
   history: CoinOperation[];
@@ -33,6 +35,7 @@ export function CoinsProvider({ children }: PropsWithChildren) {
   const repository = useMemo(() => new CoinRepository(db), [db]);
   const [state, setState] = useState({
     balance: 0,
+    totalExperience: null as number | null,
     rates: { low: 5, medium: 10, high: 20 },
     history: [] as CoinOperation[],
   });
@@ -42,13 +45,14 @@ export function CoinsProvider({ children }: PropsWithChildren) {
   const reload = useCallback(async () => {
     const current = ++request.current;
     try {
-      const [balance, rates, history] = await Promise.all([
+      const [balance, rates, history, totalExperience] = await Promise.all([
         repository.balance(),
         repository.rates(),
         repository.history(),
+        readTotalExperience(db).catch(() => null),
       ]);
       if (current === request.current) {
-        setState({ balance, rates, history });
+        setState({ balance, rates, history, totalExperience });
         setError(null);
       }
     } catch {
@@ -57,7 +61,7 @@ export function CoinsProvider({ children }: PropsWithChildren) {
     } finally {
       if (current === request.current) setLoading(false);
     }
-  }, [repository]);
+  }, [db, repository]);
   useEffect(() => {
     void reload();
   }, [reload]);
@@ -87,3 +91,5 @@ export function useCoins(): CoinsValue {
   if (!value) throw new Error("Журнал монет недоступен.");
   return value;
 }
+
+export const CoinsScope = Context.Provider;

@@ -2,6 +2,7 @@ import type { CoinOperation } from "../coins/ledger";
 import {
   habitStats,
   scheduleFor,
+  pauseAt,
   trackingStart,
   type Habit,
 } from "../habits/model";
@@ -10,14 +11,19 @@ import { addDays, localDate, parseDate, weekDates } from "../tasks/dates";
 export type PeriodKind = "week" | "month";
 export type Period = { from: string; to: string };
 export type ActivityTask = {
+  title?: string;
+  xp?: number;
   id: number;
   scheduledDate: string | null;
   completedAt: string | null;
 };
 export type StatisticsHabit = Habit & { deletedAt: string | null };
 export type StatisticsSnapshot = {
+  experience?: number;
   tasks: ActivityTask[];
   habits: StatisticsHabit[];
+  habitExperience?: { date: string; habitId: number; xp: number }[];
+  purchases?: string[];
   operations: Pick<CoinOperation, "kind" | "amount" | "createdAt">[];
 };
 export function periodFor(date: string, kind: PeriodKind): Period {
@@ -96,6 +102,7 @@ export function calculateStatistics(
       ? preparedHabits.filter(
           (entry) =>
             date >= entry.start &&
+            !pauseAt(entry.habit, date) &&
             (!entry.deletedDate || date <= entry.deletedDate) &&
             (entry.marks.has(date) ||
               scheduleFor(entry.habit, date).includes(weekday)),
@@ -133,7 +140,9 @@ export function calculateStatistics(
     0,
   );
   const streaks = (options.includeStreaks === false ? [] : snapshot.habits)
-    .filter((habit) => !habit.deletedAt)
+    .filter(
+      (habit) => !habit.deletedAt && habit.schedules[0]?.effectiveFrom <= today,
+    )
     .map((habit) => ({
       id: habit.id,
       title: habit.title,

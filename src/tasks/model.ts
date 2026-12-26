@@ -1,3 +1,4 @@
+import { validateMatrixGroup, type MatrixGroup } from "../matrix/model";
 import { localDate, parseDate } from "./dates";
 
 export type Difficulty = "low" | "medium" | "high";
@@ -31,7 +32,12 @@ export function validateChecklist(value: unknown): ChecklistItem[] {
   });
 }
 
+export type RepeatRule = { weekdays: number[]; endDate: string | null };
 export type TaskInput = {
+  dates?: string[];
+  repeat?: RepeatRule;
+  changeRule?: RepeatRule | null;
+  matrixQuadrant?: MatrixGroup;
   projectId?: number | null;
   checklist?: ChecklistItem[];
   title: string;
@@ -43,6 +49,9 @@ export type TaskInput = {
 };
 
 export type Task = TaskInput & {
+  seriesId?: number | null;
+  seriesRule?: RepeatRule;
+  occurrenceDate?: string | null;
   id: number;
   completedAt: string | null;
   createdAt: string;
@@ -63,7 +72,7 @@ export const taskFilters: { value: TaskFilter; label: string }[] = [
 
 export function createTaskDraft(
   task?: Task,
-  today = localDate(),
+  today: string | null = localDate(),
 ): TaskInput & { difficulty: Difficulty } {
   return {
     ...(task?.projectId === undefined ? {} : { projectId: task.projectId }),
@@ -83,6 +92,8 @@ export function validateTask(
   const title = input.title.trim();
   if (!title) throw new Error("Введите название задачи.");
   if (input.scheduledDate !== null) parseDate(input.scheduledDate);
+  if (input.matrixQuadrant !== undefined)
+    validateMatrixGroup(input.matrixQuadrant);
   if (
     input.projectId != null &&
     (!Number.isSafeInteger(input.projectId) || input.projectId < 1)
@@ -119,7 +130,7 @@ export function filterTasks(
   filter: TaskFilter,
   today: string,
 ): Task[] {
-  return tasks.filter((task) => {
+  return compactSeries(tasks, today).filter((task) => {
     switch (filter) {
       case "upcoming":
         return (
@@ -168,4 +179,23 @@ export function sortTasksByDate(tasks: readonly Task[]): Task[] {
     }
     return first.sortOrder - second.sortOrder || first.id - second.id;
   });
+}
+
+// История и просроченные дела видны целиком. Из активных будущих оставляем ближайшее.
+export function compactSeries(tasks: readonly Task[], today: string): Task[] {
+  const next = new Map<number, Task>();
+  const upcoming = (task: Task) =>
+    task.seriesId != null &&
+    !task.completedAt &&
+    task.scheduledDate &&
+    task.scheduledDate >= today;
+  for (const task of tasks) {
+    if (!upcoming(task)) continue;
+    const previous = next.get(task.seriesId!);
+    if (!previous || task.scheduledDate! < previous.scheduledDate!)
+      next.set(task.seriesId!, task);
+  }
+  return tasks.filter(
+    (task) => !upcoming(task) || next.get(task.seriesId!) === task,
+  );
 }

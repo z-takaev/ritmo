@@ -5,7 +5,7 @@ import { AppState } from "react-native";
 import type { StatisticsSnapshot } from "./model";
 import { StatisticsRepository } from "./repository";
 
-export function useStatistics(today: string) {
+export function useStatistics(today: string, details = false) {
   const database = useSQLiteContext();
   const repository = useMemo(
     () => new StatisticsRepository(database),
@@ -23,7 +23,7 @@ export function useStatistics(today: string) {
     const request = ++generation.current;
     setLoading(true);
     try {
-      const data = await repository.load();
+      const data = await repository.load(details);
       if (request === generation.current) {
         setSnapshot(data);
         setError(null);
@@ -34,7 +34,7 @@ export function useStatistics(today: string) {
     } finally {
       if (request === generation.current) setLoading(false);
     }
-  }, [repository]);
+  }, [repository, details]);
   useFocusEffect(
     useCallback(() => {
       void reload();

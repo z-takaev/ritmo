@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { TextField } from "../components/controls";
 import { useId, useState } from "react";
 import {
@@ -55,7 +56,7 @@ export function ColorPicker({
       <Text style={[ui.caption, { color: colors.secondary }]}>
         Цвет проекта
       </Text>
-      <View style={ui.row}>
+      <View style={[ui.row, { columnGap: 0, justifyContent: "space-evenly" }]}>
         {projectColors.map((color, index) => (
           <Pressable
             key={color}
@@ -90,6 +91,7 @@ export function ColorPicker({
                 backgroundColor: color,
               }}
             />
+            {index === 2 && <TouchHint target="color" />}
           </Pressable>
         ))}
       </View>
@@ -189,7 +191,9 @@ export function ColorPicker({
               </Svg>
             </View>
           </View>
-          <View style={ui.row}>
+          <View
+            style={[ui.row, { columnGap: 0, justifyContent: "space-evenly" }]}
+          >
             <View
               accessibilityLabel={`Предпросмотр цвета: ${value}`}
               accessible

@@ -1,12 +1,13 @@
-import { OrbitEmptyState } from "../components/OrbitEmptyState";
+import { HeaderProgress } from "../components/HeaderProgress";
+import { EmptyList } from "../components/EmptyList";
 import { useCoins } from "../coins/CoinsProvider";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { FloatingAddButton } from "../components/FloatingAddButton";
-import { AppIcon } from "../components/AppIcon";
+import { ListDisclosure } from "../components/controls";
 import { ReorderableCollection } from "../components/ReorderableCollection";
 import { LoadState, Screen, ui } from "../components/ui";
 import { HabitRow } from "../habits/HabitRow";
@@ -75,20 +76,21 @@ export function HabitsScreen() {
         onReorder={reorder}
         reorderGroup={reorderGroup}
         header={
-          <View style={{ gap: 16 }}>
+          loading || error ? (
             <LoadState
               loading={loading}
               error={error}
               retry={() => void reload()}
             />
-          </View>
+          ) : undefined
         }
         empty={
           !loading && !error ? (
-            <OrbitEmptyState
-              title="Маленький шаг, каждый день"
-              description="Создай свою первую привычку."
-              label="Создать привычку"
+            <EmptyList
+              icon="habits"
+              title="Что хочется делать регулярно?"
+              description="Начни с малого. Например, читай по одной странице в день."
+              label="Добавить привычку"
               disabled={busy || loading || !!error}
               onPress={() => navigation.navigate("HabitForm")}
             />
@@ -101,12 +103,7 @@ export function HabitsScreen() {
             if (item.group === "today")
               return (
                 <View style={styles.todayHeading}>
-                  <Text
-                    accessibilityRole="header"
-                    style={[ui.sectionTitle, { color: colors.text }]}
-                  >
-                    На сегодня
-                  </Text>
+                  <HeaderProgress section="Habits" />
                   {!groups.planned.length && (
                     <Text style={[ui.body, { color: colors.secondary }]}>
                       На сегодня привычек нет.
@@ -115,40 +112,12 @@ export function HabitsScreen() {
                 </View>
               );
             return (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="В другие дни"
-                accessibilityHint={
-                  otherExpanded
-                    ? "Скрывает привычки других дней"
-                    : "Показывает привычки других дней"
-                }
-                accessibilityState={{
-                  expanded: otherExpanded,
-                  disabled: controls.disabled,
-                }}
+              <ListDisclosure
+                label="В другие дни"
+                expanded={otherExpanded}
                 disabled={controls.disabled}
-                onPress={() => setOtherExpanded((expanded) => !expanded)}
-                style={({ pressed }) => [
-                  styles.otherHeading,
-                  { opacity: pressed ? 0.65 : 1 },
-                ]}
-              >
-                <Text
-                  style={[
-                    ui.sectionTitle,
-                    styles.headingText,
-                    { color: colors.secondary },
-                  ]}
-                >
-                  В другие дни
-                </Text>
-                <AppIcon
-                  name={otherExpanded ? "collapse" : "expand"}
-                  size={20}
-                  color={colors.secondary}
-                />
-              </Pressable>
+                onPress={() => setOtherExpanded((value) => !value)}
+              />
             );
           }
           const habit = item.habit;
@@ -163,6 +132,9 @@ export function HabitsScreen() {
               canMoveUp={controls.canMoveUp}
               canMoveDown={controls.canMoveDown}
               onMove={controls.onMove}
+              onEdit={() =>
+                navigation.navigate("HabitForm", { habitId: habit.id })
+              }
               onOpen={() =>
                 navigation.navigate("HabitDetail", { habitId: habit.id })
               }
@@ -171,11 +143,10 @@ export function HabitsScreen() {
         }}
       />
       <FloatingAddButton
-        tourTarget="habit-add"
         onVoicePress={() =>
           navigation.navigate("HabitForm", { startDictation: true })
         }
-        label="Создать привычку"
+        label="Добавить привычку"
         disabled={busy || loading || !!error}
         onPress={() => {
           navigation.navigate("HabitForm");
@@ -186,14 +157,5 @@ export function HabitsScreen() {
 }
 
 const styles = StyleSheet.create({
-  todayHeading: { gap: 12, paddingBottom: 12 },
-  otherHeading: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    minHeight: 48,
-    paddingVertical: 12,
-    marginTop: 16,
-  },
-  headingText: { flex: 1 },
+  todayHeading: { gap: 8, paddingBottom: 12 },
 });

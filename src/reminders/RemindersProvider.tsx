@@ -10,12 +10,17 @@ import {
 import { AppState } from "react-native";
 import { useTasks } from "../tasks/TasksProvider";
 import { desiredReminders, reconcileReminders } from "./model";
-import { notificationAdapter, requestReminderPermission } from "./native";
+import {
+  notificationAdapter,
+  requestReminderPermission,
+  manageReminderNotifications,
+} from "./native";
 const Context = createContext<{
   error: string | null;
   permissionGranted: boolean | null;
   retry: () => Promise<void>;
   requestPermission: () => Promise<void>;
+  managePermission: () => Promise<void>;
 } | null>(null);
 let queue = Promise.resolve();
 export function RemindersProvider({ children }: PropsWithChildren) {
@@ -62,6 +67,11 @@ export function RemindersProvider({ children }: PropsWithChildren) {
         error,
         permissionGranted,
         retry: sync,
+        managePermission: async () => {
+          const result = await manageReminderNotifications();
+          setPermissionGranted(result.granted);
+          await sync();
+        },
         requestPermission: async () => {
           await requestReminderPermission();
           setPermissionGranted(true);
@@ -77,3 +87,5 @@ export function useReminders() {
   if (!context) throw new Error("Напоминания недоступны.");
   return context;
 }
+
+export const RemindersScope = Context.Provider;

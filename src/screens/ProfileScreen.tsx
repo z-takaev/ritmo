@@ -1,17 +1,20 @@
-import { useSectionTour } from "../onboarding/TourTarget";
-import { AppIcon, type AppIconName } from "../components/AppIcon";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { RootStackParams } from "../navigation/types";
+import { Metric } from "../components/Metric";
+import { AppIcon } from "../components/AppIcon";
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChoiceGroup, IconButton, Section } from "../components/controls";
 import { Button, Content, LoadState, Screen, ui } from "../components/ui";
 import { ActivityChart } from "../statistics/ActivityChart";
 import { periodFor, shiftPeriod, type PeriodKind } from "../statistics/model";
 import { calculateProfileStatistics } from "../statistics/profile";
+import { levelProgress } from "../statistics/experience";
 import { useStatistics } from "../statistics/useStatistics";
 import { formatDate } from "../tasks/dates";
 import { useToday } from "../tasks/useToday";
 import { useTheme } from "../theme/ThemeProvider";
-import { TourTarget } from "../onboarding/TourTarget";
 
 const number = (value: number) =>
   value.toLocaleString("ru-RU", { maximumFractionDigits: 0 });
@@ -21,11 +24,27 @@ const dateRange = (from: string, to: string) => {
 };
 
 export function ProfileScreen() {
-  useSectionTour("Profile");
   const today = useToday();
+  const statistics = useStatistics(today);
+  return <ProfileContent today={today} {...statistics} />;
+}
+
+export function ProfileContent({
+  today,
+  snapshot,
+  previewPeriod,
+  loading,
+  error,
+  reload,
+}: ReturnType<typeof useStatistics> & {
+  today: string;
+  previewPeriod?: PeriodKind;
+}) {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const { colors } = useTheme();
-  const { snapshot, loading, error, reload } = useStatistics(today);
-  const [kind, setKind] = useState<PeriodKind>("week");
+  const [selectedKind, setKind] = useState<PeriodKind>("week");
+  const kind = previewPeriod ?? selectedKind;
   const [selected, setSelected] = useState<string | null>(null);
   const period = periodFor(selected ?? today, kind);
   const profile = useMemo(
@@ -33,6 +52,7 @@ export function ProfileScreen() {
     [snapshot, period.from, period.to, today, kind],
   );
   const { current } = profile;
+  const xp = levelProgress(snapshot.experience ?? 0);
   const [allStreaks, setAllStreaks] = useState(false);
   const changePeriod = (direction: -1 | 1) => {
     if (direction === 1 && period.to >= today) return;
@@ -41,17 +61,57 @@ export function ProfileScreen() {
   const caption = [ui.caption, { color: colors.secondary }];
   return (
     <Screen top={false}>
-      <Content
-        onRefresh={reload}
-        contentStyle={styles.content}
-        tourSection="Profile"
-      >
-        <TourTarget id="profile-period" style={styles.periodPicker}>
+      <Content onRefresh={reload} contentStyle={styles.content}>
+        {!loading && !error && (
+          <View
+            style={[ui.panel, { backgroundColor: colors.surface, gap: 8 }]}
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={`Уровень ${xp.level}`}
+            accessibilityValue={{
+              min: 0,
+              max: xp.required,
+              now: xp.earned,
+              text: `${xp.earned} из ${xp.required} XP`,
+            }}
+          >
+            <View style={[ui.row, { justifyContent: "space-between" }]}>
+              <View style={[ui.row, { gap: 6 }]}>
+                <AppIcon name="level" size={20} color={colors.accentText} />
+                <Text style={[ui.sectionTitle, { color: colors.text }]}>
+                  Уровень {xp.level}
+                </Text>
+              </View>
+              <Text style={[ui.caption, { color: colors.accentText }]}>
+                {xp.earned} / {xp.required} XP
+              </Text>
+            </View>
+            <View
+              style={{
+                height: 5,
+                borderRadius: 3,
+                backgroundColor: colors.border,
+              }}
+            >
+              <View
+                style={{
+                  height: 5,
+                  borderRadius: 3,
+                  backgroundColor: colors.accentText,
+                  width: `${(100 * xp.earned) / xp.required}%`,
+                }}
+              />
+            </View>
+          </View>
+        )}
+        <View
+          style={[styles.periodPicker, { backgroundColor: colors.surface }]}
+        >
           <ChoiceGroup
             label="Период статистики"
             options={[
-              { value: "week", label: "Неделя" },
-              { value: "month", label: "Месяц" },
+              { value: "week", label: "Неделя", touchHint: "week" },
+              { value: "month", label: "Месяц", touchHint: "month" },
             ]}
             value={kind}
             onChange={(value) => {
@@ -61,6 +121,7 @@ export function ProfileScreen() {
           />
           <View style={styles.period}>
             <IconButton
+              tone="plain"
               icon="previous"
               label="Предыдущий период"
               onPress={() => changePeriod(-1)}
@@ -73,6 +134,7 @@ export function ProfileScreen() {
                 : dateRange(period.from, period.to)}
             </Text>
             <IconButton
+              tone="plain"
               icon="next"
               label="Следующий период"
               disabled={period.to >= today}
@@ -86,7 +148,7 @@ export function ProfileScreen() {
               onPress={() => setSelected(null)}
             />
           )}
-        </TourTarget>
+        </View>
         <LoadState
           loading={loading}
           error={error}
@@ -98,13 +160,17 @@ export function ProfileScreen() {
               <Metric
                 icon="tasks"
                 label="Задачи"
+                accessibilityLabel="Задач выполнено"
                 value={number(current.taskCompletions)}
               />
-              <Metric
-                icon="habits"
-                label="Привычки"
-                value={number(current.doneHabits)}
-              />
+              {!previewPeriod && (
+                <Metric
+                  icon="habits"
+                  label="Привычки"
+                  accessibilityLabel="Выполнений привычек"
+                  value={number(current.doneHabits)}
+                />
+              )}
             </View>
             <Section
               title="Активность по дням"
@@ -112,18 +178,65 @@ export function ProfileScreen() {
             >
               <ActivityChart
                 key={`${period.from}:${period.to}`}
+                onDay={
+                  previewPeriod
+                    ? undefined
+                    : (date) =>
+                        navigation.navigate("ActivityReport", {
+                          date,
+                          mode: "day",
+                        })
+                }
+                showLegend={!previewPeriod}
                 days={current.days}
                 today={today}
                 onShift={changePeriod}
               />
-            </Section>
-            <Section title="Серии привычек на сегодня">
-              {!profile.streaks.length && (
-                <Text style={caption}>Пока нет привычек.</Text>
+              {!previewPeriod && kind === "week" && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    navigation.navigate("ActivityReport", {
+                      date: period.from,
+                      mode: "week",
+                    })
+                  }
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    alignSelf: "flex-start",
+                    minHeight: 48,
+                    gap: 4,
+                  }}
+                >
+                  <Text
+                    style={[
+                      ui.caption,
+                      { color: colors.accentText, fontWeight: "500" },
+                    ]}
+                  >
+                    Итоги недели
+                  </Text>
+                  <AppIcon name="next" size={14} color={colors.accentText} />
+                </Pressable>
               )}
-              {(allStreaks ? profile.streaks : profile.streaks.slice(0, 3)).map(
-                (habit) => (
-                  <View
+            </Section>
+            {!previewPeriod && (
+              <Section title="Серии привычек на сегодня">
+                {!profile.streaks.length && (
+                  <Text style={caption}>Добавь привычку, чтобы следить за своей серией.</Text>
+                )}
+                {(allStreaks
+                  ? profile.streaks
+                  : profile.streaks.slice(0, 3)
+                ).map((habit) => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${habit.title}. Сейчас: ${habit.current}. Рекорд: ${habit.best}`}
+                    accessibilityHint="Открыть подробности привычки"
+                    onPress={() =>
+                      navigation.navigate("HabitDetail", { habitId: habit.id })
+                    }
                     key={habit.id}
                     style={[styles.habit, { borderColor: colors.border }]}
                   >
@@ -145,21 +258,21 @@ export function ProfileScreen() {
                       </View>
                       <Text style={caption}>Рекорд: {habit.best}</Text>
                     </View>
-                  </View>
-                ),
-              )}
-              {profile.streaks.length > 3 && (
-                <Button
-                  tone="plain"
-                  label={
-                    allStreaks
-                      ? "Свернуть"
-                      : `Все привычки · ${profile.streaks.length}`
-                  }
-                  onPress={() => setAllStreaks(!allStreaks)}
-                />
-              )}
-            </Section>
+                  </Pressable>
+                ))}
+                {profile.streaks.length > 3 && (
+                  <Button
+                    tone="plain"
+                    label={
+                      allStreaks
+                        ? "Свернуть"
+                        : `Все привычки · ${profile.streaks.length}`
+                    }
+                    onPress={() => setAllStreaks(!allStreaks)}
+                  />
+                )}
+              </Section>
+            )}
           </>
         )}
       </Content>
@@ -167,62 +280,17 @@ export function ProfileScreen() {
   );
 }
 
-function Metric({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: string;
-  icon: AppIconName;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${label === "Задачи" ? "Задач выполнено" : "Выполнений привычек"}: ${value}`}
-      style={[
-        styles.metric,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-      ]}
-    >
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 8,
-        }}
-      >
-        <Text
-          style={[styles.metricValue, { color: colors.text, flexShrink: 1 }]}
-        >
-          {value}
-        </Text>
-        <AppIcon name={icon} size={18} color={colors.accentText} />
-      </View>
-      <Text style={[ui.caption, { color: colors.secondary }]}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  content: { gap: 16 },
-  periodPicker: { gap: 4 },
-  period: { flexDirection: "row", alignItems: "center", gap: 8 },
-  periodLabel: { flex: 1, textAlign: "center" },
-  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  metric: {
-    flexGrow: 1,
-    flexBasis: "45%",
-    minWidth: 120,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 4,
+  content: { gap: 12, paddingTop: 8 },
+  periodPicker: { gap: 4, padding: 8, borderRadius: 16, alignItems: "center" },
+  period: {
+    alignSelf: "stretch",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
-  metricValue: { fontSize: 22, lineHeight: 28, fontWeight: "700" },
+  periodLabel: { fontWeight: "500", flex: 1, textAlign: "center" },
+  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   label: { fontSize: 14, lineHeight: 21, fontWeight: "600" },
   habit: { gap: 8, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   streakValues: {

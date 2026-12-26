@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Ritmo · Сегодня</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        15px -apple-system,
+        BlinkMacSystemFont,
+        Roboto,
+        Arial,
+        sans-serif;
+      background: #e8edf5;
+      color: #18253d;
+      --width: 360px;
+      --paper: white;
+      --base: #f4f7fc;
+      --muted: #606d82;
+      --line: #e4e9f1;
+      --blue: #315eb4;
+      --wash: #e8efff;
+      --gold: #92640a;
+      --red: #bd4646;
+      --teal: #227664;
+    }
+    body.dark {
+      background: #090f1a;
+      color: #edf2fa;
+      --paper: #182439;
+      --base: #101a2b;
+      --muted: #a1afc4;
+      --line: #2c3b53;
+      --blue: #a8c3ff;
+      --wash: #243a5c;
+      --gold: #efd084;
+      --red: #ffaaa5;
+      --teal: #7cd8bf;
+      color-scheme: dark;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      background: none;
+    }
+    button {
+      cursor: pointer;
+      min-height: 48px;
+      min-width: 48px;
+      padding: 0;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      border-radius: 12px;
+    }
+    button:not(.fab):hover {
+      background: #7799dd19;
+    }
+    button:active {
+      transform: scale(0.96);
+    }
+    button:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: -3px;
+    }
+    svg {
+      width: 21px;
+      height: 21px;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+    main {
+      width: min(calc(3 * var(--width) + 56px), 100%);
+      margin: auto;
+      padding: 28px 0;
+    }
+    header,
+    section,
+    .tools,
+    .seg,
+    .bar,
+    .row,
+    .meta,
+    .line,
+    nav,
+    .caption,
+    .foot,
+    .title,
+    .coin,
+    .summary,
+    .stamp {
+      display: flex;
+      align-items: center;
+    }
+    header,
+    .bar,
+    .line,
+    .summary,
+    nav {
+      justify-content: space-between;
+    }
+    header,
+    .tools,
+    section {
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header {
+      margin-bottom: 26px;
+    }
+    .tools {
+      gap: 8px;
+    }
+    .seg,
+    .tools > button {
+      background: var(--paper);
+      border-radius: 14px;
+      padding: 4px;
+    }
+    .tools button {
+      font-size: 14px;
+      min-height: 36px;
+      padding: 0 12px;
+    }
+    .tools > button {
+      min-height: 44px;
+    }
+    .seg .on {
+      background: var(--wash);
+      color: var(--blue);
+      border-radius: 10px;
+      font-weight: 600;
+    }
+    h1 {
+      font-size: 24px;
+      letter-spacing: -0.7px;
+      margin: 0;
+    }
+    h1 span {
+      font-weight: 400;
+      color: var(--muted);
+    }
+    section {
+      justify-content: center;
+      gap: 28px;
+      align-items: start;
+    }
+    article {
+      width: min(var(--width), 100%);
+    }
+    .caption {
+      gap: 10px;
+      margin: 0 0 12px 4px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .caption b {
+      font-size: 14px;
+      background: var(--blue);
+      color: var(--paper);
+      padding: 5px 9px;
+      border-radius: 8px;
+    }
+    .phone {
+      height: 776px;
+      background: var(--base);
+      position: relative;
+      overflow: hidden;
+      border-radius: 26px;
+      box-shadow:
+        0 8px 26px #16284a12,
+        0 0 0 1px #768bb533;
+      display: flex;
+      flex-direction: column;
+      container-type: inline-size;
+    }
+    .A,
+    .A .top,
+    .B .top,
+    nav,
+    .row,
+    .group {
+      background: var(--paper);
+    }
+    .bar {
+      height: 60px;
+      padding: 0 16px;
+      gap: 10px;
+    }
+    .title {
+      gap: 13px;
+      font-size: 21px;
+      letter-spacing: -0.55px;
+      font-weight: 650;
+      flex: 1;
+    }
+    .title svg {
+      width: 23px;
+      height: 23px;
+    }
+    .coin {
+      font-weight: 600;
+      font-size: 14px;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .coin svg {
+      color: var(--gold);
+      width: 18px;
+    }
+    .ring {
+      width: 33px;
+      height: 33px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: conic-gradient(var(--blue) var(--progress), var(--line) 0);
+    }
+    .ring small {
+      display: grid;
+      place-items: center;
+      background: var(--paper);
+      border-radius: 50%;
+      width: 27px;
+      height: 27px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .line {
+      padding-left: 16px;
+      height: 48px;
+      font-weight: 550;
+      font-size: 15px;
+    }
+    .line button {
+      color: var(--blue);
+    }
+    .line button:first-of-type {
+      margin-left: auto;
+    }
+    .line button:last-child {
+      margin-right: 3px;
+    }
+    .week {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      padding: 0 4px 12px;
+    }
+    .week button {
+      min-width: 0;
+      flex-direction: column;
+      font-size: 12px;
+      color: var(--muted);
+      gap: 4px;
+      height: 58px;
+    }
+    .week b {
+      font-size: 16px;
+      color: var(--ink, inherit);
+      height: 32px;
+      width: 32px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      font-weight: 500;
+    }
+    .week .today b {
+      color: var(--blue);
+      font-weight: 700;
+    }
+    .week .sel b,
+    .C .week .sel,
+    .fab,
+    .save {
+      background: var(--blue);
+      color: var(--paper);
+    }
+    .scroll {
+      flex: 1;
+      overflow: auto;
+      scrollbar-width: none;
+      padding-bottom: 90px;
+    }
+    .A .scroll {
+      border-top: 1px solid var(--line);
+      padding-top: 4px;
+    }
+    .row {
+      position: relative;
+      min-height: 68px;
+      padding-right: 15px;
+    }
+    .row + .row:before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 48px;
+      right: 0;
+      height: 1px;
+      background: var(--line);
+    }
+    .check i {
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      border: 1.75px solid var(--muted);
+      display: grid;
+      place-items: center;
+    }
+    .check svg {
+      width: 15px;
+      height: 15px;
+      stroke-width: 3;
+    }
+    .done i {
+      background: var(--blue);
+      color: var(--paper);
+      border: none;
+    }
+    .done .name {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .copy {
+      flex: 1;
+      min-width: 0;
+      padding: 11px 0;
+    }
+    .name {
+      font-size: 16px;
+      line-height: 21px;
+      overflow-wrap: anywhere;
+      letter-spacing: -0.15px;
+    }
+    .meta {
+      font-size: 13px;
+      gap: 10px;
+      color: var(--muted);
+      margin-top: 5px;
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
+    .meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .meta svg {
+      width: 14px;
+      height: 14px;
+    }
+    .level {
+      display: flex;
+      gap: 2px;
+      align-items: end;
+      margin-left: 6px;
+    }
+    .level i {
+      width: 3px;
+      border-radius: 1px;
+      background: var(--line);
+    }
+    .fold,
+    .label {
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 550;
+      padding: 0 14px;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .fold svg {
+      width: 17px;
+    }
+    .label small {
+      font-size: 13px;
+      font-weight: 400;
+    }
+    .fab {
+      position: absolute;
+      bottom: 82px;
+      right: 16px;
+      border-radius: 50%;
+      width: 56px;
+      height: 56px;
+      box-shadow: 0 4px 12px #16346630;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .fab:hover, .fab:focus-visible { transform: scale(1.04); }
+      .fab:active { transform: scale(.95); }
+    }
+    .fab svg {
+      width: 27px;
+      height: 27px;
+    }
+    nav {
+      height: 64px;
+      border-top: 1px solid var(--line);
+      padding: 0 6px;
+    }
+    nav span {
+      display: grid;
+      justify-items: center;
+      gap: 5px;
+      font-size: 12px;
+      width: 25%;
+      color: var(--muted);
+    }
+    nav span:first-child {
+      color: var(--blue);
+      font-weight: 600;
+    }
+    .B .bar {
+      background: #315eb4;
+      color: white;
+      height: 54px;
+    }
+    .dark .B .bar {
+      background: #203963;
+    }
+    .B .coin svg {
+      color: #ffe09f;
+    }
+    .B .bar small {
+      font-size: 13px;
+      font-weight: 400;
+    }
+    .B .line {
+      height: 48px;
+      padding-left: 12px;
+    }
+    .B .line button:first-child {
+      margin: 0 auto 0 0;
+    }
+    .B .line button:first-child svg {
+      width: 16px;
+    }
+    .line button {
+      font-size: 14px;
+    }
+    .line {
+      gap: 2px;
+    }
+    .line button:first-child {
+      font-size: 14px;
+    }
+    .B .week {
+      padding-bottom: 6px;
+    }
+    .B .week button {
+      gap: 0;
+      height: 50px;
+    }
+    .B .row {
+      min-height: 58px;
+      padding-right: 12px;
+    }
+    .B .copy {
+      padding: 8px 0;
+    }
+    .B .meta {
+      margin-top: 2px;
+    }
+    .B .label {
+      min-height: 38px;
+      color: var(--blue);
+    }
+    .stamp {
+      font-size: 13px;
+      font-weight: 550;
+      color: var(--blue);
+      font-variant-numeric: tabular-nums;
+      margin-left: 13px;
+    }
+    .B .stamp + .check {
+      min-width: 48px;
+    }
+    .B .fab {
+      border-radius: 17px;
+    }
+    .B .name {
+      font-size: 15px;
+    }
+    .B .scroll {
+      padding-bottom: 86px;
+    }
+    .C .coin {
+      background: var(--paper);
+      border-radius: 16px;
+      padding: 7px 10px;
+    }
+    .C .title {
+      font-size: 22px;
+    }
+    .C .top {
+      background: var(--paper);
+      margin: 0 12px;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    .C .line {
+      height: 48px;
+    }
+    .C .week {
+      padding: 0 6px 10px;
+    }
+    .C .week button {
+      margin: 0 2px;
+      gap: 2px;
+    }
+    .C .week b {
+      color: inherit;
+      height: 26px;
+    }
+    .week button:not(.sel):not(.today) b {
+      color: #192335;
+    }
+    .dark .week button:not(.sel):not(.today) b {
+      color: #edf2fa;
+    }
+    .C .week .sel b {
+      background: none;
+    }
+    .C .week .sel {
+      color: var(--paper);
+    }
+    .C .summary {
+      font-size: 13px;
+      color: var(--muted);
+      gap: 12px;
+      padding: 0 16px;
+      height: 44px;
+    }
+    .track {
+      height: 5px;
+      border-radius: 6px;
+      background: var(--line);
+      flex: 1;
+    }
+    .track div {
+      width: var(--progress);
+      height: 100%;
+      background: var(--blue);
+      border-radius: 6px;
+    }
+    .C .group {
+      margin: 0 12px;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .C .row {
+      min-height: 66px;
+      padding-right: 12px;
+    }
+    .C .name {
+      font-weight: 500;
+    }
+    .C .fold {
+      margin: 12px 16px;
+      padding: 0 10px;
+      min-height: 48px;
+    }
+    .C nav {
+      margin: 0 12px 12px;
+      border: 0;
+      border-radius: 30px;
+      height: 60px;
+      box-shadow: 0 2px 10px #0f274309;
+    }
+    .C nav span:first-child {
+      background: var(--wash);
+      padding: 6px 0;
+      border-radius: 24px;
+    }
+    .C .fab {
+      bottom: 86px;
+    }
+    .foot {
+      justify-content: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 14px;
+      margin: 20px auto;
+      line-height: 1.55;
+      text-align: center;
+      max-width: 740px;
+    }
+    .shade {
+      position: absolute;
+      inset: 0;
+      background: #09172a45;
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: end;
+      z-index: 3;
+    }
+    .sheet {
+      width: 100%;
+      padding: 20px;
+      background: var(--paper);
+      border-radius: 22px 22px 0 0;
+    }
+    .sheet input {
+      width: 100%;
+      font-size: 17px;
+      padding: 14px 0;
+      outline: none;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 14px;
+    }
+    .save {
+      padding: 0 18px;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 70px 0;
+    }
+    .sheet .line {
+      padding: 0;
+    }
+    .sheet .line .save {
+      color: var(--paper);
+    }
+    .sheet .line button:first-child {
+      margin: 0;
+    }
+    @media (max-width: 1295px) {
+      header {
+        padding: 0 12px;
+      }
+    }
+    @media (max-width: 760px) {
+      main {
+        padding-top: 16px;
+      }
+      header {
+        justify-content: center;
+        margin-bottom: 16px;
+      }
+      .tools {
+        justify-content: center;
+      }
+      .tools button {
+        padding: 0 8px;
+      }
+      .foot {
+        padding: 0 14px;
+      }
+      .phone {
+        height: min(776px, 90svh);
+        min-height: 560px;
+        border-radius: 16px;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .done i,
+      .sheet {
+        animation: appear 0.18s ease-out;
+      }
+      button {
+        transition:
+          background 0.14s,
+          transform 0.12s;
+      }
+      @keyframes appear {
+        from {
+          opacity: 0.3;
+          transform: translateY(6px);
+        }
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>Ritmo <span>/ Сегодня</span></h1>
+      <div class="tools"></div>
+    </header>
+    <section></section>
+    <div class="foot">
+      Попробуйте выбрать дату, отметить задачу, раскрыть выполненные или
+      добавить задачу. Изменения общие для всех вариантов и сбрасываются при
+      перезагрузке.
+    </div>
+  </main>
+  <script>
+    const paths = {
+      menu: "M3 6h18M3 12h18M3 18h18",
+      coin: "M12 2a10 10 0 1 0 .01 0M12 6l4 6-4 6-4-6z",
+      left: "M15 6l-6 6 6 6",
+      right: "M9 6l6 6-6 6",
+      down: "M6 9l6 6 6-6",
+      plus: "M5 12h14M12 5v14",
+      check: "M5 12l5 5 9-10",
+      folder: "M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2z",
+      clock: "M12 2a10 10 0 1 0 .01 0M12 6v6l4 2",
+      list: "M9 6h12M9 12h12M9 18h12M2 5l2 2 2-3M2 11l2 2 2-3M2 17l2 2 2-3",
+      calendar:
+        "M6 4h12q3 0 3 3v11q0 3-3 3H6q-3 0-3-3V7q0-3 3-3M7 2v4M17 2v4M3 9h18M8 15l3 3 5-6",
+      habit:
+        "M3 11a9 9 0 0 1 16-5l2 3m0-5v5h-5M21 13a9 9 0 0 1-16 5l-2-3m0 5v-5h5M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+      target: "M21 11a9 9 0 1 1-8-8M17 12a5 5 0 1 1-5-5M12 12l9-10M17 3v4h5",
+      user: "M12 3a4 4 0 1 0 .01 0M4 21q0-7 8-7t8 7",
+      moon: "M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11",
+      sun: "M12 7a5 5 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
+    };
+    const icon = (key, color = "currentColor") =>
+      '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="' +
+      color +
+      '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+      paths[key] +
+      '"/></svg>';
+    const escapeText = (s) =>
+      s
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    const day = (n) => new Date(2026, 11, 16 + n, 12);
+    const tasks = [
+      ["Обсудить макеты с командой", "Работа", "10:00", 3, "2/5"],
+      ["Забрать заказ", "Личное", "13:30", 1],
+      ["Записаться к стоматологу", "Здоровье", "17:00", 2],
+      ["Купить продукты на неделю", "Дом", "", 2, "3/7"],
+      ["Выбрать фотографии для альбома", "Личное", "", 1],
+      ["Выпить стакан воды", "Здоровье", "08:00", 1, "", true],
+      ["Проверить почту", "Работа", "09:00", 1, "", true],
+    ].map(([name, project, time, level, list, done = false]) => ({
+      name,
+      project,
+      time,
+      level,
+      list,
+      done,
+      date: 0,
+    }));
+    const titles = { A: "Лёгкий список", B: "По времени", C: "Ритм дня" };
+    let width = 360,
+      mode = "Все",
+      date = 0,
+      expanded = false,
+      compact = false;
+    const button = (action, label, content, cls = "") =>
+      `<button type="button" class="${cls}" data-action="${action}" aria-label="${label}">${content}</button>`;
+    function row(task, key) {
+      const { name, project, time, level, list, done } = task;
+      const tone = ["", "blue", "gold", "red"][level];
+      const color = {
+        Работа: "blue",
+        Здоровье: "teal",
+        Дом: "gold",
+        Личное: "red",
+      }[project];
+      const meta = [
+        project && icon("folder", "var(--" + color + ")") + project,
+        time && key !== "B" && icon("clock") + time,
+        list && icon("list") + list,
+      ].filter(Boolean);
+      return `<div class="row ${done ? "done" : ""}">${key === "B" && time ? '<span class="stamp">' + time + "</span>" : ""}
+ ${button("task" + tasks.indexOf(task), (done ? "Отменить выполнение. " : "Выполнить. ") + escapeText(name), "<i>" + (done ? icon("check") : "") + "</i>", "check")}
+ <div class="copy"><div class="name">${escapeText(name)}</div>${meta.length ? '<div class="meta">' + meta.map((m) => "<span>" + m + "</span>").join("") + "</div>" : ""}</div>
+ <div class="level" aria-label="Сложность ${level} из 3">${[1, 2, 3].map((n) => '<i style="height:' + (n * 4 + 1) + "px;" + (level >= n ? "background:var(--" + tone + ")" : "") + '"></i>').join("")}</div></div>`;
+    }
+    function phone(key) {
+      const all = tasks.filter((t) => t.date === date),
+        active = all.filter((t) => !t.done),
+        done = all.filter((t) => t.done);
+      const percent = all.length
+        ? Math.round((done.length / all.length) * 100)
+        : 0;
+      const start = date - ((day(date).getDay() + 6) % 7);
+      const month = day(date)
+        .toLocaleString("ru", { month: "long", year: "numeric" })
+        .replace(" г.", "");
+      const week = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
+        .map((w, i) => {
+          const n = start + i;
+          return button(
+            "day" + n,
+            day(n).toLocaleDateString("ru", { dateStyle: "full" }),
+            w + "<b>" + day(n).getDate() + "</b>",
+            (n === date ? "sel " : "") + (n === 0 ? "today" : ""),
+          );
+        })
+        .join("");
+      const group = (items) =>
+        '<div class="group">' +
+        items.map((t) => row(t, key)).join("") +
+        "</div>";
+      const timed = active.filter((t) => t.time),
+        free = active.filter((t) => !t.time);
+      const block = (items, label) =>
+        items.length
+          ? '<div class="label">' +
+            label +
+            " <small>" +
+            items.length +
+            "</small></div>" +
+            group(items)
+          : "";
+      return `<article><div class="caption"><b>${key}</b>${titles[key]}</div><div class="phone ${key}" style="--progress:${percent}%">
+ <div class="bar"><div class="title">${icon("menu")}${date ? day(date).toLocaleDateString("ru", { day: "numeric", month: "short" }) : "Сегодня"}</div>
+ ${!all.length ? "" : key === "A" ? '<div class="ring"><small>' + percent + "%</small></div>" : key === "B" ? "<small>" + done.length + " из " + all.length + "</small>" : ""}
+ <div class="coin">${icon("coin")} ${100 + tasks.filter((t) => t.done).length * 10}</div></div>
+ <div class="top"><div class="line">${key === "B" ? button("compact", "Свернуть или раскрыть неделю", month[0].toUpperCase() + month.slice(1) + icon(compact ? "right" : "down")) : month[0].toUpperCase() + month.slice(1)}
+ ${date ? button("day0", "Вернуться к сегодняшнему дню", "Сегодня") : ""}${button("prev", "Предыдущая неделя", icon("left"))}${button("next", "Следующая неделя", icon("right"))}</div>
+ ${key === "B" && compact ? "" : '<div class="week">' + week + "</div>"}</div>
+ ${key === "C" && all.length ? '<div class="summary">Выполнено ' + done.length + " из " + all.length + '<div class="track"><div></div></div>' + percent + "%</div>" : ""}
+ <div class="scroll">${!all.length ? '<div class="empty">На этот день задач нет</div>' : key === "B" ? block(timed, "По времени") + block(free, "Без времени") : group(active)}
+ ${done.length ? button("fold", "Выполненные задачи", icon(expanded ? "down" : "right") + "Выполненные · " + done.length, "fold") + (expanded ? group(done) : "") : ""}</div>
+ ${button("add", "Добавить задачу", icon("plus"), "fab")}
+ <nav>${["Сегодня", "Привычки", "Цели", "Профиль"].map((name, i) => "<span>" + icon(["calendar", "habit", "target", "user"][i]) + name + "</span>").join("")}</nav>
+ </div></article>`;
+    }
+    function render() {
+      const segment = (options, value) =>
+        '<div class="seg">' +
+        options
+          .map((v) => button(v, String(v), v, v === value ? "on" : ""))
+          .join("") +
+        "</div>";
+      const dark = document.body.classList.contains("dark");
+      document.querySelector(".tools").innerHTML =
+        segment(["Все", "A", "B", "C"], mode) +
+        segment([320, 360, 412], width) +
+        button(
+          "theme",
+          "Сменить тему",
+          icon(dark ? "sun" : "moon") + (dark ? "Светлая" : "Тёмная"),
+        );
+      document.body.style.setProperty("--width", width + "px");
+      document.querySelector("section").innerHTML = (
+        mode === "Все" ? Object.keys(titles) : [mode]
+      )
+        .map(phone)
+        .join("");
+    }
+    document.onclick = (e) => {
+      const b = e.target.closest("button"),
+        a = b?.dataset.action;
+      if (e.target.matches(".shade") || a === "close") return closeSheet();
+      if (!a) return;
+      if (a === "add") {
+        const panel = document.createElement("div");
+        panel.className = "shade";
+        panel.innerHTML =
+          '<form class="sheet" role="dialog" aria-label="Новая задача"><b>Новая задача · ' +
+          day(date).toLocaleDateString("ru", {
+            day: "numeric",
+            month: "long",
+          }) +
+          '</b><input required maxlength="120" placeholder="Название задачи" aria-label="Название задачи"><div class="line">' +
+          button("close", "Закрыть", "Отмена") +
+          '<button class="save">Добавить</button></div></form>';
+        b.closest(".phone").append(panel);
+        const input = panel.querySelector("input");
+        input.focus();
+        panel.querySelector("form").onsubmit = (event) => {
+          event.preventDefault();
+          if (input.value.trim()) {
+            tasks.push({
+              name: input.value.trim(),
+              date,
+              done: false,
+              level: 2,
+            });
+            render();
+            document
+              .querySelectorAll(".scroll")
+              .forEach((el) => (el.scrollTop = el.scrollHeight));
+          }
+        };
+        return;
+      }
+      const phoneIndex = [...document.querySelectorAll(".phone")].indexOf(
+        b.closest(".phone"),
+      );
+      const scrolls = [...document.querySelectorAll(".scroll")].map(
+        (el) => el.scrollTop,
+      );
+      if (a === "theme") document.body.classList.toggle("dark");
+      else if (a === "compact") compact = !compact;
+      else if (a === "fold") expanded = !expanded;
+      else if (a.startsWith("task")) {
+        const t = tasks[+a.slice(4)];
+        t.done = !t.done;
+      } else if (a.startsWith("day")) date = +a.slice(3);
+      else if (a === "prev" || a === "next") date += a === "prev" ? -7 : 7;
+      else if (+a) width = +a;
+      else mode = a;
+      render();
+      document.querySelectorAll(".scroll").forEach((el, i) => {
+        el.scrollTop = scrolls[i] || 0;
+        if (a === "fold" && expanded) el.scrollTop = el.scrollHeight;
+      });
+      const parent =
+        document.querySelectorAll(".phone")[phoneIndex] ||
+        document.querySelector(".tools");
+      parent
+        .querySelector('[data-action="' + a + '"]')
+        ?.focus({ preventScroll: true });
+    };
+    function closeSheet() {
+      const panel = document.querySelector(".shade");
+      panel?.parentElement.querySelector(".fab").focus();
+      panel?.remove();
+    }
+    document.onkeydown = (e) => {
+      if (e.key === "Escape") closeSheet();
+    };
+    render();
+  </script>
+</html>

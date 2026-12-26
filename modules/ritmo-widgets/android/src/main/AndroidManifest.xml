@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.WAKE_LOCK"/>
+  <application>
+    <service android:name=".WidgetActionService" android:exported="false"/>
+    <receiver android:name=".TasksWidget" android:exported="false" android:label="@string/ritmo_tasks_widget">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+        <action android:name="android.intent.action.DATE_CHANGED"/>
+        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/ritmo_widget"/>
+    </receiver>
+    <receiver android:name=".HabitsWidget" android:exported="false" android:label="@string/ritmo_habits_widget">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+        <action android:name="android.intent.action.DATE_CHANGED"/>
+        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/ritmo_widget"/>
+    </receiver>
+  </application>
+</manifest>

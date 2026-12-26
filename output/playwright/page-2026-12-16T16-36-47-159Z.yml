@@ -1,0 +1,234 @@
+- generic [ref=f6e2]:
+  - generic [ref=f6e3]:
+    - strong [ref=f6e4]: Проверка реальных компонентов · тестовые данные
+    - combobox "Ширина" [ref=f6e5]:
+      - option "320"
+      - option "360" [selected]
+      - option "412"
+      - option "480"
+    - combobox "Тема" [ref=f6e6]:
+      - option "Тёмная" [selected]
+      - option "Светлая"
+    - button "Задачи" [ref=f6e7]
+    - button "Матрица" [active] [ref=f6e8]
+    - button "Календарь" [ref=f6e9]
+    - button "Проекты" [ref=f6e10]
+    - button "Все задачи" [ref=f6e11]
+    - button "Привычки" [ref=f6e12]
+    - button "Цели" [ref=f6e13]
+    - button "Поиск" [ref=f6e14]
+    - button "Уведомления" [ref=f6e15]
+    - button "Знакомство" [ref=f6e16]
+    - button "О приложении" [ref=f6e17]
+    - button "Загрузка" [ref=f6e18]
+    - button "Профиль" [ref=f6e19]
+  - generic [ref=f6e24]:
+    - generic [ref=f6e26]:
+      - button "Открыть меню" [ref=f6e27] [cursor=pointer]
+      - button "Баланс 123456 монет. Открыть историю" [ref=f6e281] [cursor=pointer]:
+        - generic [ref=f6e282]: 123 456
+    - generic [ref=f6e290]:
+      - generic [ref=f6e293]:
+        - 'button "Проект: Все проекты. Выбрать" [ref=f6e295] [cursor=pointer]':
+          - generic [ref=f6e300]:
+            - generic [ref=f6e301]: Проект
+            - generic [ref=f6e302]: Все проекты
+        - generic [ref=f6e305]:
+          - 'button "Сделать сейчас. Важно · Срочно. Активных задач: 0" [ref=f6e307] [cursor=pointer]':
+            - generic [ref=f6e308]: Сделать сейчас
+            - generic [ref=f6e309]: Важно · Срочно
+            - generic [ref=f6e310]: "0"
+          - 'button "Запланировать. Важно · Не срочно. Активных задач: 0" [ref=f6e312] [cursor=pointer]':
+            - generic [ref=f6e313]: Запланировать
+            - generic [ref=f6e314]: Важно · Не срочно
+            - generic [ref=f6e315]: "0"
+          - 'button "Делегировать. Не важно · Срочно. Активных задач: 0" [ref=f6e317] [cursor=pointer]':
+            - generic [ref=f6e318]: Делегировать
+            - generic [ref=f6e319]: Не важно · Срочно
+            - generic [ref=f6e320]: "0"
+          - 'button "Пересмотреть. Не важно · Не срочно. Активных задач: 0" [ref=f6e322] [cursor=pointer]':
+            - generic [ref=f6e323]: Пересмотреть
+            - generic [ref=f6e324]: Не важно · Не срочно
+            - generic [ref=f6e325]: "0"
+        - button "Не распределено · 12" [ref=f6e326] [cursor=pointer]
+      - generic [ref=f6e330]:
+        - generic [ref=f6e332]:
+          - heading "Не распределено · 12" [level=1] [ref=f6e333]
+          - generic [ref=f6e334]: Удерживайте задачу и перенесите в квадрант
+        - generic [ref=f6e336]:
+          - generic [ref=f6e338]:
+            - generic:
+              - 'button "Удалить: Подготовить план на следующую неделю" [disabled]':
+                - generic [ref=f6e339]: ⌫
+            - generic [ref=f6e341]:
+              - 'checkbox "Завершить: Подготовить план на следующую неделю" [ref=f6e342] [cursor=pointer]':
+                - generic [ref=f6e343]: ○
+              - 'button "Редактировать задачу: Подготовить план на следующую неделю. Сложность: Средний. Напоминание в 18:30. Проект: Ремонт квартиры" [ref=f6e344] [cursor=pointer]':
+                - generic [ref=f6e345]:
+                  - generic [ref=f6e346]: Подготовить план на следующую неделю
+                  - 'generic "Уровень сложности: Средний" [ref=f6e347]'
+                - generic [ref=f6e352]:
+                  - generic [ref=f6e353]: Ремонт квартиры
+                  - generic [ref=f6e357]: 16 дек.
+                  - generic "Напоминание в 18:30" [ref=f6e358]: 18:30
+          - 'button "Переместить задачу: Подготовить план на следующую неделю" [ref=f6e362] [cursor=pointer]'
+        - generic [ref=f6e368]:
+          - generic [ref=f6e370]:
+            - generic:
+              - 'button "Удалить: Разобрать накопившиеся документы" [disabled]':
+                - generic [ref=f6e371]: ⌫
+            - generic [ref=f6e373]:
+              - 'checkbox "Завершить: Разобрать накопившиеся документы" [ref=f6e374] [cursor=pointer]':
+                - generic [ref=f6e375]: ○
+              - 'button "Редактировать задачу: Разобрать накопившиеся документы. Сложность: Высокий" [ref=f6e376] [cursor=pointer]':
+                - generic [ref=f6e377]:
+                  - generic [ref=f6e378]: Разобрать накопившиеся документы
+                  - 'generic "Уровень сложности: Высокий" [ref=f6e379]'
+                - generic [ref=f6e384]: 16 дек.
+          - 'button "Переместить задачу: Разобрать накопившиеся документы" [ref=f6e386] [cursor=pointer]'
+        - generic [ref=f6e392]:
+          - generic [ref=f6e394]:
+            - generic:
+              - 'button "Удалить: Отправить макет" [disabled]':
+                - generic [ref=f6e395]: ⌫
+            - generic [ref=f6e397]:
+              - 'checkbox "Завершить: Отправить макет" [ref=f6e398] [cursor=pointer]':
+                - generic [ref=f6e399]: ○
+              - 'button "Редактировать задачу: Отправить макет. Сложность: Средний. Проект: Работа и развитие" [ref=f6e400] [cursor=pointer]':
+                - generic [ref=f6e401]:
+                  - generic [ref=f6e402]: Отправить макет
+                  - 'generic "Уровень сложности: Средний" [ref=f6e403]'
+                - generic [ref=f6e408]:
+                  - generic [ref=f6e409]: Работа и развитие
+                  - generic [ref=f6e413]: 16 дек.
+          - 'button "Переместить задачу: Отправить макет" [ref=f6e414] [cursor=pointer]'
+        - generic [ref=f6e420]:
+          - generic [ref=f6e422]:
+            - generic:
+              - 'button "Удалить: Купить билеты" [disabled]':
+                - generic [ref=f6e423]: ⌫
+            - generic [ref=f6e425]:
+              - 'checkbox "Завершить: Купить билеты" [ref=f6e426] [cursor=pointer]':
+                - generic [ref=f6e427]: ○
+              - 'button "Редактировать задачу: Купить билеты. Сложность: Средний. Проект: Ремонт квартиры" [ref=f6e428] [cursor=pointer]':
+                - generic [ref=f6e429]:
+                  - generic [ref=f6e430]: Купить билеты
+                  - 'generic "Уровень сложности: Средний" [ref=f6e431]'
+                - generic [ref=f6e436]:
+                  - generic [ref=f6e437]: Ремонт квартиры
+                  - generic [ref=f6e441]: 16 дек.
+          - 'button "Переместить задачу: Купить билеты" [ref=f6e442] [cursor=pointer]'
+        - generic [ref=f6e448]:
+          - generic [ref=f6e450]:
+            - generic:
+              - 'button "Удалить: Забрать заказ" [disabled]':
+                - generic [ref=f6e451]: ⌫
+            - generic [ref=f6e453]:
+              - 'checkbox "Завершить: Забрать заказ" [ref=f6e454] [cursor=pointer]':
+                - generic [ref=f6e455]: ○
+              - 'button "Редактировать задачу: Забрать заказ. Сложность: Средний" [ref=f6e456] [cursor=pointer]':
+                - generic [ref=f6e457]:
+                  - generic [ref=f6e458]: Забрать заказ
+                  - 'generic "Уровень сложности: Средний" [ref=f6e459]'
+                - generic [ref=f6e464]: 16 дек.
+          - 'button "Переместить задачу: Забрать заказ" [ref=f6e466] [cursor=pointer]'
+        - generic [ref=f6e472]:
+          - generic [ref=f6e474]:
+            - generic:
+              - 'button "Удалить: Оплатить счета" [disabled]':
+                - generic [ref=f6e475]: ⌫
+            - generic [ref=f6e477]:
+              - 'checkbox "Завершить: Оплатить счета" [ref=f6e478] [cursor=pointer]':
+                - generic [ref=f6e479]: ○
+              - 'button "Редактировать задачу: Оплатить счета. Сложность: Средний. Проект: Работа и развитие" [ref=f6e480] [cursor=pointer]':
+                - generic [ref=f6e481]:
+                  - generic [ref=f6e482]: Оплатить счета
+                  - 'generic "Уровень сложности: Средний" [ref=f6e483]'
+                - generic [ref=f6e488]:
+                  - generic [ref=f6e489]: Работа и развитие
+                  - generic [ref=f6e493]: 16 дек.
+          - 'button "Переместить задачу: Оплатить счета" [ref=f6e494] [cursor=pointer]'
+        - generic [ref=f6e500]:
+          - generic [ref=f6e502]:
+            - generic:
+              - 'button "Удалить: План недели" [disabled]':
+                - generic [ref=f6e503]: ⌫
+            - generic [ref=f6e505]:
+              - 'checkbox "Завершить: План недели" [ref=f6e506] [cursor=pointer]':
+                - generic [ref=f6e507]: ○
+              - 'button "Редактировать задачу: План недели. Сложность: Средний. Проект: Работа и развитие" [ref=f6e508] [cursor=pointer]':
+                - generic [ref=f6e509]:
+                  - generic [ref=f6e510]: План недели
+                  - 'generic "Уровень сложности: Средний" [ref=f6e511]'
+                - generic [ref=f6e516]:
+                  - generic [ref=f6e517]: Работа и развитие
+                  - generic [ref=f6e521]: Просрочена · 9 дек.
+          - 'button "Переместить задачу: План недели" [ref=f6e522] [cursor=pointer]'
+        - generic [ref=f6e528]:
+          - generic [ref=f6e530]:
+            - generic:
+              - 'button "Удалить: Ужин с друзьями" [disabled]':
+                - generic [ref=f6e531]: ⌫
+            - generic [ref=f6e533]:
+              - 'checkbox "Завершить: Ужин с друзьями" [ref=f6e534] [cursor=pointer]':
+                - generic [ref=f6e535]: ○
+              - 'button "Редактировать задачу: Ужин с друзьями. Сложность: Средний. Проект: Ремонт квартиры" [ref=f6e536] [cursor=pointer]':
+                - generic [ref=f6e537]:
+                  - generic [ref=f6e538]: Ужин с друзьями
+                  - 'generic "Уровень сложности: Средний" [ref=f6e539]'
+                - generic [ref=f6e544]:
+                  - generic [ref=f6e545]: Ремонт квартиры
+                  - generic [ref=f6e549]: 17 дек.
+          - 'button "Переместить задачу: Ужин с друзьями" [ref=f6e550] [cursor=pointer]'
+        - generic [ref=f6e556]:
+          - generic [ref=f6e558]:
+            - generic:
+              - 'button "Удалить: Обновить проект" [disabled]':
+                - generic [ref=f6e559]: ⌫
+            - generic [ref=f6e561]:
+              - 'checkbox "Завершить: Обновить проект" [ref=f6e562] [cursor=pointer]':
+                - generic [ref=f6e563]: ○
+              - 'button "Редактировать задачу: Обновить проект. Сложность: Средний. Проект: Работа и развитие" [ref=f6e564] [cursor=pointer]':
+                - generic [ref=f6e565]:
+                  - generic [ref=f6e566]: Обновить проект
+                  - 'generic "Уровень сложности: Средний" [ref=f6e567]'
+                - generic [ref=f6e572]:
+                  - generic [ref=f6e573]: Работа и развитие
+                  - generic [ref=f6e577]: 17 дек.
+          - 'button "Переместить задачу: Обновить проект" [ref=f6e578] [cursor=pointer]'
+        - generic [ref=f6e584]:
+          - generic [ref=f6e586]:
+            - generic:
+              - 'button "Удалить: Купить книгу" [disabled]':
+                - generic [ref=f6e587]: ⌫
+            - generic [ref=f6e589]:
+              - 'checkbox "Завершить: Купить книгу" [ref=f6e590] [cursor=pointer]':
+                - generic [ref=f6e591]: ○
+              - 'button "Редактировать задачу: Купить книгу. Сложность: Средний" [ref=f6e592] [cursor=pointer]':
+                - generic [ref=f6e593]:
+                  - generic [ref=f6e594]: Купить книгу
+                  - 'generic "Уровень сложности: Средний" [ref=f6e595]'
+                - generic [ref=f6e600]: 21 дек.
+          - 'button "Переместить задачу: Купить книгу" [ref=f6e602] [cursor=pointer]'
+        - generic [ref=f6e608]:
+          - generic [ref=f6e610]:
+            - generic:
+              - 'button "Удалить: Продукты" [disabled]':
+                - generic [ref=f6e611]: ⌫
+            - generic [ref=f6e613]:
+              - 'checkbox "Завершить: Продукты" [ref=f6e614] [cursor=pointer]':
+                - generic [ref=f6e615]: ○
+              - 'button "Редактировать задачу: Продукты. Сложность: Средний. Проект: Ремонт квартиры" [ref=f6e616] [cursor=pointer]':
+                - generic [ref=f6e617]:
+                  - generic [ref=f6e618]: Продукты
+                  - 'generic "Уровень сложности: Средний" [ref=f6e619]'
+                - generic [ref=f6e624]:
+                  - generic [ref=f6e625]: Ремонт квартиры
+                  - generic [ref=f6e629]: 23 дек.
+          - 'button "Переместить задачу: Продукты" [ref=f6e630] [cursor=pointer]'
+      - button "Создать задачу" [ref=f6e635] [cursor=pointer]
+    - generic [ref=f6e249]:
+      - tab "Сегодня" [ref=f6e251] [cursor=pointer]
+      - tab "Привычки" [ref=f6e259] [cursor=pointer]
+      - tab "Цели" [ref=f6e266] [cursor=pointer]
+      - tab "Профиль" [ref=f6e274] [cursor=pointer]

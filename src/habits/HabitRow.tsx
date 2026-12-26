@@ -1,10 +1,11 @@
+import { TouchHint } from "../help/TouchHint";
 import { useDragActivation } from "../components/DragActivation";
 import { useMemo } from "react";
 import { randomUUID } from "expo-crypto";
 import { SwipeToDelete } from "../components/SwipeToDelete";
 import { difficultyLabels } from "../tasks/model";
 import { AppIcon } from "../components/AppIcon";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { CompletionMark } from "../components/CompletionMark";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { reorderAccessibility } from "../components/ReorderableCollection";
@@ -18,6 +19,7 @@ import {
   habitStats,
   isCompleted,
   isScheduled,
+  pauseAt,
   type Habit,
 } from "./model";
 
@@ -26,6 +28,7 @@ export function HabitRow({
   date,
   today,
   onOpen,
+  onEdit,
   interactionDisabled = false,
   isFirst = true,
   isLast = true,
@@ -37,6 +40,7 @@ export function HabitRow({
   date: string;
   today: string;
   onOpen?: () => void;
+  onEdit: () => void;
   interactionDisabled?: boolean;
   isFirst?: boolean;
   isLast?: boolean;
@@ -47,22 +51,41 @@ export function HabitRow({
   const { colors } = useTheme();
   const dragActivation = useDragActivation();
   const { busy, remove } = useHabits();
+  const disabled = busy || interactionDisabled;
+  const reorder = reorderAccessibility({
+    canMoveUp,
+    canMoveDown,
+    onMove,
+    disabled,
+  });
+  const onDelete = () =>
+    void remove(habit.id).catch(() =>
+      Alert.alert("Ошибка", "Не удалось удалить. Повторите попытку."),
+    );
   const streak = useMemo(
     () => habitStats(habit, today).current,
     [habit, today],
   );
   return (
     <SwipeToDelete
+      joined
       isFirst={isFirst}
       isLast={isLast}
       label={habit.title}
-      disabled={busy || interactionDisabled}
-      onDelete={() =>
-        void remove(habit.id).catch(() =>
-          Alert.alert("Ошибка", "Не удалось удалить. Повторите попытку."),
-        )
-      }
+      disabled={disabled}
+      onEdit={onEdit}
+      onDelete={onDelete}
     >
+      {!isFirst && (
+        <View
+          style={{
+            height: StyleSheet.hairlineWidth,
+            backgroundColor: colors.border,
+            marginLeft: 36,
+            marginRight: 12,
+          }}
+        />
+      )}
       <ListRow
         style={[
           styles.row,
@@ -73,16 +96,23 @@ export function HabitRow({
           {...dragActivation}
           accessibilityRole={onOpen ? "button" : undefined}
           accessibilityLabel={`${onOpen ? "Открыть привычку: " : ""}${habit.title}. Сложность: ${difficultyLabels[habit.difficulty]}. Серия: ${streak} дней`}
-          disabled={!onOpen || busy || interactionDisabled}
-          {...reorderAccessibility({
-            canMoveUp,
-            canMoveDown,
-            onMove,
-            disabled: busy || interactionDisabled,
-          })}
+          disabled={!onOpen || disabled}
+          accessibilityHint={reorder.accessibilityHint}
+          accessibilityActions={[
+            { name: "edit", label: "Изменить привычку" },
+            { name: "delete", label: "Удалить привычку" },
+            ...(reorder.accessibilityActions ?? []),
+          ]}
+          onAccessibilityAction={(event) => {
+            if (disabled) return;
+            if (event.nativeEvent.actionName === "edit") onEdit();
+            else if (event.nativeEvent.actionName === "delete") onDelete();
+            else reorder.onAccessibilityAction?.(event);
+          }}
           onPress={onOpen}
           style={styles.details}
         >
+          <TouchHint target="openHabit" />
           <View style={styles.titleRow}>
             <DifficultyBadge difficulty={habit.difficulty} showLabel={false} />
             <Text
@@ -90,31 +120,48 @@ export function HabitRow({
               ellipsizeMode="tail"
               style={[
                 ui.body,
-                { flex: 1, minWidth: 0, color: colors.text, fontWeight: "500" },
+                {
+                  flex: 1,
+                  minWidth: 0,
+                  lineHeight: 21,
+                  color: colors.text,
+                  fontWeight: "500",
+                },
               ]}
             >
               {habit.title}
             </Text>
-            <Text
-              numberOfLines={1}
-              accessibilityLabel={`Серия: ${streak} дней`}
-              style={[
-                ui.caption,
-                styles.streak,
-                { color: colors.secondary, backgroundColor: colors.background },
-              ]}
-            >
-              ×{streak}
-            </Text>
+            {streak > 0 && (
+              <Text
+                numberOfLines={1}
+                accessibilityLabel={`Серия: ${streak} дней`}
+                style={[
+                  ui.caption,
+                  styles.streak,
+                  {
+                    color: colors.secondary,
+                    backgroundColor: colors.background,
+                  },
+                ]}
+              >
+                ×{streak}
+              </Text>
+            )}
           </View>
         </Pressable>
 
-        <HabitCompletionControl
-          habit={habit}
-          date={date}
-          today={today}
-          interactionDisabled={interactionDisabled}
-        />
+        {pauseAt(habit, date) ? (
+          <Text style={[ui.caption, { color: colors.secondary }]}>
+            На паузе
+          </Text>
+        ) : (
+          <HabitCompletionControl
+            habit={habit}
+            date={date}
+            today={today}
+            interactionDisabled={interactionDisabled}
+          />
+        )}
       </ListRow>
     </SwipeToDelete>
   );
@@ -166,18 +213,8 @@ export function HabitCompletionControl({
             )
           }
         >
-          <Ionicons
-            name={done ? "checkmark-circle" : "ellipse-outline"}
-            size={23}
-            color={
-              disabled && !done
-                ? colors.border
-                : done
-                  ? colors.accent
-                  : colors.secondary
-            }
-            accessible={false}
-          />
+          <CompletionMark checked={done} disabled={disabled} />
+          <TouchHint target="habit" />
         </Pressable>
       )}
 
@@ -202,6 +239,7 @@ export function HabitCompletionControl({
                 },
               ]}
             >
+              <TouchHint target="minus" />
               <AppIcon name="minus" size={20} color={colors.accentText} />
             </View>
           </Pressable>
@@ -232,6 +270,7 @@ export function HabitCompletionControl({
                 },
               ]}
             >
+              <TouchHint target="plus" />
               <AppIcon name="add" size={20} color={colors.accentText} />
             </View>
           </Pressable>
@@ -246,7 +285,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 4,
-    paddingHorizontal: 12,
+    paddingLeft: 12,
+    paddingRight: 4,
   },
   check: {
     width: 48,
@@ -288,10 +328,10 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     fontVariant: ["tabular-nums"],
     borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     fontSize: 12,
     lineHeight: 18,
   },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

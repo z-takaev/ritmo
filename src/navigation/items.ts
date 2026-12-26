@@ -1,9 +1,15 @@
 export const navigationItems = [
   { name: "Tasks", title: "Сегодня", icon: "today" },
   { name: "Calendar", title: "Календарь", icon: "calendar" },
+  {
+    name: "Matrix",
+    title: "Матрица Эйзенхауэра",
+    tabTitle: "Матрица",
+    icon: "matrix",
+  },
   { name: "Projects", title: "Проекты", icon: "projects" },
   { name: "Habits", title: "Привычки", icon: "habits" },
-  { name: "Goals", title: "Цели", icon: "goals" },
+  { name: "Goals", title: "Награды", icon: "gift" },
   { name: "Profile", title: "Профиль", icon: "profile" },
   { name: "AllTasks", title: "Все задачи", icon: "tasks" },
   { name: "Settings", title: "Настройки", icon: "settings" },

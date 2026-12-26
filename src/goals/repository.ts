@@ -22,7 +22,7 @@ async function find(connection: TaskConnection, id: number): Promise<Goal> {
     id,
   );
   if (!goal || (goal.deadline != null && goal.deadline < localDate()))
-    throw new Error("Цель недоступна.");
+    throw new Error("Награда недоступна.");
   return { ...goal, repeatable: !!goal.repeatable };
 }
 async function supportsOrdering(connection: TaskConnection): Promise<boolean> {
@@ -85,7 +85,7 @@ export class GoalRepository {
           "Сначала отмените покупку, чтобы изменить повторяемость.",
         );
       if (goal.type !== current.type)
-        throw new Error("Тип существующей цели нельзя изменить.");
+        throw new Error("Тип существующей награды нельзя изменить.");
       const hasRepeatable =
         (await repeatableColumn(connection)) === "repeatable";
       const ordered = await supportsOrdering(connection);
@@ -128,7 +128,7 @@ export class GoalRepository {
     return inTransaction(this.database, async (connection) => {
       const goal = await find(connection, id);
       if (goal.type !== "wish")
-        throw new Error("Эта цель не продаётся за монеты.");
+        throw new Error("Эта награда не продаётся за монеты.");
       if (goal.purchasedAt && !goal.repeatable) return false;
       if (goal.repeatable && !purchaseKey?.trim())
         throw new Error("Не указан идентификатор покупки.");
@@ -180,7 +180,7 @@ export class GoalRepository {
       new Set(ids).size !== ids.length ||
       ids.some((id) => !Number.isSafeInteger(id) || id < 1)
     )
-      throw new Error("Некорректный порядок целей.");
+      throw new Error("Некорректный порядок наград.");
     await inTransaction(this.database, async (connection) => {
       const goals = await connection.getAllAsync<{
         id: number;
@@ -191,7 +191,7 @@ export class GoalRepository {
       const selected = new Set(ids);
       const slots = goals.filter((goal) => selected.has(goal.id));
       if (slots.length !== ids.length)
-        throw new Error("Список целей изменился. Повторите попытку.");
+        throw new Error("Список наград изменился. Повторите попытку.");
       for (let index = 0; index < ids.length; index++) {
         await connection.runAsync(
           "UPDATE goals SET sort_order = ? WHERE id = ?",
@@ -208,7 +208,7 @@ export class GoalRepository {
         id,
       );
       if (!goal || (goal.deadline && goal.deadline < localDate()))
-        throw new Error("Срок цели истёк. Восстановление недоступно.");
+        throw new Error("Срок действия награды истёк. Восстановление недоступно.");
       await connection.runAsync(
         "UPDATE goals SET deleted_at = NULL, updated_at = ? WHERE id = ? AND deleted_at IS NOT NULL",
         new Date().toISOString(),

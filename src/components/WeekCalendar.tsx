@@ -1,12 +1,22 @@
-import { CalendarDayNumber } from "./CalendarDayNumber";
+import { TouchHint } from "../help/TouchHint";
+import { CalendarStar } from "../newYear/Decorations";
+import { useNewYear } from "../newYear/NewYear";
+import { WeekGarland } from "../newYear/WeekGarland";
 import { CalendarTransition } from "./CalendarTransition";
-import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { useMemo, useRef } from "react";
-import { PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import { usePickers } from "./PickerProvider";
+import { useMemo, useRef, type ReactNode } from "react";
+import {
+  PanResponder,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 
 import {
+  addDays,
   formatDate,
-  localDate,
   parseDate,
   shiftCalendarBlock,
   weekDates,
@@ -15,25 +25,28 @@ import { useTheme } from "../theme/ThemeProvider";
 import { IconButton } from "./controls";
 import { Button, ui } from "./ui";
 
-export function chooseDate(value: string, onSelect: (date: string) => void) {
-  DateTimePickerAndroid.open({
-    value: parseDate(value),
-    mode: "date",
-    onChange: (event, date) => {
-      if (event.type === "set" && date) onSelect(localDate(date));
-    },
-  });
-}
 export function WeekCalendar({
   selected,
   today,
   onSelect,
+  dayIndicator,
+  children,
 }: {
   selected: string;
   today: string;
   onSelect: (date: string) => void;
+  children?: ReactNode;
+  dayIndicator?: (
+    date: string,
+    selected: boolean,
+  ) => { label: string; icon: ReactNode };
 }) {
+  const { chooseDate } = usePickers();
+  const festive = useNewYear();
   const { colors } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const wrap = (width < 350 || fontScale > 1.15) && selected !== today;
+  const month = formatDate(selected, { month: "long" });
   const selection = useRef({ selected, onSelect });
   selection.current = { selected, onSelect };
   const swipe = useMemo(
@@ -57,31 +70,36 @@ export function WeekCalendar({
       }),
     [],
   );
-  return (
-    <View style={styles.calendar} {...swipe.panHandlers}>
-      <View style={styles.toolbar}>
+  const week = (
+    <View style={styles.week} {...swipe.panHandlers}>
+      <View
+        style={[
+          styles.toolbar,
+          wrap && { flexWrap: "wrap", justifyContent: "flex-end" },
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Выбрать дату: ${formatDate(selected, { day: "numeric", month: "long", year: "numeric" })}`}
           onPress={() => chooseDate(selected, onSelect)}
-          style={styles.heading}
+          style={[styles.heading, wrap && { flexBasis: "100%", flexGrow: 0 }]}
         >
-          <Text
-            numberOfLines={1}
-            style={[ui.body, styles.headingText, { color: colors.text }]}
-          >
-            {formatDate(selected, { month: "long", year: "numeric" })}
+          <Text style={[ui.body, styles.headingText, { color: colors.text }]}>
+            {month} {selected.slice(0, 4)}
           </Text>
         </Pressable>
-        <Button
-          label="Сегодня"
-          tone="plain"
-          style={styles.toolbarButton}
-          onPress={() => onSelect(today)}
-        />
+        {selected !== today && (
+          <Button
+            label="Сегодня"
+            tone="plain"
+            style={styles.toolbarButton}
+            onPress={() => onSelect(today)}
+          />
+        )}
         {([-1, 1] as const).map((direction) => (
           <IconButton
             key={direction}
+            tone="tinted"
             icon={direction === -1 ? "previous" : "next"}
             label={direction === -1 ? "Предыдущая неделя" : "Следующая неделя"}
             onPress={() => onSelect(shiftCalendarBlock(selected, direction))}
@@ -90,59 +108,112 @@ export function WeekCalendar({
       </View>
       <CalendarTransition period={weekDates(selected)[0]}>
         <View style={styles.days}>
-          {weekDates(selected).map((date) => (
-            <Pressable
-              key={date}
-              accessibilityRole="button"
-              accessibilityLabel={formatDate(date, {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-              accessibilityState={{ selected: date === selected }}
-              onPress={() => onSelect(date)}
-              style={({ pressed }) => [
-                styles.day,
-                {
-                  opacity: pressed ? 0.7 : 1,
-                },
-              ]}
-            >
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={[styles.weekday, { color: colors.secondary }]}
+          {weekDates(selected).map((date) => {
+            const indicator = dayIndicator?.(date, date === selected);
+            return (
+              <Pressable
+                key={date}
+                accessibilityRole="button"
+                accessibilityLabel={[
+                  formatDate(date, {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  }),
+                  indicator?.label,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+                accessibilityState={{ selected: date === selected }}
+                onPress={() => onSelect(date)}
+                style={({ pressed }) => [
+                  styles.day,
+                  {
+                    backgroundColor:
+                      date === selected ? colors.accentText : "transparent",
+                    opacity: pressed ? 0.7 : 1,
+                  },
+                ]}
               >
-                {formatDate(date, { weekday: "short" })}
-              </Text>
-              <CalendarDayNumber
-                day={parseDate(date).getDate()}
-                selected={date === selected}
-              />
-            </Pressable>
-          ))}
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={[
+                    styles.weekday,
+                    {
+                      color:
+                        date === selected ? colors.surface : colors.secondary,
+                    },
+                  ]}
+                >
+                  {formatDate(date, { weekday: "short" })}
+                </Text>
+
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={{
+                    fontWeight:
+                      date === selected || date === today ? "700" : "500",
+                    fontSize: 16,
+                    lineHeight: 22,
+                    color:
+                      date === selected
+                        ? colors.surface
+                        : date === today
+                          ? colors.accentText
+                          : colors.text,
+                  }}
+                >
+                  {parseDate(date).getDate()}
+                </Text>
+                {indicator?.icon}
+                <CalendarStar date={date} />
+                {date === addDays(today, -1) && <TouchHint target="past" />}
+              </Pressable>
+            );
+          })}
         </View>
       </CalendarTransition>
     </View>
   );
+  return (
+    <View style={styles.container}>
+      <View style={[styles.card, { backgroundColor: colors.surface }]}>
+        {week}
+        {children}
+      </View>
+      {festive && <WeekGarland />}
+    </View>
+  );
 }
 const styles = StyleSheet.create({
-  calendar: { gap: 8, alignSelf: "stretch", minWidth: 0 },
+  container: { alignSelf: "stretch", minWidth: 0 },
+  card: { borderRadius: 18, zIndex: 1 },
+  week: { paddingHorizontal: 6, paddingBottom: 10 },
   toolbar: { flexDirection: "row", alignItems: "center", minWidth: 0 },
-  heading: { flex: 1, minWidth: 0, minHeight: 48, justifyContent: "center" },
-  headingText: { fontSize: 14, fontWeight: "600", textTransform: "capitalize" },
+  heading: {
+    paddingLeft: 10,
+    flex: 1,
+    minWidth: 0,
+    minHeight: 48,
+    justifyContent: "center",
+  },
+  headingText: { fontSize: 15, fontWeight: "600", textTransform: "capitalize" },
   toolbarButton: { paddingHorizontal: 8 },
-  days: { flexDirection: "row", alignItems: "stretch", gap: 2 },
+  days: { flexDirection: "row", alignItems: "stretch" },
   day: {
     flex: 1,
     flexBasis: 0,
     minWidth: 0,
-    minHeight: 64,
+    minHeight: 58,
+    marginHorizontal: 2,
+    borderRadius: 12,
     paddingVertical: 8,
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: 2,
   },
-  weekday: { fontSize: 13 },
+  weekday: { fontSize: 12 },
 });

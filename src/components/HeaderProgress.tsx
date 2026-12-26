@@ -2,37 +2,38 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useIsFocused } from "@react-navigation/native";
 import { useReducedNavigationMotion } from "../navigation/motion";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
+
 import { useHabits } from "../habits/HabitsProvider";
-import { isCompleted, isScheduled } from "../habits/model";
+import { useCoins } from "../coins/CoinsProvider";
+import { dayRewards } from "../coins/dayRewards";
 import { useTaskDate } from "../navigation/TaskDateProvider";
 import { useTasks } from "../tasks/TasksProvider";
-import { dayProgress } from "../tasks/model";
 import { useToday } from "../tasks/useToday";
 import { useTheme } from "../theme/ThemeProvider";
 
-export function HeaderProgress({ section }: { section: string }) {
+export function HeaderProgress({ section }: { section: "Habits" | "Tasks" }) {
   const tasks = useTasks();
   const habits = useHabits();
   const { selectedDate } = useTaskDate();
   const today = useToday();
-  const progress = useMemo(() => {
-    if (section !== "Habits") return dayProgress(tasks.tasks, selectedDate);
-    const planned = habits.habits.filter((habit) => isScheduled(habit, today));
-    const completed = planned.filter((habit) =>
-      isCompleted(habit, today),
-    ).length;
-    return {
-      total: planned.length,
-      completed,
-      percent: planned.length
-        ? Math.round((completed / planned.length) * 100)
-        : 0,
-    };
-  }, [section, tasks.tasks, habits.habits, selectedDate, today]);
+  const coins = useCoins();
+  const date = section === "Tasks" ? selectedDate : today;
+  const progress = useMemo(
+    () =>
+      dayRewards(
+        section,
+        date,
+        tasks.tasks,
+        habits.habits,
+        coins.rates,
+        coins.history,
+      ),
+    [section, date, tasks.tasks, habits.habits, coins.rates, coins.history],
+  );
   const source = section === "Habits" ? habits : tasks;
   if (
-    !["Tasks", "Habits"].includes(section) ||
+    coins.loading ||
+    coins.error ||
     source.loading ||
     source.error ||
     !progress.total
@@ -51,15 +52,21 @@ export function HeaderProgress({ section }: { section: string }) {
         min: 0,
         max: progress.total,
         now: progress.completed,
-        text: `${progress.percent}%, ${progress.completed} из ${progress.total}`,
+        text: `Выполнено ${progress.percent}%, ${progress.completed} из ${progress.total}, получено монет ${progress.earned} из ${progress.available}`,
       }}
-      style={styles.container}
+      style={styles.day}
     >
-      <ProgressRing percent={progress.percent} />
+      <ProgressDisplay {...progress} />
     </View>
   );
 }
-function ProgressRing({ percent }: { percent: number }) {
+function ProgressDisplay({
+  completed,
+  total,
+  percent,
+  earned,
+  available,
+}: ReturnType<typeof dayRewards>) {
   const { colors } = useTheme();
   const reducedMotion = useReducedNavigationMotion();
   const focused = useIsFocused();
@@ -89,57 +96,54 @@ function ProgressRing({ percent }: { percent: number }) {
     return () => transition.stop();
   }, [animatedPercent, percent, reducedMotion, focused]);
 
-  const circumference = 2 * Math.PI * 19;
   return (
     <>
-      <Svg width={44} height={44} viewBox="0 0 44 44" accessible={false}>
-        <Circle
-          cx={22}
-          cy={22}
-          r={19}
-          fill="none"
-          stroke={colors.border}
-          strokeWidth={2.5}
+      <View style={styles.labels}>
+        <Text
+          style={[
+            styles.summary,
+            { color: colors.accentText, fontWeight: "600" },
+          ]}
+        >
+          Выполнено {completed} из {total}
+        </Text>
+        <Text style={[styles.summary, { color: colors.secondary }]}>
+          {earned.toLocaleString("ru-RU")} из{" "}
+          {available.toLocaleString("ru-RU")}{" "}
+          {available % 10 === 1 && available % 100 !== 11 ? "монеты" : "монет"}
+        </Text>
+      </View>
+      <View style={[styles.track, { backgroundColor: colors.border }]}>
+        <View
+          style={{
+            width: `${displayedPercent}%`,
+            height: 5,
+            borderRadius: 3,
+            backgroundColor: colors.accentText,
+          }}
         />
-        <Circle
-          cx={22}
-          cy={22}
-          r={19}
-          fill="none"
-          stroke={colors.accentText}
-          strokeOpacity={0.75}
-          strokeWidth={2.5}
-          strokeLinecap="round"
-          strokeDasharray={`${circumference} ${circumference}`}
-          strokeDashoffset={circumference * (1 - displayedPercent / 100)}
-          rotation={-90}
-          origin="22, 22"
-        />
-      </Svg>
-      <Text
-        accessible={false}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        style={[styles.percent, { color: colors.secondary }]}
-      >
-        {Math.round(displayedPercent)}%
-      </Text>
+      </View>
     </>
   );
 }
-
 const styles = StyleSheet.create({
-  container: {
-    width: 44,
-    height: 44,
+  labels: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    columnGap: 6,
   },
-  percent: {
-    position: "absolute",
-    maxWidth: 34,
-    fontSize: 10,
-    fontWeight: "600",
+  day: {
+    gap: 6,
+    paddingHorizontal: 4,
+    minHeight: 20,
+  },
+  summary: {
+    fontSize: 13,
+    lineHeight: 19,
     fontVariant: ["tabular-nums"],
+    flexShrink: 1,
   },
+  track: { height: 5, borderRadius: 3 },
 });

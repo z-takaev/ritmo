@@ -1,0 +1,6 @@
+<resources>
+  <string name="ritmo_tasks_widget">Ritmo · Задачи</string>
+  <string name="ritmo_habits_widget">Ritmo · Привычки</string>
+  <string name="ritmo_widget_title">Ritmo</string>
+  <string name="ritmo_widget_add">＋</string>
+</resources>

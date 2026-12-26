@@ -1,8 +1,9 @@
+import { EmptyList } from "../components/EmptyList";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 
 import { useCoins } from "../coins/CoinsProvider";
-import { Button, EmptyState, LoadState, Screen, ui } from "../components/ui";
+import { Button, LoadState, Screen, ui, groupCorners } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
 import { formatDate } from "../tasks/dates";
 import { useTheme } from "../theme/ThemeProvider";
@@ -27,7 +28,16 @@ export function CoinHistoryScreen({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[ui.content, { gap: 0 }]}
         ListHeaderComponent={
-          <View style={{ gap: 16, marginBottom: 16 }}>
+          <View
+            style={{
+              gap: 8,
+              marginBottom: 12,
+              alignItems: "flex-start",
+              padding: 16,
+              borderRadius: 16,
+              backgroundColor: colors.surface,
+            }}
+          >
             <Text style={[ui.title, { color: colors.text }]}>
               {loading || error ? "—" : balance.toLocaleString("ru-RU")} монет
             </Text>
@@ -44,14 +54,27 @@ export function CoinHistoryScreen({
         }
         ListEmptyComponent={
           !loading && !error ? (
-            <EmptyState
-              title="История пока пуста"
-              description="Монеты начисляются за новые выполнения задач и привычек. Старые отметки не учитываются."
+            <EmptyList
+              icon="coins"
+              title="Как заработать монеты?"
+              description="Отмечай выполненные задачи и привычки, чтобы получать монеты."
             />
           ) : undefined
         }
-        renderItem={({ item }) => (
-          <View style={[styles.row, { borderColor: colors.border }]}>
+        renderItem={({ item, index }) => (
+          <View
+            style={[
+              styles.row,
+              groupCorners(index === 0, index === history.length - 1),
+              {
+                paddingHorizontal: 12,
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderBottomWidth:
+                  index === history.length - 1 ? 0 : StyleSheet.hairlineWidth,
+              },
+            ]}
+          >
             <View style={styles.details}>
               <Text numberOfLines={2} style={[ui.body, { color: colors.text }]}>
                 {item.label}
@@ -88,7 +111,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     gap: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+
     paddingVertical: 12,
   },
   details: { flex: 1, minWidth: 0, gap: 4 },

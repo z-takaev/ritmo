@@ -1,7 +1,3 @@
-import { useOptimisticItems } from "../components/useOptimisticItems";
-import { restoreInOrder } from "../components/optimisticCollection";
-import { useFeedback } from "../components/FeedbackProvider";
-import { useCoins } from "../coins/CoinsProvider";
 import { useSQLiteContext } from "expo-sqlite";
 import {
   createContext,
@@ -11,23 +7,31 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
 } from "react";
 
+import { useCoins } from "../coins/CoinsProvider";
+import { useFeedback } from "../components/FeedbackProvider";
+import { useOptimisticItems } from "../components/useOptimisticItems";
+import type { MatrixGroup } from "../matrix/model";
+import { useDayCelebration } from "../newYear/Confetti";
 import type { Task, TaskInput } from "./model";
 import { TaskRepository } from "./repository";
 import { useCompletionSound } from "./useCompletionSound";
+import { useToday } from "./useToday";
 
 type TasksContextValue = {
   tasks: Task[];
+  loadMonth: (date: string) => void;
   loading: boolean;
   busy: boolean;
   error: string | null;
   reload: () => Promise<void>;
   create: (input: TaskInput) => Promise<void>;
-  update: (id: number, input: TaskInput) => Promise<void>;
+  update: (id: number, input: TaskInput, following?: boolean) => Promise<void>;
+  checkItem: (id: number, itemId: string, completed: boolean) => Promise<void>;
   setCompleted: (id: number, completed: boolean) => Promise<void>;
-  remove: (id: number) => Promise<void>;
+  remove: (id: number, following?: boolean) => Promise<void>;
+  moveToMatrix: (id: number, quadrant: MatrixGroup) => Promise<void>;
   reorder: (ids: readonly number[]) => Promise<void>;
 };
 const TasksContext = createContext<TasksContextValue | null>(null);
@@ -38,84 +42,78 @@ export function TasksProvider({ children }: PropsWithChildren) {
   const repository = useMemo(() => new TaskRepository(database), [database]);
   const { reload: reloadCoins } = useCoins();
   const playCompletionSound = useCompletionSound();
+  const { celebrate, confetti } = useDayCelebration();
+  const today = useToday();
+  const month = useRef<string | undefined>(undefined);
+  const load = useCallback(
+    () => repository.list(month.current, today),
+    [repository, today],
+  );
   const {
     items: tasks,
-    setItems: setTasks,
-    state: collectionState,
+    loading,
+    busy,
+    error,
+    reload,
+    mutate,
+    removeItem,
+    getItems,
     change,
-  } = useOptimisticItems<Task>();
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const locked = useRef(false);
-  const generation = useRef(0);
+  } = useOptimisticItems<Task>(
+    load,
+    "Не удалось загрузить задачи. Повторите попытку.",
+    reloadCoins,
+  );
 
-  const reload = useCallback(async () => {
-    if (collectionState.current.pending) return;
-    const request = ++generation.current;
-    try {
-      const data = await repository.list();
-      if (request === generation.current) {
-        setTasks(data);
-        setError(null);
-      }
-    } catch {
-      if (request === generation.current)
-        setError("Не удалось загрузить задачи. Повторите попытку.");
-    } finally {
-      if (request === generation.current) setLoading(false);
-    }
-  }, [repository, collectionState, setTasks]);
+  const loadMonth = useCallback(
+    (date: string) => {
+      if (month.current === date) return;
+      month.current = date;
+      if (getItems().some((task) => task.seriesId)) void reload();
+    },
+    [getItems, reload],
+  );
 
   useEffect(() => {
     void reload();
   }, [reload]);
 
-  const mutate = useCallback(
-    async (
-      operation: () => Promise<void>,
-      refresh: "items" | "all" | "none" = "items",
-    ) => {
-      if (locked.current)
-        throw new Error("Дождитесь сохранения предыдущего изменения.");
-      locked.current = true;
-      setBusy(true);
-      try {
-        await operation();
-        if (refresh === "all") await Promise.all([reload(), reloadCoins()]);
-        else if (refresh === "items") await reload();
-      } finally {
-        locked.current = false;
-        setBusy(false);
-      }
-    },
-    [reload, reloadCoins],
-  );
-
   const value = useMemo<TasksContextValue>(
     () => ({
       tasks,
+      loadMonth,
       loading,
       busy,
       error,
       reload,
       create: (input) => mutate(() => repository.create(input)),
-      update: (id, input) => mutate(() => repository.update(id, input)),
+      update: (id, input, following) =>
+        mutate(() => repository.update(id, input, following)),
+      checkItem: (id, itemId, completed) =>
+        mutate(() => repository.checkItem(id, itemId, completed)),
       setCompleted: async (id, completed) => {
+        let earned = 0;
         let completedAt: string | null = null;
         await mutate(async () => {
-          const changed = await repository.setCompleted(id, completed);
+          const {
+            changed,
+            amount,
+            completedAt: timestamp,
+          } = await repository.recordCompletion(id, completed);
           if (completed && changed) {
             playCompletionSound();
-            completedAt = await repository.completionTimestamp(id);
+            completedAt = timestamp;
+            earned = amount;
           }
         }, "all");
         feedback.dismiss(`tasks:complete:${id}`);
         if (completedAt) {
           const expected = completedAt;
+          celebrate(getItems(), id, expected);
           feedback.show({
             key: `tasks:complete:${id}`,
             message: "Задача выполнена",
+            earned,
             actionLabel: "Отменить",
             action: () =>
               mutate(async () => {
@@ -124,37 +122,45 @@ export function TasksProvider({ children }: PropsWithChildren) {
           });
         }
       },
-      remove: async (id) => {
-        const removed = collectionState.current.items.find(
-          (item) => item.id === id,
+      remove: async (id, following) => {
+        if (following) {
+          await mutate(async () => {
+            const restore = await repository.deleteFollowing(id);
+            feedback.show({
+              key: `tasks:delete:${id}`,
+              message: "Повторы удалены",
+              actionLabel: "Восстановить",
+              action: () => mutate(restore),
+            });
+          });
+          return;
+        }
+        const restore = await removeItem(
+          id,
+          () => repository.delete(id),
+          () => repository.restore(id),
         );
-        if (!removed) throw new Error("Элемент недоступен.");
-        await mutate(() => {
-          generation.current++;
-          return change(
-            (items) => items.filter((item) => item.id !== id),
-            () => repository.delete(id),
-          );
-        }, "none");
         feedback.dismiss(`tasks:complete:${id}`);
         feedback.show({
           key: `tasks:delete:${id}`,
           message: "Задача удалена",
           actionLabel: "Восстановить",
-          action: () =>
-            mutate(() => {
-              generation.current++;
-              return change(
-                (items) => restoreInOrder(items, removed),
-                () => repository.restore(id),
-              );
-            }, "none"),
+          action: restore,
         });
       },
+      moveToMatrix: (id, quadrant) =>
+        change(
+          (items) =>
+            items.map((item) =>
+              item.id === id ? { ...item, matrixQuadrant: quadrant } : item,
+            ),
+          () => repository.moveToMatrix(id, quadrant),
+        ),
       reorder: (ids) => mutate(() => repository.reorder(ids)),
     }),
     [
       tasks,
+      loadMonth,
       loading,
       busy,
       error,
@@ -162,14 +168,19 @@ export function TasksProvider({ children }: PropsWithChildren) {
       mutate,
       repository,
       playCompletionSound,
+      celebrate,
       feedback,
-      collectionState,
+      removeItem,
+      getItems,
       change,
     ],
   );
 
   return (
-    <TasksContext.Provider value={value}>{children}</TasksContext.Provider>
+    <TasksContext.Provider value={value}>
+      {children}
+      {confetti}
+    </TasksContext.Provider>
   );
 }
 
@@ -178,3 +189,5 @@ export function useTasks(): TasksContextValue {
   if (!context) throw new Error("Хранилище задач недоступно.");
   return context;
 }
+
+export const TasksScope = TasksContext.Provider;

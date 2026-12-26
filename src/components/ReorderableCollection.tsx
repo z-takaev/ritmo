@@ -1,5 +1,7 @@
 import {
   useCallback,
+  useContext,
+  createContext,
   useMemo,
   useRef,
   useState,
@@ -10,7 +12,6 @@ import {
   Pressable,
   StyleSheet,
   View,
-  FlatList,
   type AccessibilityActionEvent,
 } from "react-native";
 import DragList, { type DragListRenderItemInfo } from "react-native-draglist";
@@ -21,8 +22,6 @@ import {
 } from "./DragActivation";
 import { moveListItem, moveListItemWithinGroup } from "./listOrdering";
 import { usePullToRefresh } from "./usePullToRefresh";
-import { useTourScroll } from "../onboarding/TourTarget";
-import type { TourSection } from "../onboarding/steps";
 
 export type ReorderControls = {
   disabled: boolean;
@@ -125,6 +124,7 @@ function SortableRow<Item extends Identified>({
     </DragActivationContext.Provider>
   );
 }
+export const StaticListContext = createContext(false);
 export function ReorderableCollection<Item extends Identified>({
   items,
   busy,
@@ -134,26 +134,22 @@ export function ReorderableCollection<Item extends Identified>({
   empty,
   onRefresh,
   reorderGroup,
+
   reorderable = true,
-  tourSection,
 }: {
   reorderable?: boolean;
-  tourSection?: TourSection;
   items: Item[];
   busy: boolean;
   onReorder: (ids: readonly number[]) => Promise<void>;
   renderRow: RowRenderer<Item>;
-  header: ReactElement;
+  header?: ReactElement;
   empty: ReactElement;
   onRefresh?: () => Promise<void>;
   // null — неподвижный заголовок; сортировка действует только внутри группы.
   reorderGroup?: (item: Item) => string | null;
 }) {
+  const staticList = useContext(StaticListContext);
   const [pendingItems, setPendingItems] = useState<Item[] | null>(null);
-  const listRef = useRef<FlatList<Item>>(null);
-  useTourScroll(tourSection, () =>
-    listRef.current?.scrollToOffset({ offset: 0, animated: false }),
-  );
   const [dragging, setDragging] = useState(false);
   const captured = useRef(false);
   const prepare = useCallback(() => {
@@ -211,8 +207,9 @@ export function ReorderableCollection<Item extends Identified>({
     <DragInteractionContext.Provider value={dragging}>
       <View style={styles.container}>
         <DragList<Item>
-          ref={listRef}
           data={visible}
+          keyboardShouldPersistTaps="handled"
+          scrollEnabled={!staticList}
           initialNumToRender={12}
           maxToRenderPerBatch={8}
           windowSize={7}
@@ -226,7 +223,9 @@ export function ReorderableCollection<Item extends Identified>({
           showsVerticalScrollIndicator={false}
           refreshControl={refreshControl}
           alwaysBounceVertical
-          ListHeaderComponent={<View style={styles.header}>{header}</View>}
+          ListHeaderComponent={
+            header ? <View style={styles.header}>{header}</View> : undefined
+          }
           ListEmptyComponent={empty}
           onDragBegin={begin}
           onDragEnd={finish}
@@ -267,8 +266,8 @@ export function ReorderableCollection<Item extends Identified>({
   );
 }
 const styles = StyleSheet.create({
-  container: { flex: 1, minWidth: 0, marginHorizontal: 16 },
+  container: { flex: 1, minWidth: 0, marginHorizontal: 12 },
   list: { flex: 1 },
-  content: { flexGrow: 1, paddingTop: 16, paddingBottom: 96 },
-  header: { marginBottom: 16 },
+  content: { flexGrow: 1, paddingTop: 4, paddingBottom: 96 },
+  header: { marginBottom: 12 },
 });

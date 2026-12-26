@@ -1,3 +1,5 @@
+import { TouchHint } from "../help/TouchHint";
+import { CalendarStar } from "../newYear/Decorations";
 import { useMemo, useRef, useState } from "react";
 import {
   PanResponder,
@@ -18,9 +20,8 @@ import { CalendarDayNumber } from "./CalendarDayNumber";
 import { CalendarTransition } from "./CalendarTransition";
 import { IconButton } from "./controls";
 import { Button, ui } from "./ui";
-import { chooseDate } from "./WeekCalendar";
+import { usePickers } from "./PickerProvider";
 import { taskCalendarLayout } from "./taskCalendarLayout";
-import { useTourAnchor } from "../onboarding/TourTarget";
 
 export function TaskMonthCalendar({
   selected,
@@ -28,6 +29,7 @@ export function TaskMonthCalendar({
   tasksByDate,
   projects,
   onSelect,
+  onChangeMonth,
   availableHeight,
 }: {
   selected: string;
@@ -35,10 +37,11 @@ export function TaskMonthCalendar({
   tasksByDate: ReadonlyMap<string, readonly Task[]>;
   projects: readonly Project[];
   onSelect: (date: string) => void;
+  onChangeMonth: (date: string) => void;
   availableHeight: number;
 }) {
+  const { chooseDate } = usePickers();
   const { colors } = useTheme();
-  const tourRef = useTourAnchor("calendar-grid");
   const { fontScale } = useWindowDimensions();
   const compact = fontScale > 1.3;
   const [toolbarHeight, setToolbarHeight] = useState(52);
@@ -56,8 +59,8 @@ export function TaskMonthCalendar({
     () => new Map(projects.map((project) => [project.id, project.color])),
     [projects],
   );
-  const current = useRef({ selected, onSelect });
-  current.current = { selected, onSelect };
+  const current = useRef({ selected, onChangeMonth });
+  current.current = { selected, onChangeMonth };
   const swipe = useMemo(
     () =>
       PanResponder.create({
@@ -70,7 +73,7 @@ export function TaskMonthCalendar({
             Math.abs(gesture.dx) < Math.abs(gesture.dy) * 1.5
           )
             return;
-          const { selected: date, onSelect: select } = current.current;
+          const { selected: date, onChangeMonth: select } = current.current;
           select(shiftCalendarMonth(date, gesture.dx < 0 ? 1 : -1));
         },
         onPanResponderTerminationRequest: () => true,
@@ -81,7 +84,11 @@ export function TaskMonthCalendar({
   return (
     <View>
       <View
-        style={[styles.toolbar, compact && styles.compactToolbar]}
+        style={[
+          styles.toolbar,
+          { backgroundColor: colors.surface },
+          compact && styles.compactToolbar,
+        ]}
         onLayout={({ nativeEvent }) =>
           setToolbarHeight(Math.ceil(nativeEvent.layout.height) + 4)
         }
@@ -116,21 +123,18 @@ export function TaskMonthCalendar({
           />
           {([-1, 1] as const).map((direction) => (
             <IconButton
+              tone="tinted"
               key={direction}
               icon={direction === -1 ? "previous" : "next"}
               label={direction === -1 ? "Предыдущий месяц" : "Следующий месяц"}
-              onPress={() => onSelect(shiftCalendarMonth(selected, direction))}
+              onPress={() =>
+                onChangeMonth(shiftCalendarMonth(selected, direction))
+              }
             />
           ))}
         </View>
       </View>
-      <View
-        ref={tourRef}
-        collapsable={false}
-        testID="tour-target-calendar-grid"
-        style={styles.monthGrid}
-        {...swipe.panHandlers}
-      >
+      <View {...swipe.panHandlers}>
         <View
           style={styles.week}
           onLayout={({ nativeEvent }) =>
@@ -188,6 +192,7 @@ export function TaskMonthCalendar({
                           selected={chosen}
                           muted={outside}
                         />
+                        <CalendarStar date={date} dense />
                       </View>
                       <View
                         accessible={false}
@@ -242,6 +247,10 @@ export function TaskMonthCalendar({
                           </Text>
                         )}
                       </View>
+                      {date === today && <TouchHint target="calendarToday" />}
+                      {date === month + "-18" && (
+                        <TouchHint target="calendarDay" />
+                      )}
                     </Pressable>
                   );
                 })}
@@ -255,7 +264,13 @@ export function TaskMonthCalendar({
 }
 
 const styles = StyleSheet.create({
-  toolbar: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
+  toolbar: {
+    borderRadius: 16,
+    paddingHorizontal: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 4,
+  },
   compactToolbar: { flexWrap: "wrap" },
   heading: {
     flex: 1,
@@ -271,13 +286,12 @@ const styles = StyleSheet.create({
   compactHeading: { flexBasis: "100%" },
   actions: { flexDirection: "row", alignItems: "center", marginLeft: "auto" },
   week: { flexDirection: "row", gap: 3 },
-  monthGrid: { marginHorizontal: -16, paddingHorizontal: 2 },
   weekday: { flex: 1, textAlign: "center", fontSize: 12, paddingVertical: 5 },
   grid: { gap: 3 },
   day: {
     flex: 1,
     minWidth: 0,
-    borderRadius: 4,
+    borderRadius: 7,
     paddingTop: 2,
     paddingBottom: 2,
     overflow: "hidden",

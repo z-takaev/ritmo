@@ -1,5 +1,6 @@
+import { EmptyList } from "../components/EmptyList";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParams } from "../navigation/types";
@@ -12,7 +13,6 @@ import { useTheme } from "../theme/ThemeProvider";
 import { Screen, Button, LoadState, ui } from "../components/ui";
 import { IconButton } from "../components/controls";
 import { SwipeToDelete } from "../components/SwipeToDelete";
-import { AppIcon } from "../components/AppIcon";
 export function NotificationsScreen({
   navigation,
 }: NativeStackScreenProps<RootStackParams, "Notifications">) {
@@ -106,14 +106,11 @@ export function NotificationsScreen({
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={viewabilityConfig}
           ListEmptyComponent={
-            <View style={{ alignItems: "center", padding: 32, gap: 12 }}>
-              <AppIcon name="bell" size={28} color={colors.secondary} />
-              <Text style={[ui.body, { color: colors.secondary }]}>
-                Уведомлений пока нет
-              </Text>
-            </View>
+            !notifications.error && !actionError ? (
+              <EmptyList icon="bell" title="Здесь пока тихо" />
+            ) : undefined
           }
-          renderItem={({ item }) => {
+          renderItem={({ item, index }) => {
             const available =
               item.entity_type === "task"
                 ? tasks.some((task) => task.id === item.entity_id)
@@ -126,8 +123,9 @@ export function NotificationsScreen({
                 disabled={busy}
                 actionIcon="close-outline"
                 deleteOnSwipe
-                isFirst
-                isLast
+                joined
+                isFirst={index === 0}
+                isLast={index === notifications.items.length - 1}
                 onDelete={() =>
                   void act(() => notifications.remove(item.event_key))
                 }
@@ -137,6 +135,11 @@ export function NotificationsScreen({
                     flexDirection: "row",
                     alignItems: "center",
                     paddingLeft: 12,
+                    borderBottomWidth:
+                      index === notifications.items.length - 1
+                        ? 0
+                        : StyleSheet.hairlineWidth,
+                    borderBottomColor: colors.border,
                     borderLeftWidth: 2,
                     borderLeftColor: item.read_at
                       ? "transparent"

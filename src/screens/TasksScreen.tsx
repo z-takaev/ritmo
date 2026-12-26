@@ -1,16 +1,14 @@
-import { OrbitEmptyState } from "../components/OrbitEmptyState";
-import { OnboardingOffer } from "../onboarding/OnboardingOffer";
-import { TourExampleTask } from "../onboarding/TourExampleTask";
-import { useOptionalTour } from "../onboarding/TourContext";
+import { EmptyList } from "../components/EmptyList";
 import { ReminderStatus } from "../reminders/ReminderStatus";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useTaskDate } from "../navigation/TaskDateProvider";
 import { StyleSheet, View } from "react-native";
 
 import { FloatingAddButton } from "../components/FloatingAddButton";
 import { LoadState, Screen } from "../components/ui";
+import { HeaderProgress } from "../components/HeaderProgress";
 import { WeekCalendar } from "../components/WeekCalendar";
 import type { RootStackParams } from "../navigation/types";
 import { TaskList } from "../tasks/TaskList";
@@ -22,46 +20,50 @@ export function TasksScreen() {
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const today = useToday();
   const { selectedDate, setSelectedDate } = useTaskDate();
-  const { tasks, loading, error, busy, reload } = useTasks();
+  const { tasks, loading, error, busy, reload, loadMonth } = useTasks();
+  const month = selectedDate.slice(0, 7);
+  useFocusEffect(
+    useCallback(() => loadMonth?.(month + "-01"), [month, loadMonth]),
+  );
   const planned = useMemo(
     () => tasks.filter((task) => task.scheduledDate === selectedDate),
     [tasks, selectedDate],
   );
   const disabled = busy || loading || !!error;
-  const tour = useOptionalTour();
-  const showExample = tour?.step === 1 && planned.length === 0;
-
   const header = (
     <View style={styles.header}>
-      <OnboardingOffer />
-      {tour?.step == null && (
-        <ReminderStatus onSettings={() => navigation.navigate("Settings")} />
-      )}
+      <ReminderStatus onSettings={() => navigation.navigate("Settings")} />
       <WeekCalendar
         selected={selectedDate}
         today={today}
         onSelect={setSelectedDate}
       />
+      <HeaderProgress section="Tasks" />
       <LoadState loading={loading} error={error} retry={() => void reload()} />
-      {showExample && <TourExampleTask />}
     </View>
   );
 
   return (
     <Screen top={false}>
       <TaskList
-        tourSection="Tasks"
-        tourTaskId={tour?.step === 1 ? planned[0]?.id : undefined}
+        collapseCompleted
         tasks={loading || error ? [] : planned}
         today={today}
         showDate={false}
         header={header}
         empty={
-          !loading && !error && !showExample ? (
-            <OrbitEmptyState
-              title="На этот день задач нет"
-              description="Добавь задачу или выбери другую дату."
-              label="Создать задачу"
+          !loading && !error ? (
+            <EmptyList
+              taskList
+              icon="calendar"
+              title={
+                selectedDate === today
+                  ? "Что в планах на сегодня?"
+                  : selectedDate > today
+                    ? "Что запланируем на этот день?"
+                    : "На этот день задач нет"
+              }
+              label="Добавить задачу"
               disabled={disabled}
               onPress={() =>
                 navigation.navigate("TaskForm", {
@@ -76,14 +78,13 @@ export function TasksScreen() {
         onEdit={(id) => navigation.navigate("TaskForm", { taskId: id })}
       />
       <FloatingAddButton
-        tourTarget="task-add"
         onVoicePress={() =>
           navigation.navigate("TaskForm", {
             startDictation: true,
             initialDate: selectedDate,
           })
         }
-        label="Создать задачу"
+        label="Добавить задачу"
         disabled={disabled}
         onPress={() =>
           navigation.navigate("TaskForm", {
@@ -96,5 +97,5 @@ export function TasksScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { gap: 16 },
+  header: { gap: 12 },
 });

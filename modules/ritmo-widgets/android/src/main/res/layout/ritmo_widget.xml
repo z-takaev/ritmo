@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ritmo_card" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:paddingStart="14dp" android:paddingEnd="8dp" android:paddingTop="6dp" android:paddingBottom="6dp"
+    android:background="@drawable/ritmo_widget_light">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/ritmo_heading" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="match_parent" android:gravity="center_vertical" android:textStyle="bold"
+            android:maxLines="1" android:ellipsize="end" android:textColor="#18253D" android:textSize="17sp" android:text="@string/ritmo_widget_title"/>
+        <TextView android:id="@+id/ritmo_balance" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:maxLines="1" android:textStyle="bold" android:textSize="14sp"/>
+        <TextView android:id="@+id/ritmo_add" android:layout_width="48dp" android:layout_height="48dp"
+            android:text="@string/ritmo_widget_add" android:textSize="23sp" android:gravity="center"/>
+    </LinearLayout>
+    <TextView android:id="@+id/ritmo_count" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:maxLines="1" android:ellipsize="end" android:textSize="13sp"/>
+    <ProgressBar android:id="@+id/ritmo_progress" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="12dp" android:progressTint="#648EDD"/>
+    <LinearLayout android:id="@+id/ritmo_rows" android:orientation="vertical"
+        android:layout_width="match_parent" android:layout_height="wrap_content"/>
+</LinearLayout>

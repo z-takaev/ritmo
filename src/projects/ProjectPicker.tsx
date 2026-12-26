@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { TouchHint } from "../help/TouchHint";
+import { type ReactNode, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -9,7 +10,7 @@ import {
 } from "react-native";
 import { AppIcon } from "../components/AppIcon";
 import { FormChip } from "../components/FormChip";
-import { LoadState, ui } from "../components/ui";
+import { ui } from "../components/ui";
 import { useTheme } from "../theme/ThemeProvider";
 import { useProjects } from "./ProjectsProvider";
 import type { ProjectFilter } from "./model";
@@ -18,6 +19,7 @@ type ProjectOptionsProps = {
   value: ProjectFilter;
   onChange: (value: ProjectFilter) => void;
   allowAll?: boolean;
+  previewExpanded?: boolean;
   disabled?: boolean;
 };
 
@@ -29,7 +31,7 @@ export function ProjectOptions({
 }: ProjectOptionsProps) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const { projects, loading, error, reload } = useProjects();
+  const { projects, loading, error } = useProjects();
   const options = [
     ...(allowAll
       ? [
@@ -49,7 +51,6 @@ export function ProjectOptions({
   ];
   return (
     <View style={styles.options}>
-      <LoadState loading={loading} error={error} retry={() => void reload()} />
       {!loading && !error && (
         <>
           <ScrollView
@@ -87,6 +88,11 @@ export function ProjectOptions({
                         {item.title}
                       </Text>
                     </FormChip>
+                    {item.value === 1 ? (
+                      <TouchHint target="chooseProject" />
+                    ) : item.value === "all" ? (
+                      <TouchHint target="allProjects" />
+                    ) : null}
                   </View>
                 );
               })}
@@ -109,60 +115,74 @@ export function ProjectOptions({
 }
 
 export function ProjectPicker({
+  previewExpanded,
+  trailing,
   value,
   onChange,
   allowAll = false,
   disabled = false,
-}: ProjectOptionsProps) {
+}: ProjectOptionsProps & { trailing?: ReactNode }) {
   const { colors } = useTheme();
-  const { projects, loading, error, reload } = useProjects();
-  const [expanded, setExpanded] = useState(false);
+  const { width, fontScale } = useWindowDimensions();
+  const compact = !!trailing && width / fontScale >= 310;
+  const { projects, loading, error } = useProjects();
+  const [open, setExpanded] = useState(false);
+  const expanded = previewExpanded ?? open;
   const project = projects.find((item) => item.id === value);
   const title =
     value === "all" ? "Все проекты" : (project?.title ?? "Без проекта");
   return (
     <View style={{ gap: 8 }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Проект: ${title}. Выбрать`}
-        accessibilityState={{
-          expanded,
-          disabled: disabled || loading || !!error,
-        }}
-        disabled={disabled || loading || !!error}
-        onPress={() => setExpanded(!expanded)}
-        style={({ pressed }) => [
-          styles.filter,
-          {
-            backgroundColor: colors.surface,
-            borderColor: expanded ? colors.accentText : colors.border,
-            opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
-          },
-        ]}
-      >
-        <AppIcon
-          name={value === "all" ? "tasks" : "projects"}
-          color={project?.color ?? colors.accentText}
-          size={21}
-        />
-        <View style={styles.filterText}>
-          <Text style={[styles.label, { color: colors.secondary }]}>
-            Проект
-          </Text>
-          <Text
-            numberOfLines={1}
-            style={[styles.filterTitle, { color: colors.text }]}
-          >
-            {title}
-          </Text>
-        </View>
-        <AppIcon
-          name={expanded ? "collapse" : "expand"}
-          size={18}
-          color={colors.secondary}
-        />
-      </Pressable>
-      <LoadState loading={loading} error={error} retry={() => void reload()} />
+      <View style={{ flexDirection: compact ? "row" : "column", gap: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Проект: ${title}. Выбрать`}
+          accessibilityState={{
+            expanded,
+            disabled: disabled || loading || !!error,
+          }}
+          disabled={disabled || loading || !!error}
+          onPress={() => setExpanded(!expanded)}
+          style={({ pressed }) => [
+            styles.filter,
+            compact && [styles.compact, { width: 148 * fontScale }],
+            {
+              backgroundColor: colors.surface,
+              borderColor: expanded ? colors.accentText : "transparent",
+              opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
+            },
+          ]}
+        >
+          {(!compact || project) && (
+            <AppIcon
+              name={value === "all" ? "tasks" : "projects"}
+              color={project?.color ?? colors.accentText}
+              size={compact ? 16 : 21}
+            />
+          )}
+          <View style={styles.filterText}>
+            {!trailing && (
+              <Text style={[styles.label, { color: colors.secondary }]}>
+                Проект
+              </Text>
+            )}
+            <Text
+              numberOfLines={1}
+              style={[styles.filterTitle, { color: colors.text }]}
+            >
+              {title}
+            </Text>
+          </View>
+          <AppIcon
+            name={expanded ? "collapse" : "expand"}
+            size={18}
+            color={colors.secondary}
+          />
+          <TouchHint target="filter" />
+        </Pressable>
+        {trailing}
+      </View>
+
       {expanded && (
         <ProjectOptions
           value={value}
@@ -183,16 +203,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 10,
+    paddingVertical: 8,
     paddingHorizontal: 12,
     minHeight: 56,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
   },
+  compact: { paddingHorizontal: 10, gap: 6, minHeight: 48 },
   filterText: { flex: 1, minWidth: 0, gap: 2 },
   label: { fontSize: 12, lineHeight: 16, includeFontPadding: false },
   filterTitle: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 20,
     fontWeight: "500",
     includeFontPadding: false,

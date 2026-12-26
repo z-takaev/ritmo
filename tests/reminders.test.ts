@@ -1,4 +1,7 @@
-import { ensureReminderPermission } from "../src/reminders/permissions";
+import {
+  ensureReminderPermission,
+  manageReminderPermission,
+} from "../src/reminders/permissions";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -172,4 +175,48 @@ test("Запрос разрешения передаёт объект Android в
     /настройках Android/,
   );
   assert.equal(requests, 1);
+});
+
+test("Настройки напоминаний открывают телефон при выданном разрешении или запрете повторного запроса", async () => {
+  for (const current of [
+    { granted: true, canAskAgain: true },
+    { granted: true, canAskAgain: false },
+    { granted: false, canAskAgain: false },
+  ]) {
+    let opened = 0;
+    const result = await manageReminderPermission(
+      {
+        get: async () => current,
+        createChannel: async () => assert.fail("Лишнее создание канала"),
+        request: async () => assert.fail("Лишний запрос разрешения"),
+      },
+      async () => {
+        opened++;
+      },
+    );
+    assert.equal(opened, 1);
+    assert.deepEqual(result, current);
+  }
+});
+
+test("Настройки запрашивают доступ один раз и учитывают ответ без перехода после отказа", async () => {
+  for (const granted of [true, false]) {
+    const calls: string[] = [];
+    const result = await manageReminderPermission(
+      {
+        get: async () => ({ granted: false, canAskAgain: true }),
+        createChannel: async () => {
+          calls.push("channel");
+        },
+        request: async (options) => {
+          calls.push("request");
+          assert.deepEqual(options.android, {});
+          return { granted, canAskAgain: false };
+        },
+      },
+      async () => assert.fail("Лишний переход в настройки"),
+    );
+    assert.deepEqual(calls, ["channel", "request"]);
+    assert.equal(result.granted, granted);
+  }
 });

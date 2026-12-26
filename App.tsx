@@ -1,10 +1,15 @@
+import { useWidgets } from "./src/widgets/bridge";
+import { useEffect, useState } from "react";
+import { useSQLiteContext } from "expo-sqlite";
+import { WelcomeRepository } from "./src/help/welcomeRepository";
 import { NotificationsProvider } from "./src/notifications/NotificationsProvider";
-import { OnboardingProvider } from "./src/onboarding/OnboardingProvider";
 import { ProjectsProvider, useProjects } from "./src/projects/ProjectsProvider";
 import { FeedbackProvider } from "./src/components/FeedbackProvider";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { StartupScreen } from "./src/components/AppBoundary";
-import { hideStartupSplash } from "./src/components/startup";
+import { hideStartupSplash, startupPending } from "./src/components/startup";
+import { SnowSession } from "./src/newYear/SnowSession";
+import { useNewYear } from "./src/newYear/NewYear";
 import { useTasks } from "./src/tasks/TasksProvider";
 import { useHabits } from "./src/habits/HabitsProvider";
 import { useGoals } from "./src/goals/GoalsProvider";
@@ -19,6 +24,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AppBoundary } from "./src/components/AppBoundary";
 import { DatabaseProvider } from "./src/database/DatabaseProvider";
+import { PickerProvider } from "./src/components/PickerProvider";
 import { AppNavigator } from "./src/navigation/AppNavigator";
 import { GoalsProvider } from "./src/goals/GoalsProvider";
 import { CoinsProvider } from "./src/coins/CoinsProvider";
@@ -27,24 +33,63 @@ import { HabitsProvider } from "./src/habits/HabitsProvider";
 import { ThemeProvider, useTheme } from "./src/theme/ThemeProvider";
 
 function Application() {
+  useWidgets();
   const { isDark } = useTheme();
+  const database = useSQLiteContext();
+  const [welcome, setWelcome] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    void new WelcomeRepository(database).welcomePending().then(
+      (pending) => {
+        if (active) setWelcome(pending);
+      },
+      () => {
+        if (active) setWelcome(false);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [database]);
   const tasks = useTasks();
   const habits = useHabits();
   const goals = useGoals();
   const coins = useCoins();
   const projects = useProjects();
-  if (
+  const festive = useNewYear();
+  const [showMark, setShowMark] = useState(() => festive && startupPending());
+  useEffect(() => {
+    if (!showMark) return;
+    const timer = setTimeout(() => setShowMark(false), 450);
+    return () => clearTimeout(timer);
+  }, [showMark]);
+  const loading =
     tasks.loading ||
     habits.loading ||
     goals.loading ||
     coins.loading ||
-    projects.loading
-  )
-    return <StartupScreen />;
+    projects.loading;
   return (
-    <View style={{ flex: 1 }} onLayout={hideStartupSplash}>
-      <StatusBar style={isDark ? "light" : "dark"} />
-      <AppNavigator />
+    <View style={{ flex: 1 }}>
+      {!loading && welcome !== null && (
+        <View
+          style={{ flex: 1 }}
+          onLayout={hideStartupSplash}
+          importantForAccessibility={showMark ? "no-hide-descendants" : "auto"}
+        >
+          <StatusBar style={isDark ? "light" : "dark"} />
+          <PickerProvider>
+            <SnowSession>
+              <AppNavigator welcome={welcome} />
+            </SnowSession>
+          </PickerProvider>
+        </View>
+      )}
+      {(loading || welcome === null || showMark) && (
+        <View style={StyleSheet.absoluteFill}>
+          <StartupScreen />
+        </View>
+      )}
     </View>
   );
 }
@@ -67,9 +112,7 @@ export default function App() {
                               <GoalsProvider>
                                 <RemindersProvider>
                                   <NotificationsProvider>
-                                    <OnboardingProvider>
-                                      <Application />
-                                    </OnboardingProvider>
+                                    <Application />
                                   </NotificationsProvider>
                                 </RemindersProvider>
                               </GoalsProvider>

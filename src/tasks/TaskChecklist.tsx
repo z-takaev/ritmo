@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { AppIcon } from "../components/AppIcon";
 import { Button, ui } from "../components/ui";
@@ -45,6 +46,7 @@ export function TaskChecklist({
             }
             style={styles.iconButton}
           >
+            {index === 0 && <TouchHint target="checkItem" />}
             <View
               style={[
                 styles.checkbox,
@@ -99,6 +101,7 @@ export function TaskChecklist({
         </View>
       ))}
       <Button
+        touchHint="newItem"
         label="Добавить пункт чеклиста"
         tone="plain"
         disabled={disabled}

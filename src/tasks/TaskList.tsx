@@ -1,14 +1,16 @@
-import { Text, View } from "react-native";
-import type { TourSection } from "../onboarding/steps";
-import { useTheme } from "../theme/ThemeProvider";
-import { ui } from "../components/ui";
+import { useState, type ReactElement } from "react";
+import { ListDisclosure } from "../components/controls";
 import { useCoins } from "../coins/CoinsProvider";
-import type { ReactElement } from "react";
 import { ReorderableCollection } from "../components/ReorderableCollection";
 import type { Task } from "./model";
 import { TaskRow } from "./TaskRow";
 import { useTasks } from "./TasksProvider";
 
+type ListItem = Task | { id: 0; heading: true };
+function taskGroup(item: ListItem) {
+  if ("heading" in item) return null;
+  return item.completedAt ? "completed" : "active";
+}
 export function TaskList({
   tasks,
   today,
@@ -18,10 +20,7 @@ export function TaskList({
   reorderable = true,
   showProject = true,
   showDate = true,
-  groupByCompletion = false,
-  showCompletionHeading = true,
-  tourTaskId,
-  tourSection,
+  collapseCompleted = false,
 }: {
   reorderable?: boolean;
   tasks: Task[];
@@ -31,49 +30,42 @@ export function TaskList({
   onEdit: (id: number) => void;
   showProject?: boolean;
   showDate?: boolean;
-  groupByCompletion?: boolean;
-  showCompletionHeading?: boolean;
-  tourTaskId?: number;
-  tourSection?: TourSection;
+  collapseCompleted?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const completed = collapseCompleted
+    ? tasks.filter((task) => task.completedAt)
+    : [];
+  const active = collapseCompleted
+    ? tasks.filter((task) => !task.completedAt)
+    : tasks;
+  const items: ListItem[] = completed.length
+    ? [...active, { id: 0, heading: true }, ...(expanded ? completed : [])]
+    : active;
   const coins = useCoins();
-  const { colors } = useTheme();
   const { busy, reorder, reload } = useTasks();
   return (
     <ReorderableCollection
-      tourSection={tourSection}
       reorderable={reorderable}
       onRefresh={async () => {
         await Promise.all([reload(), coins.reload()]);
       }}
-      items={tasks}
+      items={items}
       busy={busy}
       onReorder={reorder}
-      reorderGroup={
-        groupByCompletion
-          ? (task) => (task.completedAt ? "completed" : "active")
-          : undefined
-      }
+      reorderGroup={collapseCompleted ? taskGroup : undefined}
       header={header}
       empty={empty}
-      renderRow={(task, controls) => (
-        <View>
-          {groupByCompletion &&
-            showCompletionHeading &&
-            controls.isFirst &&
-            task.completedAt && (
-              <Text
-                accessibilityRole="header"
-                style={[
-                  ui.caption,
-                  { color: colors.secondary, paddingVertical: 12 },
-                ]}
-              >
-                Выполненные
-              </Text>
-            )}
+      renderRow={(task, controls) =>
+        "heading" in task ? (
+          <ListDisclosure
+            label={`Выполненные · ${completed.length}`}
+            expanded={expanded}
+            disabled={controls.disabled}
+            onPress={() => setExpanded((value) => !value)}
+          />
+        ) : (
           <TaskRow
-            tourTarget={task.id === tourTaskId}
             showProject={showProject}
             showDate={showDate}
             task={task}
@@ -86,8 +78,8 @@ export function TaskList({
             canMoveDown={controls.canMoveDown}
             onMove={controls.onMove}
           />
-        </View>
-      )}
+        )
+      }
     />
   );
 }

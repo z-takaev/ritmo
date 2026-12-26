@@ -1,19 +1,21 @@
-import { useSectionTour } from "../onboarding/TourTarget";
+import { TouchHint } from "../help/TouchHint";
+import { compactSeries } from "../tasks/model";
+import { useToday } from "../tasks/useToday";
 import { useMemo } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { IconButton, ListRow } from "../components/controls";
 import { AppIcon } from "../components/AppIcon";
 import { useDragActivation } from "../components/DragActivation";
 import { FloatingAddButton } from "../components/FloatingAddButton";
-import { OrbitEmptyState } from "../components/OrbitEmptyState";
+import { EmptyList } from "../components/EmptyList";
 import {
   ReorderableCollection,
   reorderAccessibility,
   type ReorderControls,
 } from "../components/ReorderableCollection";
-import { LoadState, Screen, ui } from "../components/ui";
+import { groupCorners, LoadState, Screen, ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
 import type { Project } from "../projects/model";
 import { useProjects } from "../projects/ProjectsProvider";
@@ -43,12 +45,9 @@ function ProjectRow({
         flexDirection: "row",
         alignItems: "center",
         backgroundColor: colors.surface,
-        borderBottomWidth: controls.isLast ? 0 : 1,
+        borderBottomWidth: controls.isLast ? 0 : StyleSheet.hairlineWidth,
         borderColor: colors.border,
-        borderTopLeftRadius: controls.isFirst ? 12 : 0,
-        borderTopRightRadius: controls.isFirst ? 12 : 0,
-        borderBottomLeftRadius: controls.isLast ? 12 : 0,
-        borderBottomRightRadius: controls.isLast ? 12 : 0,
+        ...groupCorners(controls.isFirst, controls.isLast),
       }}
     >
       <Pressable
@@ -61,17 +60,18 @@ function ProjectRow({
         style={{
           flex: 1,
           flexDirection: "row",
-          minHeight: 60,
+          minHeight: 56,
           gap: 12,
           padding: 12,
           alignItems: "center",
           minWidth: 0,
         }}
       >
+        <TouchHint target="openProject" />
         <AppIcon name="projects" color={project.color} size={22} />
         <Text
-          numberOfLines={1}
-          style={[ui.body, { flex: 1, color: colors.text }]}
+          numberOfLines={2}
+          style={[ui.body, { flex: 1, color: colors.text, fontWeight: "500" }]}
         >
           {project.title}
         </Text>
@@ -79,6 +79,7 @@ function ProjectRow({
       </Pressable>
       <IconButton
         icon="edit"
+        tone="plain"
         label={`Изменить проект: ${project.title}`}
         disabled={controls.disabled}
         onPress={onEdit}
@@ -87,19 +88,18 @@ function ProjectRow({
   );
 }
 export function ProjectsScreen() {
-  useSectionTour("Projects");
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const { colors } = useTheme();
   const projects = useProjects();
+  const today = useToday();
   const tasks = useTasks();
   const counts = useMemo(() => {
     const result = new Map<number, number>();
-    for (const task of tasks.tasks)
+    for (const task of compactSeries(tasks.tasks, today))
       if (!task.completedAt && task.projectId != null)
         result.set(task.projectId, (result.get(task.projectId) ?? 0) + 1);
     return result;
-  }, [tasks.tasks]);
+  }, [tasks.tasks, today]);
   const loading = projects.loading || tasks.loading;
   const error = projects.error || tasks.error;
   const disabled = projects.busy || tasks.busy || loading || !!error;
@@ -113,13 +113,7 @@ export function ProjectsScreen() {
           await Promise.all([projects.reload(), tasks.reload()]);
         }}
         header={
-          <View style={ui.stack}>
-            <Text
-              accessibilityRole="header"
-              style={[ui.sectionTitle, { color: colors.text }]}
-            >
-              Проекты
-            </Text>
+          loading || error ? (
             <LoadState
               loading={loading}
               error={error}
@@ -128,14 +122,15 @@ export function ProjectsScreen() {
                 void tasks.reload();
               }}
             />
-          </View>
+          ) : undefined
         }
         empty={
           !loading && !error ? (
-            <OrbitEmptyState
-              title="Проектов пока нет"
-              description="Объедини связанные задачи в проект."
-              label="Создать проект"
+            <EmptyList
+              icon="projects"
+              title="Над чем хочешь поработать?"
+              description="Собери связанные задачи в одном проекте."
+              label="Добавить проект"
               disabled={disabled}
               onPress={() => navigation.navigate("ProjectForm")}
             />
@@ -158,8 +153,7 @@ export function ProjectsScreen() {
         )}
       />
       <FloatingAddButton
-        tourTarget="projects-add"
-        label="Создать проект"
+        label="Добавить проект"
         disabled={disabled}
         onPress={() => navigation.navigate("ProjectForm")}
       />

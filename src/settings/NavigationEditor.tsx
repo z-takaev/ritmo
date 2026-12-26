@@ -5,7 +5,7 @@ import {
   Animated,
   PanResponder,
   Pressable,
-  Switch,
+  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -14,6 +14,7 @@ import { reorderAccessibility } from "../components/ReorderableCollection";
 import { moveListItem } from "../components/listOrdering";
 import { SwitchRow } from "../components/controls";
 import { ui } from "../components/ui";
+import { control, spacing } from "../theme/tokens";
 import { useTheme } from "../theme/ThemeProvider";
 import {
   navigationDragPreview,
@@ -31,6 +32,7 @@ export function NavigationEditor<Name extends string>({
   items,
   value,
   limit = items.length,
+  groupHidden = false,
   disabled,
   onChange,
   onDragging,
@@ -38,6 +40,7 @@ export function NavigationEditor<Name extends string>({
   items: readonly Item<Name>[];
   value: Name[];
   limit?: number;
+  groupHidden?: boolean;
   disabled: boolean;
   onChange: (value: Name[]) => Promise<void>;
   onDragging: (dragging: boolean) => void;
@@ -151,11 +154,14 @@ export function NavigationEditor<Name extends string>({
     [],
   );
   const locked = disabled || pendingOrder !== null;
+  const visible = pendingOrder ?? value;
+  const hidden = items.filter((item) => !visible.includes(item.name));
+  const atLimit = visible.length >= limit;
   return (
     <View style={{ gap: 4 }}>
       {value.length > 1 && (
         <Text style={[ui.caption, { color: colors.secondary }]}>
-          Удерживайте ручку и перетащите пункт.
+          Для переноса удерживайте ручку справа.
         </Text>
       )}
       <View {...responder.panHandlers}>
@@ -176,7 +182,7 @@ export function NavigationEditor<Name extends string>({
             }}
           />
         )}
-        {(pendingOrder ?? value).map((name, index) => {
+        {visible.map((name, index) => {
           const item = items.find((entry) => entry.name === name)!;
           return (
             <Animated.View
@@ -184,46 +190,40 @@ export function NavigationEditor<Name extends string>({
               onLayout={({ nativeEvent: { layout } }) => {
                 layouts.current[name] = layout;
               }}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                borderRadius: 10,
-                paddingLeft: 8,
-                zIndex: active === name ? 2 : 0,
-                elevation: active === name ? 6 : 0,
-                shadowColor: "#000",
-                shadowOpacity: active === name ? 0.15 : 0,
-                shadowRadius: 6,
-                shadowOffset: { width: 0, height: 3 },
-                borderWidth: 1,
-                borderColor: active === name ? colors.accent : "transparent",
-                backgroundColor:
-                  active === name ? colors.accentSurface : colors.surface,
-                transform: [
-                  {
-                    translateY: active === name ? translation : offsetFor(name),
-                  },
-                ],
-              }}
+              style={[
+                styles.row,
+                {
+                  zIndex: active === name ? 2 : 0,
+                  elevation: active === name ? 6 : 0,
+                  shadowColor: "#000",
+                  shadowOpacity: active === name ? 0.15 : 0,
+                  shadowRadius: 6,
+                  shadowOffset: { width: 0, height: 3 },
+                  borderColor: active === name ? colors.accent : "transparent",
+                  backgroundColor:
+                    active === name ? colors.accentSurface : colors.surface,
+                  transform: [
+                    {
+                      translateY:
+                        active === name ? translation : offsetFor(name),
+                    },
+                  ],
+                },
+              ]}
             >
-              <AppIcon name={item.icon} size={20} color={colors.secondary} />
-              <Text
-                style={[
-                  ui.caption,
-                  { flex: 1, color: colors.text, marginHorizontal: 10 },
-                ]}
-              >
-                {item.title}
-              </Text>
-              <Switch
-                accessibilityLabel={`Показывать: ${item.title}`}
-                disabled={locked || active !== null}
-                value
-                onValueChange={() =>
-                  void save(value.filter((entry) => entry !== name))
-                }
-                trackColor={{ true: colors.accent, false: colors.border }}
-              />
+              <View style={styles.option}>
+                <SwitchRow
+                  variant="contained"
+                  icon={item.icon}
+                  label={item.title}
+                  accessibilityLabel={`Показывать: ${item.title}`}
+                  disabled={locked || active !== null}
+                  value
+                  onValueChange={() =>
+                    void save(value.filter((entry) => entry !== name))
+                  }
+                />
+              </View>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Изменить порядок: ${item.title}`}
@@ -249,12 +249,7 @@ export function NavigationEditor<Name extends string>({
                       handlers.current.finish(0, false);
                   });
                 }}
-                style={{
-                  minWidth: 48,
-                  minHeight: 48,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
+                style={styles.handle}
               >
                 <AppIcon
                   name="reorder"
@@ -265,19 +260,60 @@ export function NavigationEditor<Name extends string>({
             </Animated.View>
           );
         })}
-      </View>
-      {items
-        .filter((item) => !(pendingOrder ?? value).includes(item.name))
-        .map((item) => (
-          <SwitchRow
-            key={item.name}
-            icon={item.icon}
-            label={item.title}
-            value={false}
-            disabled={locked || active !== null || value.length >= limit}
-            onValueChange={() => void save([...value, item.name])}
-          />
+        {groupHidden && hidden.length > 0 && (
+          <Text
+            style={[
+              ui.caption,
+              {
+                color: colors.text,
+                fontWeight: "500",
+                marginTop: spacing.md,
+                marginBottom: spacing.xs,
+              },
+            ]}
+          >
+            Скрытые
+          </Text>
+        )}
+        {hidden.map((item) => (
+          <View key={item.name} style={styles.row}>
+            <View style={styles.option}>
+              <SwitchRow
+                variant="contained"
+                icon={item.icon}
+                label={item.title}
+                value={false}
+                disabled={locked || active !== null || atLimit}
+                onValueChange={() => void save([...value, item.name])}
+              />
+            </View>
+            <View style={styles.handle} />
+          </View>
         ))}
+      </View>
+      {atLimit && hidden.length > 0 && (
+        <Text style={[ui.caption, { color: colors.secondary }]}>
+          Чтобы добавить вкладку, сначала отключите одну из выбранных.
+        </Text>
+      )}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: control.radius,
+    borderWidth: 1,
+    borderColor: "transparent",
+    marginHorizontal: -1,
+  },
+  option: { flex: 1 },
+  handle: {
+    width: control.touch,
+    minHeight: control.touch,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

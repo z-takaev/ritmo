@@ -2,14 +2,15 @@ import { useMemo, useState } from "react";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Text, View } from "react-native";
 import { FloatingAddButton } from "../components/FloatingAddButton";
-import { OrbitEmptyState } from "../components/OrbitEmptyState";
-import { DisclosureRow, IconButton, ChoiceGroup } from "../components/controls";
+import { EmptyList } from "../components/EmptyList";
+import { IconButton, ChoiceGroup } from "../components/controls";
 import { Button, LoadState, Screen, ui } from "../components/ui";
 import type { RootStackParams } from "../navigation/types";
 import { ProjectBadge } from "../projects/ProjectBadge";
 import { tasksByProject } from "../projects/model";
 import { useProjects } from "../projects/ProjectsProvider";
 import { filterTasks, taskFilters, type TaskFilter } from "../tasks/model";
+import { emptyTaskList } from "../tasks/emptyState";
 import { TaskList } from "../tasks/TaskList";
 import { useTasks } from "../tasks/TasksProvider";
 import { useToday } from "../tasks/useToday";
@@ -19,46 +20,55 @@ export function ProjectDetailScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParams, "ProjectDetail">) {
+  return (
+    <ProjectDetails
+      navigation={navigation}
+      projectId={route.params.projectId}
+    />
+  );
+}
+
+export function ProjectDetails({
+  navigation,
+  projectId,
+}: {
+  navigation: Pick<
+    NativeStackScreenProps<RootStackParams, "ProjectDetail">["navigation"],
+    "navigate" | "goBack"
+  >;
+  projectId: number;
+}) {
   const { colors } = useTheme();
   const projects = useProjects();
   const tasks = useTasks();
   const today = useToday();
-  const project = projects.projects.find(
-    (item) => item.id === route.params.projectId,
-  );
+  const project = projects.projects.find((item) => item.id === projectId);
   const [filter, setFilter] = useState<TaskFilter>("all");
-  const [showCompleted, setShowCompleted] = useState(false);
+
   const projectTasks = useMemo(
-    () => tasksByProject(tasks.tasks, route.params.projectId),
-    [tasks.tasks, route.params.projectId],
+    () => tasksByProject(tasks.tasks, projectId),
+    [tasks.tasks, projectId],
   );
   const filtered = useMemo(
     () => filterTasks(projectTasks, filter, today),
     [projectTasks, filter, today],
   );
-  const active = filtered.filter((task) => !task.completedAt);
-  const completed = filtered.filter((task) => task.completedAt);
-  const onlyCompleted = filter === "completed";
-  const visible = onlyCompleted
-    ? completed
-    : [...active, ...(showCompleted ? completed : [])];
   const loading = projects.loading || tasks.loading;
   const error = projects.error || tasks.error;
   const disabled =
     projects.busy || tasks.busy || loading || !!error || !project;
   const add = (voice = false) =>
     navigation.navigate("TaskForm", {
-      projectId: route.params.projectId,
+      projectId,
       startDictation: voice,
     });
   return (
-    <Screen top={false}>
+    <Screen top={false} bottom>
       <TaskList
-        tasks={loading || error || !project ? [] : visible}
+        tasks={loading || error || !project ? [] : filtered}
         today={today}
         showProject={false}
-        groupByCompletion
-        showCompletionHeading={false}
+        collapseCompleted={filter !== "completed"}
         onEdit={(id) => navigation.navigate("TaskForm", { taskId: id })}
         header={
           <View style={ui.stack}>
@@ -97,13 +107,6 @@ export function ProjectDetailScreen({
                   value={filter}
                   onChange={setFilter}
                 />
-                {!onlyCompleted && completed.length > 0 && (
-                  <DisclosureRow
-                    label={`Выполненные · ${completed.length}`}
-                    expanded={showCompleted}
-                    onPress={() => setShowCompleted(!showCompleted)}
-                  />
-                )}
               </>
             ) : (
               !loading &&
@@ -123,14 +126,11 @@ export function ProjectDetailScreen({
         }
         empty={
           !loading && !error && project ? (
-            <OrbitEmptyState
-              title={
-                projectTasks.length
-                  ? "Активных задач нет"
-                  : "В проекте пока нет задач"
-              }
-              description="Добавь задачу или измени фильтр."
-              label="Создать задачу"
+            <EmptyList
+              taskList
+              icon="projects"
+              {...emptyTaskList(projectId, filter, projectTasks.length)}
+              label="Добавить задачу"
               disabled={disabled}
               onPress={() => add()}
             />
@@ -140,7 +140,8 @@ export function ProjectDetailScreen({
         }
       />
       <FloatingAddButton
-        label="Создать задачу в проекте"
+        aboveTabs={false}
+        label="Добавить задачу в проекте"
         disabled={disabled}
         onPress={() => add()}
         onVoicePress={() => add(true)}

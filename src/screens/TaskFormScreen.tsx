@@ -1,52 +1,64 @@
-import { useFormDirty } from "../components/useFormDirty";
-import { ProjectOptions } from "../projects/ProjectPicker";
-import { useProjects } from "../projects/ProjectsProvider";
-import { useAutoDictation } from "../speech/useAutoDictation";
-import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { useReminders } from "../reminders/RemindersProvider";
-import { reminderTimestamp } from "../reminders/model";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useRef, useState } from "react";
-import {
-  Keyboard,
-  StyleSheet,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Text, View } from "react-native";
 
-import { AppIcon } from "../components/AppIcon";
 import { BottomSheet } from "../components/BottomSheet";
-import { SwitchRow, IconButton, TextField } from "../components/controls";
-import { Button, LoadState, ui } from "../components/ui";
+import { IconButton } from "../components/controls";
+import { usePickers } from "../components/PickerProvider";
+import { Button, ui } from "../components/ui";
+import { useFormDirty } from "../components/useFormDirty";
 import type { RootStackParams } from "../navigation/types";
-import { formatDate, localDate } from "../tasks/dates";
-import { TaskChecklist } from "../tasks/TaskChecklist";
-import { DatePicker } from "../components/DatePicker";
-import { FormChip } from "../components/FormChip";
-import { DifficultyBadge } from "../tasks/DifficultyBadge";
-import { DifficultyPicker } from "../tasks/DifficultyPicker";
+import { useProjects } from "../projects/ProjectsProvider";
+import { useReminders } from "../reminders/RemindersProvider";
 import {
-  createTaskDraft,
-  difficultyLabels,
-  type Difficulty,
-} from "../tasks/model";
-import { useTasks } from "../tasks/TasksProvider";
-import { useTheme } from "../theme/ThemeProvider";
-import { useDictation } from "../speech/useDictation";
-import {
-  DictationButton,
   DictationStatus,
   DictationTitleInput,
 } from "../speech/DictationControls";
+import { useAutoDictation } from "../speech/useAutoDictation";
+import { useDictation } from "../speech/useDictation";
+import type { ChecklistItem } from "../tasks/model";
+import { scheduleInput } from "../tasks/schedule";
+import { chooseScope } from "../tasks/taskActions";
+import { TaskExtraFields } from "../tasks/TaskExtraFields";
+import {
+  initialTaskFields,
+  prepareTaskSave,
+  type TaskFormFields,
+} from "../tasks/taskForm";
+import { TaskLoadState } from "../tasks/TaskLoadState";
+import {
+  TaskParameterEditor,
+  type ParameterPreview,
+} from "../tasks/TaskParameterEditor";
+import { useTasks } from "../tasks/TasksProvider";
+import { useTheme } from "../theme/ThemeProvider";
 
 export function TaskFormScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParams, "TaskForm">) {
+  return <TaskForm navigation={navigation} route={route} />;
+}
+
+export function TaskForm({
+  navigation,
+  route,
+  preview,
+}: {
+  navigation: { goBack: () => void };
+  route: { params?: RootStackParams["TaskForm"] };
+  preview?: ParameterPreview & {
+    title: string;
+    description?: string;
+    recording?: boolean;
+    expanded?: boolean;
+    checklist?: ChecklistItem[];
+    reward?: string;
+    scroll?: number;
+  };
+}) {
+  const { chooseTime } = usePickers();
   const { colors } = useTheme();
-  const { fontScale } = useWindowDimensions();
   const reminders = useReminders();
   const [permissionBusy, setPermissionBusy] = useState(false);
   const {
@@ -60,37 +72,31 @@ export function TaskFormScreen({
   } = useTasks();
   const id = route.params?.taskId;
   const task = tasks.find((item) => item.id === id);
-  const initial = createTaskDraft(task, route.params?.initialDate);
+  const [fields, setFields] = useState(() =>
+    initialTaskFields(task, route.params),
+  );
+  const [expanded, setExpanded] = useState(
+    !!fields.description || !!fields.checklist.length,
+  );
+
+  function updateFields(changes: Partial<TaskFormFields>) {
+    setFields((current) => ({ ...current, ...changes }));
+  }
+  const { reminderTime, schedule } = fields;
+  const title = preview?.title ?? fields.title;
+  const dirty = useFormDirty({ ...fields, title });
   const projects = useProjects();
-  const [projectId, setProjectId] = useState<number | null>(
-    task?.projectId ?? route.params?.projectId ?? null,
-  );
-  const [title, setTitle] = useState(initial.title);
-  const [description, setDescription] = useState(initial.description);
-  const [descriptionFocused, setDescriptionFocused] = useState(false);
-  const dictation = useDictation((field, text) => {
-    if (field === "title") setTitle(text);
-    else setDescription(text);
+  const liveDictation = useDictation((field, text) => {
+    updateFields({ [field]: text });
   });
-  const [checklist, setChecklist] = useState(initial.checklist ?? []);
-  const [date, setDate] = useState(initial.scheduledDate);
-  const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty);
-  const [difficultyChosen, setDifficultyChosen] = useState(id !== undefined);
-  const [reward, setReward] = useState(
-    task?.rewardOverride == null ? "" : String(task.rewardOverride),
-  );
-  const [reminderTime, setReminderTime] = useState<string | null>(
-    task?.reminderTime ?? null,
-  );
-  const [showDate, setShowDate] = useState(false);
-  const [showDifficulty, setShowDifficulty] = useState(false);
-  const [showProject, setShowProject] = useState(false);
-  const selectedProject = projects.projects.find(
-    (item) => item.id === projectId,
-  );
-  const [showOptions, setShowOptions] = useState(
-    !!initial.description || !!initial.checklist?.length,
-  );
+  const dictation = preview?.recording
+    ? {
+        ...liveDictation,
+        active: true,
+        phase: "recording" as const,
+        field: "title" as const,
+      }
+    : liveDictation;
   const saveLocked = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,38 +113,49 @@ export function TaskFormScreen({
     !!projects.error;
   const disabled = formBusy || dictation.active;
   const autoDictation =
-    id === undefined && route.params?.startDictation === true;
+    !preview && id === undefined && route.params?.startDictation === true;
   useAutoDictation(autoDictation, !formBusy, dictation, title);
-  const save = async () => {
+  const chooseReminder = () => {
+    setError(null);
+    chooseTime(reminderTime, (time) => {
+      if (time === reminderTime) return;
+      if (time === null) {
+        updateFields({ reminderTime: null });
+        return;
+      }
+      setPermissionBusy(true);
+      void reminders
+        .requestPermission()
+        .then(() => updateFields({ reminderTime: time }))
+        .catch((reason: unknown) =>
+          setError(
+            reason instanceof Error
+              ? reason.message
+              : "Не удалось включить напоминание.",
+          ),
+        )
+        .finally(() => setPermissionBusy(false));
+    });
+  };
+  const save = () =>
+    chooseScope(
+      task,
+      false,
+      (following) => void persist(following),
+      scheduleInput(schedule, task).changeRule !== undefined,
+    );
+  const persist = async (following: boolean) => {
     if (disabled || saveLocked.current) return;
     saveLocked.current = true;
     setSaving(true);
     setError(null);
     try {
-      if (reward.trim() && !/^\d+$/.test(reward.trim()))
-        throw new Error("Награда должна быть целым неотрицательным числом.");
-      if (
-        reminderTime &&
-        !task?.completedAt &&
-        (reminderTime !== task?.reminderTime ||
-          date !== task?.scheduledDate ||
-          id === undefined)
-      ) {
-        if (!date || reminderTimestamp(date, reminderTime) <= Date.now())
-          throw new Error("Выберите будущую дату и время напоминания.");
-        await reminders.requestPermission();
-      }
-      const input = {
-        projectId,
-        reminderTime,
-        rewardOverride: reward.trim() ? Number(reward.trim()) : null,
-        title,
-        description,
-        checklist: checklist.filter((item) => item.title.trim()),
-        scheduledDate: date,
-        difficulty,
-      };
-      if (id !== undefined) await update(id, input);
+      const { input, needsPermission } = prepareTaskSave(
+        { ...fields, title },
+        task,
+      );
+      if (needsPermission) await reminders.requestPermission();
+      if (id !== undefined) await update(id, input, following);
       else await create(input);
       navigation.goBack();
     } catch (error) {
@@ -152,306 +169,23 @@ export function TaskFormScreen({
   };
   const deleteTask = () => {
     if (id !== undefined && !disabled)
-      void remove(id)
-        .then(() => navigation.goBack())
-        .catch(() => setError("Не удалось удалить задачу."));
+      chooseScope(
+        task,
+        true,
+        (following) =>
+          void remove(id, following)
+            .then(() => navigation.goBack())
+            .catch(() => setError("Не удалось удалить задачу.")),
+      );
   };
 
-  const dirty = useFormDirty({
-    title,
-    description,
-    checklist,
-    date,
-    difficulty,
-    projectId,
-    reminderTime,
-    reward,
-  });
   return (
     <BottomSheet
-      dirty={dirty}
-      title={id === undefined ? "Новая задача" : "Изменить задачу"}
-      onClose={() => navigation.goBack()}
-      disabled={busy || saving || permissionBusy}
-    >
-      {missing ? (
-        <Text style={[ui.body, { color: colors.danger }]}>
-          Задача не найдена.
-        </Text>
-      ) : (
-        <>
-          <DictationTitleInput
-            dictation={dictation}
-            autoFocus={id === undefined && !autoDictation}
-            accessibilityLabel="Название задачи, обязательное поле"
-            value={title}
-            onChangeText={setTitle}
-            disabled={formBusy}
-            placeholder="Что нужно сделать?"
-            onSubmitEditing={() => {
-              if (title.trim()) void save();
-            }}
-          />
-          <DictationStatus dictation={dictation} />
-          <View style={styles.fields}>
-            <FormChip
-              accessibilityLabel={`Дата задачи: ${date ? formatDate(date) : "без даты"}. Изменить`}
-              expanded={showDate}
-              disabled={disabled}
-              onPress={() => {
-                Keyboard.dismiss();
-                setShowDate(!showDate);
-                setShowDifficulty(false);
-                setShowProject(false);
-              }}
-            >
-              <AppIcon name="today" size={17} color={colors.accentText} />
-              <Text style={[styles.chipText, { color: colors.text }]}>
-                {date === localDate()
-                  ? "Сегодня"
-                  : date
-                    ? formatDate(date, { day: "numeric", month: "short" })
-                    : "Без даты"}
-              </Text>
-            </FormChip>
-            <FormChip
-              accessibilityLabel={`Сложность: ${difficultyLabels[difficulty]}. Изменить`}
-              expanded={showDifficulty}
-              disabled={disabled}
-              onPress={() => {
-                Keyboard.dismiss();
-                setShowDifficulty(!showDifficulty);
-                setShowDate(false);
-                setShowProject(false);
-              }}
-            >
-              <View importantForAccessibility="no-hide-descendants">
-                <DifficultyBadge
-                  difficulty={difficulty}
-                  labelSize={13}
-                  showLabel={difficultyChosen}
-                />
-              </View>
-            </FormChip>
-            <View style={{ maxWidth: 160 }}>
-              <FormChip
-                accessibilityLabel={`Проект: ${selectedProject?.title ?? "Без проекта"}. Выбрать`}
-                expanded={showProject}
-                disabled={disabled}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setShowProject(!showProject);
-                  setShowDate(false);
-                  setShowDifficulty(false);
-                }}
-              >
-                <AppIcon
-                  name="projects"
-                  size={17}
-                  color={selectedProject?.color ?? colors.accentText}
-                />
-                {(id !== undefined || selectedProject) && (
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      styles.chipText,
-                      { color: colors.text, flexShrink: 1 },
-                    ]}
-                  >
-                    {selectedProject?.title ?? "Проект"}
-                  </Text>
-                )}
-              </FormChip>
-            </View>
-            <FormChip
-              accessibilityLabel={`Напоминание: ${reminderTime ?? "Выключено"}`}
-              accessibilityRole="checkbox"
-              selected={reminderTime !== null}
-              disabled={disabled || !!task?.completedAt || !date}
-              onPress={() => {
-                Keyboard.dismiss();
-                setShowDate(false);
-                setShowDifficulty(false);
-                setShowProject(false);
-                if (reminderTime) {
-                  setReminderTime(null);
-                  return;
-                }
-                setError(null);
-                setPermissionBusy(true);
-                void reminders
-                  .requestPermission()
-                  .then(() => {
-                    const next = new Date(Date.now() + 60 * 60 * 1000);
-                    setReminderTime(
-                      `${String(next.getHours()).padStart(2, "0")}:${String(next.getMinutes()).padStart(2, "0")}`,
-                    );
-                  })
-                  .catch((reason: unknown) =>
-                    setError(
-                      reason instanceof Error
-                        ? reason.message
-                        : "Не удалось включить напоминание.",
-                    ),
-                  )
-                  .finally(() => setPermissionBusy(false));
-              }}
-            >
-              <AppIcon name="bell" size={17} color={colors.accentText} />
-              {(id !== undefined || reminderTime) && (
-                <Text style={[styles.chipText, { color: colors.text }]}>
-                  {reminderTime ?? "Напомнить"}
-                </Text>
-              )}
-            </FormChip>
-          </View>
-          <LoadState
-            loading={projects.loading}
-            error={projects.error}
-            retry={() => void projects.reload()}
-          />
-          {showProject && (
-            <ProjectOptions
-              value={projectId}
-              disabled={disabled}
-              onChange={(value) => {
-                if (value !== "all") setProjectId(value);
-                setShowProject(false);
-              }}
-            />
-          )}
-          {showDate && (
-            <DatePicker
-              value={date}
-              disabled={disabled}
-              onSelect={(value) => {
-                setDate(value);
-                if (!value) setReminderTime(null);
-                setShowDate(false);
-              }}
-            />
-          )}
-          {showDifficulty && (
-            <DifficultyPicker
-              value={difficulty}
-              disabled={disabled}
-              onChange={(value) => {
-                setDifficulty(value);
-                setDifficultyChosen(true);
-                setShowDifficulty(false);
-              }}
-            />
-          )}
-          {reminderTime && (
-            <Button
-              label={`Время: ${reminderTime}`}
-              accessibilityLabel={`Время напоминания: ${reminderTime}. Изменить`}
-              disabled={disabled || !!task?.completedAt}
-              onPress={() => {
-                const value = new Date();
-                const [hour, minute] = reminderTime.split(":").map(Number);
-                value.setHours(hour, minute);
-                DateTimePickerAndroid.open({
-                  value,
-                  mode: "time",
-                  is24Hour: true,
-                  onChange: (event, selected) => {
-                    if (event.type === "set" && selected)
-                      setReminderTime(
-                        `${String(selected.getHours()).padStart(2, "0")}:${String(selected.getMinutes()).padStart(2, "0")}`,
-                      );
-                  },
-                });
-              }}
-            />
-          )}
-          <SwitchRow
-            label="Дополнительно"
-            value={showOptions}
-            disabled={formBusy}
-            onValueChange={(expanded) => {
-              if (
-                !expanded &&
-                dictation.field === "description" &&
-                dictation.active
-              )
-                void dictation.cancel();
-              setShowOptions(expanded);
-            }}
-          />
-          {showOptions && (
-            <View style={ui.stack}>
-              <View
-                style={[
-                  styles.detailBlock,
-                  {
-                    backgroundColor: colors.background,
-                    borderColor:
-                      descriptionFocused ||
-                      (dictation.active && dictation.field === "description")
-                        ? colors.accentText
-                        : colors.border,
-                  },
-                ]}
-              >
-                <View style={styles.descriptionHeading}>
-                  <Text
-                    accessibilityRole="header"
-                    style={[styles.blockTitle, { color: colors.text, flex: 1 }]}
-                  >
-                    Краткое описание
-                  </Text>
-                  <DictationButton
-                    dictation={dictation}
-                    field="description"
-                    value={description}
-                    disabled={formBusy}
-                  />
-                </View>
-                <TextInput
-                  accessibilityLabel="Краткое описание задачи"
-                  value={description}
-                  onChangeText={setDescription}
-                  onFocus={() => setDescriptionFocused(true)}
-                  onBlur={() => setDescriptionFocused(false)}
-                  editable={!disabled}
-                  multiline
-                  numberOfLines={3}
-                  placeholder="Добавьте детали задачи"
-                  placeholderTextColor={colors.secondary}
-                  selectionColor={colors.accentText}
-                  underlineColorAndroid="transparent"
-                  style={[
-                    styles.descriptionInput,
-                    { color: colors.text, height: 66 * fontScale },
-                  ]}
-                />
-              </View>
-              <TaskChecklist
-                items={checklist}
-                onChange={setChecklist}
-                disabled={disabled}
-              />
-              <TextField
-                label="Индивидуальная награда, монет"
-                accessibilityLabel="Индивидуальная награда задачи"
-                value={reward}
-                onChangeText={setReward}
-                keyboardType="number-pad"
-                editable={!disabled}
-                placeholder="По тарифу сложности"
-              />
-            </View>
-          )}
-          {(error || loadError) && (
-            <Text
-              accessibilityRole="alert"
-              style={[ui.caption, { color: colors.danger }]}
-            >
-              {error || loadError}
-            </Text>
-          )}
-          <View style={ui.row}>
+      previewScroll={preview?.scroll}
+      icon="tasks"
+      footer={
+        !missing && (
+          <View style={ui.formActions}>
             <Button
               label={
                 saving || busy
@@ -462,7 +196,12 @@ export function TaskFormScreen({
               }
               tone="primary"
               size="form"
-              disabled={disabled || !title.trim()}
+              disabled={
+                disabled ||
+                !title.trim() ||
+                (schedule.mode === "dates" && !schedule.dates.length) ||
+                (schedule.mode === "weekly" && !schedule.days.length)
+              }
               onPress={() => void save()}
             />
             {task && (
@@ -475,33 +214,64 @@ export function TaskFormScreen({
               />
             )}
           </View>
+        )
+      }
+      dirty={dirty}
+      title={id === undefined ? "Новая задача" : "Изменить задачу"}
+      onClose={() => navigation.goBack()}
+      disabled={busy || saving || permissionBusy}
+    >
+      {missing && (loading || loadError) ? (
+        <TaskLoadState />
+      ) : missing ? (
+        <Text style={[ui.body, { color: colors.danger }]}>
+          Задача не найдена.
+        </Text>
+      ) : (
+        <>
+          <DictationTitleInput
+            dictation={dictation}
+            autoFocus={!preview && id === undefined && !autoDictation}
+            accessibilityLabel="Название задачи, обязательное поле"
+            value={title}
+            onChangeText={(title) => updateFields({ title })}
+            disabled={formBusy}
+            placeholder="Что нужно сделать?"
+            onSubmitEditing={() => {
+              if (title.trim()) void save();
+            }}
+          />
+          <DictationStatus dictation={dictation} />
+          <TaskParameterEditor
+            fields={fields}
+            task={task}
+            preview={preview}
+            disabled={disabled}
+            onChange={updateFields}
+            onReminder={chooseReminder}
+          />
+          <TaskLoadState />
+          <TaskExtraFields
+            description={preview?.description ?? fields.description}
+            checklist={preview?.checklist ?? fields.checklist}
+            difficulty={preview?.difficulty ?? fields.difficulty}
+            reward={preview?.reward ?? fields.reward}
+            expanded={preview?.expanded ?? expanded}
+            onExpand={setExpanded}
+            formBusy={formBusy}
+            dictation={dictation}
+            onChange={updateFields}
+          />
+          {error && (
+            <Text
+              accessibilityRole="alert"
+              style={[ui.caption, { color: colors.danger }]}
+            >
+              {error}
+            </Text>
+          )}
         </>
       )}
     </BottomSheet>
   );
 }
-const styles = StyleSheet.create({
-  descriptionHeading: { flexDirection: "row", alignItems: "center" },
-  detailBlock: { padding: 12, borderWidth: 1, borderRadius: 12, gap: 8 },
-  blockTitle: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
-  descriptionInput: {
-    fontSize: 15,
-    lineHeight: 22,
-    padding: 0,
-    textAlignVertical: "top",
-    includeFontPadding: false,
-  },
-  fields: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    columnGap: 8,
-    rowGap: 0,
-  },
-  chipText: {
-    fontSize: 13,
-    lineHeight: 19,
-    includeFontPadding: false,
-    fontWeight: "500",
-  },
-});

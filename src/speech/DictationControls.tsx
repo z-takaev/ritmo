@@ -1,3 +1,4 @@
+import { TouchHint } from "../help/TouchHint";
 import {
   ActivityIndicator,
   Pressable,
@@ -119,6 +120,7 @@ export function DictationButton({
           />
         )}
       </View>
+      {recording && <TouchHint target="stopDictation" />}
     </Pressable>
   );
 }

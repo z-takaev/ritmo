@@ -1,39 +1,57 @@
+import { TouchHint } from "../help/TouchHint";
+import { ButtonSnow } from "../newYear/Decorations";
+import { useNewYear } from "../newYear/NewYear";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useReducedNavigationMotion } from "../navigation/motion";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Pressable, StyleSheet } from "react-native";
 import type { RootStackParams } from "../navigation/types";
 import { useSettings } from "../settings/SettingsProvider";
 import { useTheme } from "../theme/ThemeProvider";
 import { AppIcon } from "./AppIcon";
-import { useTourAnchor } from "../onboarding/TourTarget";
-import type { TourTargetId } from "../onboarding/steps";
 
 export function FloatingAddButton({
   onPress,
   onVoicePress,
   label,
   disabled,
-  tourTarget,
+  aboveTabs = true,
 }: {
   onPress: () => void;
   onVoicePress?: () => void;
   label: string;
   disabled?: boolean;
-  tourTarget?: TourTargetId;
+  aboveTabs?: boolean;
 }) {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const { addMode } = useSettings();
+  const { addMode, bottomTabs } = useSettings();
   const voice = !!onVoicePress && addMode === "voice";
   const { colors } = useTheme();
+  const festive = useNewYear();
   const [focused, setFocused] = useState(false);
-  const tourRef = useTourAnchor(tourTarget);
+  const [hovered, setHovered] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const reduced = useReducedNavigationMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+  const target =
+    disabled || reduced ? 1 : pressed ? 0.95 : focused || hovered ? 1.04 : 1;
+  useEffect(() => {
+    if (reduced || disabled) {
+      scale.setValue(1);
+      return;
+    }
+    const animation = Animated.timing(scale, {
+      toValue: target,
+      duration: 130,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [target, scale, reduced, disabled]);
   return (
     <Pressable
-      ref={tourRef}
-      collapsable={false}
-      testID={tourTarget ? `tour-target-${tourTarget}` : undefined}
       accessibilityRole="button"
       accessibilityLabel={voice ? `${label} голосом` : label}
       accessibilityHint={
@@ -50,36 +68,46 @@ export function FloatingAddButton({
       onPress={voice ? onVoicePress : onPress}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      style={({ pressed }) => [
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={[
         styles.button,
+        aboveTabs && bottomTabs.length > 0 && { bottom: 2 },
         {
-          opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
-          borderColor: focused ? colors.accent : "transparent",
+          opacity: disabled ? 0.5 : 1,
+          borderColor: focused ? colors.accent : colors.background,
         },
       ]}
     >
-      <View
+      <Animated.View
         pointerEvents="none"
-        style={[styles.surface, { backgroundColor: colors.accentText }]}
+        style={[
+          styles.surface,
+          { backgroundColor: colors.accentText, transform: [{ scale }] },
+        ]}
       >
         <AppIcon
           name={voice ? "microphone" : "add"}
-          size={voice ? 26 : 30}
-          color={colors.background}
+          size={voice ? 26 : 27}
+          color={colors.surface}
         />
-      </View>
+        {festive && <ButtonSnow />}
+      </Animated.View>
+      <TouchHint target="add" />
     </Pressable>
   );
 }
 const styles = StyleSheet.create({
   button: {
     position: "absolute",
-    bottom: 14,
-    right: 14,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 2,
+    bottom: 12,
+    right: 12,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    borderWidth: 4,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -89,6 +117,6 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-    elevation: 3,
+    boxShadow: "0px 4px 12px #16346630",
   },
 });

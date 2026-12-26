@@ -1,7 +1,8 @@
+import { TouchHint } from "../help/TouchHint";
+import { CoinField } from "../coins/CoinField";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { TextField } from "../components/controls";
 import { useCoins } from "../coins/CoinsProvider";
 import type { CoinRates } from "../coins/ledger";
 import { Button, Content, LoadState, Screen, ui } from "../components/ui";
@@ -9,7 +10,7 @@ import { DifficultyBadge } from "../tasks/DifficultyBadge";
 import type { Difficulty } from "../tasks/model";
 import { useTheme } from "../theme/ThemeProvider";
 
-function RatesForm({ initial }: { initial: CoinRates }) {
+export function RatesForm({ initial }: { initial: CoinRates }) {
   const { colors } = useTheme();
   const { saveRates } = useCoins();
   const [values, setValues] = useState({
@@ -46,7 +47,7 @@ function RatesForm({ initial }: { initial: CoinRates }) {
     }
   };
   return (
-    <View style={ui.stack}>
+    <View style={[ui.panel, { backgroundColor: colors.surface }]}>
       <Text style={[ui.body, { color: colors.secondary }]}>
         Монеты за выполнение. Изменение тарифа не меняет прошлые операции.
       </Text>
@@ -56,16 +57,21 @@ function RatesForm({ initial }: { initial: CoinRates }) {
           style={[ui.row, { justifyContent: "space-between" }]}
         >
           <DifficultyBadge difficulty={difficulty} />
-          <TextField
+          {difficulty === "medium" && (
+            <View
+              pointerEvents="none"
+              style={{ position: "absolute", right: 48, top: "50%", zIndex: 1 }}
+            >
+              <TouchHint target="rate" />
+            </View>
+          )}
+          <CoinField
             accessibilityLabel={`Тариф ${difficulty === "low" ? "низкой" : difficulty === "medium" ? "средней" : "высокой"} сложности`}
-            keyboardType="number-pad"
             value={values[difficulty]}
             editable={!saving}
             onChangeText={(value) =>
               setValues((previous) => ({ ...previous, [difficulty]: value }))
             }
-            containerStyle={{ width: 104 }}
-            style={{ textAlign: "right" }}
           />
         </View>
       ))}

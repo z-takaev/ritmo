@@ -2,7 +2,7 @@ import { parseDate } from "../tasks/dates";
 import type { Task } from "../tasks/model";
 export type ReminderTask = Pick<
   Task,
-  "id" | "title" | "completedAt" | "scheduledDate" | "reminderTime"
+  "seriesId" | "id" | "title" | "completedAt" | "scheduledDate" | "reminderTime"
 >;
 export type Reminder = { identifier: string; title: string; timestamp: number };
 export function reminderTimestamp(date: string, time: string): number {
@@ -19,14 +19,36 @@ export function desiredReminders(
   tasks: readonly ReminderTask[],
   now = Date.now(),
 ): Reminder[] {
-  return tasks.flatMap((task) => {
+  const reminders = tasks.flatMap((task) => {
     if (task.completedAt || !task.scheduledDate || !task.reminderTime)
       return [];
     const timestamp = reminderTimestamp(task.scheduledDate, task.reminderTime);
     return timestamp > now
-      ? [{ identifier: `ritmo:task:${task.id}`, title: task.title, timestamp }]
+      ? [
+          {
+            identifier: `ritmo:task:${task.id}`,
+            title: task.title,
+            timestamp,
+            seriesId: task.seriesId,
+          },
+        ]
       : [];
   });
+  // Просмотр дальнего месяца не должен заполнять очередь Android.
+  const scheduled = new Map<number, number>();
+  return reminders
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .filter((item) => {
+      if (!item.seriesId) return true;
+      const count = scheduled.get(item.seriesId) ?? 0;
+      scheduled.set(item.seriesId, count + 1);
+      return count < 35;
+    })
+    .map(({ identifier, title, timestamp }) => ({
+      identifier,
+      title,
+      timestamp,
+    }));
 }
 export interface ReminderAdapter {
   list(): Promise<Reminder[]>;
